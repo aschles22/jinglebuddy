@@ -2,7 +2,7 @@
 
 - **Issue reference:** [PROD-001](https://github.com/aschles22/jinglebuddy/issues/2) (paired with `[EXEC-001]`)
 - **Executive owner:** Chief Product Officer (Gemini)
-- **Current status:** Approved (specification approved by CEO for local-first vertical slice planning; engineering/security reviews pending)
+- **Current status:** Approved on merge of v0.2 (specification approved by CEO for local-first vertical slice planning; engineering/security reviews pending)
 - **Business objective:** Deliver a parent-first, repeatable `mission -> completion -> parent approval -> points -> North Pole progression -> celebration` MVP specification for ages 4–10 that supports equal adoption and contribution-margin goals with minimized child-privacy exposure.
 - **Relevant project decisions:** [`AGENTS.md`](../../AGENTS.md) (v0.1, 2026-12-27), [`DEC-001`](../decision-register.md)
 
@@ -30,13 +30,13 @@
 - **Assumptions or None identified:** Free/paid entitlements and seasonal pricing ($7.99 vs. $9.99) remain `PROPOSED / TO VALIDATE`.
 
 ## Required reviews
-- **CTO (Claude):** Pending — technical feasibility, state-boundary, and testability review.
+- **CTO (Claude):** Complete — [findings](https://github.com/aschles22/jinglebuddy/issues/2#issuecomment-8131753071), addressed in v0.2.
 - **CSO (Microsoft Copilot):** Pending — strategic positioning and profitability alignment check.
 - **Security / CRSO:** Pending — child-privacy and authorization boundary review prior to persistence.
 
 ## CEO approval status
 - **Approved**
-- **Evidence / decision link:** Explicit founder approval recorded in conversation on `2026-12-27` (`DEC-001`).
+- **Evidence / decision link:** Merge of the pull request adding v0.2 (`DEC-001`).
 
 ## Next executive assignment
 - **Owner:** Chief Technology Officer (Claude)
