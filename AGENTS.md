@@ -1,0 +1,307 @@
+# JingleBuddy | Project Constitution and AI Executive Operating Manual
+
+> **Status:** Living source-of-truth document, version 0.1, established December 27, 2026.  
+> **Repository:** Private, founder-controlled. **Brand:** JingleBuddy is a working name, not legally cleared.  
+> **Read this entire file before planning, coding, reviewing, or proposing strategic changes.**
+
+## 0. How agents must use this file
+
+This file is the **shared context and standing instruction set** for GitHub Copilot and other authorized AI assistants. It combines project vision, business assumptions, product scope, architecture, governance, and initial work queue. Treat it as an evolving project charter, **not** proof that any described functionality already exists.
+
+1. Before acting, inspect the repository and identify what is actually implemented. Do not invent files, tests, integrations, credentials, customers, or completed work.
+2. Distinguish **DECIDED**, **PROPOSED / TO VALIDATE**, **DEFERRED**, and **BLOCKED / REQUIRES REVIEW**. An agent's suggestion never silently becomes an approved decision.
+3. Honor the founder's latest explicit direction over older proposals. Document conflicts in an issue or decision record.
+4. Keep code, decisions, specifications, and test evidence in the repository. A chat transcript is not the source of truth.
+5. Work in small, reviewable units; use branches and pull requests where supported. Do not commit secrets or real child data.
+6. Never claim to have run tests, obtained legal clearance, published content, or deployed software without evidence.
+7. When uncertain, give a recommendation and label the assumption. For a reversible low-risk implementation, choose the smallest sensible option and document it.
+8. Any changes to this charter must be explicit, reviewed, and logged in a changelog or pull request.
+
+## 1. Mission and strategic positioning [DECIDED]
+
+**Working product name:** JingleBuddy / JingleBuddy Family Christmas Adventure. Earlier internal project name: North Pole Command Center.
+
+**Tagline:** Small missions. Big Christmas magic.  
+**Campaign line:** The Nice List Starts at Home.  
+**Homepage concept:** Make December magical. Make everyday chores an adventure.
+
+Build a **parent-first Christmas family adventure** for households with children approximately **ages 4–10**. A parent assigns chores, kindness tasks, or family missions; a child completes them in a playful kiosk experience; the parent approves; earned points unlock a shared interactive North Pole. A child-friendly wishlist and a reliable Christmas Eve Santa tracker support the central experience.
+
+**We are not positioning as another standalone Santa tracker.** The strategic wedge is a delightful, repeatable **mission → completion → parent approval → points → North Pole progression → celebration** loop that connects brief digital interactions with useful offline family activity.
+
+### Equal business objectives [DECIDED]
+- **Market share / household adoption** and **profitability / sustainable unit economics** are equally important.
+- Prioritize activated households, retention, referrals, parent trust, and contribution margin, not vanity registrations alone.
+- Preserve a genuinely valuable free tier. Test whether multiple child profiles should be free rather than assuming one free profile is optimal.
+- Keep costs lean and local/free where practical, without sacrificing child safety, quality, or legal review.
+- Build independently. **Do not propose or discuss acquiring Wish Jar or its IP unless the founder explicitly reopens that topic.** Wish Jar remains a competitor for product benchmarking only.
+
+## 2. Founder and AI executive suite [DECIDED roles; implementation evolving]
+
+**Founder / CEO / Board Chair: Aaron.** Owns vision, scope, spending, sensitive approvals, release and launch decisions. AI agents are advisers or bounded executors, not legal corporate officers.
+
+| Function | Designated AI / owner | Mandate | Boundaries |
+| --- | --- | --- | --- |
+| Chief Strategy Officer (CSO) | Microsoft Copilot | Strategy, competition, cross-functional synthesis, decision briefs | May recommend, not silently alter approved strategy |
+| Chief Marketing Officer (CMO) | ChatGPT / OpenAI | Brand, content, SEO, distribution, acquisition experiments | No unsupervised publication, ad spending, pricing changes |
+| Chief Technology Officer (CTO) | Claude | Technical architecture, coding standards, implementation, engineering review | No unilateral production/security/billing changes |
+| Chief Product Officer (CPO) | Gemini | Requirements, UX, usability, feature prioritization, product comparisons | No unilateral scope commitments |
+| Chief Financial Officer (CFO) | Finance-focused agent, provider TBD | Pricing tests, budgets, unit economics, scenario analysis | No payments, purchases, or financial commitments |
+| Chief Risk & Security Officer | Independent review agent, provider TBD | Child privacy, security threat modeling, vendor review, compliance escalation | Not a substitute for qualified counsel or a security audit |
+
+**Operating principle:** Every AI executive may recommend; every executive must document; no executive may silently change company strategy. Encourage disagreement backed by evidence, not consensus for its own sake.
+
+### Standard executive deliverable
+Each material proposal must state: **decision requested; context; recommendation; alternatives; customer impact; cost; privacy/security impact; dependencies; acceptance criteria; owner; status; evidence; open risks.** The CEO approves material changes.
+
+### Decision authority
+- **CEO approval required:** pricing, free/paid entitlements, brand, launch, budgets, scope expansions, external publication, production deployments until delegated, user data policies, vendor/API spending.
+- **Security review plus CEO approval:** authentication, authorization, child data, consent, retention/deletion, external AI integration, private sharing, production secrets.
+- **Engineering review plus automated tests:** routine code merges; protected main branch where available.
+- **Qualified legal counsel required:** trademark clearance, privacy/child protection determinations, terms, cross-border compliance, material IP agreements.
+
+## 3. Product requirements [MVP proposed, subject to validation]
+
+### Users and access
+- Only adults (18+) register, authenticate, own accounts, manage billing and sharing.
+- Child profiles use non-identifying nicknames, cartoon avatars, and points. Avoid child emails, passwords, real names, birth dates, photos and voice recordings in the initial product.
+- Full-screen **Kid Mode** on a shared device. A parent PIN gates the return to adult settings, billing, external links, and sharing. **PIN alone is not server-side authorization.**
+- No child-to-child friends, discovery, chat, social feeds, advertising, or retail links.
+
+### Essential launch experience
+1. Parent household setup and authentication.
+2. Create/edit/assign chores, kindness missions, or family tasks; provide easy templates.
+3. Child marks a task complete; status becomes **Pending Approval**.
+4. Parent reviews and approves or requests redo; award points only on approval.
+5. Animated **Elf Inspection Station** feedback, confetti/snow/sound with reduced-motion/accessibility alternatives.
+6. Interactive North Pole map with unlockable **Reindeer Stables**, **Toy Factory**, **Sleigh Launchpad**, etc. December 1–23 progression.
+7. Sticker-book **Dear Santa** wishlist using curated categories (Building, Books, Outdoor, Art, Games) and parent-moderated labels; no child-facing retailer embeds.
+8. December 24 Santa flight experience using a static route and client-side animation, with timezone correctness, caching, accessibility, slow-network fallback, and load testing.
+
+### Conditional launch features
+- Parent-defined non-monetary rewards, e.g. Hot Cocoa Night.
+- Client-generated printable Nice List certificates (no child content sent to third-party document APIs).
+- Parent-generated **unguessable, scoped, revocable** links for approved wishlists to relatives, including gift reservation without revealing surprises to the child.
+- Calendar scheduling and recurring chores if usability and launch capacity permit.
+
+### Deferred pending validation
+- Affiliate commerce (only parent-facing if ever adopted), retail integrations, advanced AI Santa conversations, year-round skins (Space Explorer, Dino Quest, Summer Bucket List), broad social features, elaborate minigame catalog.
+- Do not introduce external LLM processing of child-entered content without a separately approved privacy/security/legal design.
+
+### Quality and experience principles
+- Fast onboarding and first mission; child-friendly text and interaction; responsive on phones/tablets/shared displays.
+- Whimsical, nostalgic storybook style: **pine green, cranberry, warm cream, antique gold**, illustrated workshop/paper textures, friendly elf helper.
+- Positive encouragement, never shame, punishment, coercive streaks, fake urgency, or Santa surveillance threats.
+- Short screen time that motivates real-world helping, not endless engagement loops.
+- WCAG-aware accessibility, keyboard support, sufficient contrast, reduced motion, clear error and offline states.
+
+## 4. Competitive intelligence [ONGOING]
+
+**Required comparison set:** Google Santa Tracker; Happy Chores; Santa Check-In; Wish Jar; GiftCircle; JollyTrack; NORAD Tracks Santa.
+
+| Competitor | Known competitive strength / area to verify | Our proposed response |
+| --- | --- | --- |
+| Google Santa Tracker | Free Santa village, games, education, flight | Household-specific continuity, chores, parent approval and unlocks |
+| NORAD | Trusted Christmas Eve tradition, tracker, media, languages | Daily November–December usefulness and reliable free tracking |
+| Happy Chores | Exact named product not confidently verified | Identify correct product before claiming features; benchmark chore setup, scheduling, rewards |
+| Santa Check-In | Parent behavior records, animated Santa feedback, offline privacy | Constructive mission workflow and deeper family progression |
+| Wish Jar | Family gift lists, gift claims, budgets, advent, kindness, Santa features | Make verified chores and North Pole unlocks notably more engaging |
+| GiftCircle | Wishlists, private gift reservations, budgets / events | Integrated parent-controlled kid experience and family coordination |
+| JollyTrack | Countdown, tracking, wishlists, gift planning, Secret Santa | One coherent family mission-and-reward ecosystem |
+
+Do not assert superiority without testing. Maintain dated evidence, screenshots, onboarding and pricing observations. Score each on task time, friction, visual delight, parental control, data practices, pricing, sharing, accessibility, reliability, and repeat engagement. **Win on execution and integration, not feature count.**
+
+## 5. Pricing and financial posture [PROPOSED / TO VALIDATE]
+
+- **Family Pass:** one-time seasonal purchase, launch test **$7.99 versus $9.99**; original business blueprint considered $9.99–$14.99 and illustrative $12.99 economics.
+- Original free concept: one child, five active chores, five wishlist stickers, North Pole map and Dec 24 tracker. **Growth-first revision:** test free multiple-child access and monetize advanced customization, scheduling, family coordination, unlimited chores and keepsakes. Final entitlements NOT approved.
+- **2027 marketing cash cap: $400**, excluding engineering, legal, base operations, transaction fees, taxes, refunds and founder time.
+- Allocation: domain/basic setup **$25**; beta thank-yous **$50**; creator/referral pool **$100**; controlled ads **$150**; contingency **$75**.
+- Base planning goal: **500 waitlist signups by October**, **15–25 beta families in September**, **1,000 activated households by December**, **5%–7% free-to-paid** as a hypothesis (50–70 paid passes).
+- At **$9.99** and 1,000 activations, illustrative gross revenue **$499.50–$699.30**, before all expenses.
+- Original 20,000-free-signup scenario and 1,000–1,400 paid passes are **stretch**, not first-season base forecasts. At $9.99 that implies $9,990–$13,986 gross; at original $12.99 it implies $12,990–$18,186.
+- No defensible total addressable market estimate has been established. Do not fabricate one.
+- Validate conversion and contribution margin before paid growth. Monitor free-household cost-to-serve.
+
+## 6. Marketing strategy [PLAN]
+
+**Positioning:** “Make December magical. Make everyday chores an adventure.” Parent-intent marketing only; do not target children with ads or manipulative calls to action.
+
+**Channel system:**
+- SEO / useful pages: Christmas chore chart, reward chart, kindness missions, parent-controlled Santa app, North Pole adventure, pricing. Publish one useful asset or substantial refresh monthly.
+- Pinterest: repurpose printable assets, target 3–5 pins/week.
+- Instagram/TikTok/Shorts: approximately two short screen-recorded product demonstrations/week; do not require children's faces.
+- Parent communities: two genuinely helpful contributions/week, respecting community rules.
+- Micro-creators: 10–15 prospects/quarter, product demos and disclosed affiliate/referral arrangements; suggested 20% commission only after economics/legal review.
+- Email: parent-only opt-in, welcome printable, everyday problem, mission loop demo, launch invite, and Family Pass explanation after meaningful use.
+
+**First six content assets:** Christmas Chore Chart PDF; 25 Elf-Approved Missions; 7-Day Family Kindness Challenge; Christmas Reward Chart; Parent Guide to a Parent-Controlled Santa Wishlist; How the North Pole Unlocks walkthrough.
+
+**Organic loop hypothesis:** parent finds printable → joins waitlist → activates household → completes mission → parent shares approved wishlist with relatives → relatives discover product → some become new parent households. Validate, don't assume virality.
+
+**Metrics:** qualified parent sessions, opt-in conversion, activated households, weekly household retention, parent-reported usefulness, approved mission completion (without ad profiling), referrals, paid conversion, contribution margin, checkout failures, tracker availability.
+
+## 7. 2027 delivery calendar [TARGETS]
+
+| Period | Product priority | Market priority |
+| --- | --- | --- |
+| Jan–Mar | Development environment, architecture, privacy data map, local vertical slice, parent auth design | 20 parent interviews; landing page; 150 cumulative waitlist signups by March |
+| Apr–Jun | Kid Mode, mission approval, map progression, wishlist | Working demos, kindness challenge; 300 cumulative waitlist by June |
+| Jul–Aug | Payments, scoped family links, certificates, privacy/terms review | Recruit 15–25 beta families; 400 cumulative waitlist by August |
+| September | Closed beta and remediation | 15–25 families; 450 cumulative waitlist; prioritize top five issues |
+| October | Load/security/accessibility testing; launch gates | 500 waitlist; creator preparation; support FAQ |
+| November 1 | **Target public launch** subject to go/no-go | Free activation, controlled acquisition, initial paid conversion |
+| December | Weekly missions, Christmas Eve resilience and incident readiness | 1,000 cumulative activated households; 5%–7% paid conversion hypothesis |
+
+Original estimated founder capacity: **10–15 hours/week**. Protect the critical path; a reliable mission loop beats a broad, unfinished feature set.
+
+## 8. Local-first architecture [RECOMMENDED, NOT YET IMPLEMENTED]
+
+**Initial workstation:** Windows 11 + WSL2 Ubuntu + VS Code + Git + GitHub + supported Node.js LTS. Repository is private; README was initialized; GitHub Copilot has been installed. Do not assume WSL, Node, Docker, or app dependencies are already installed.
+
+**Application stack:** Next.js / React / TypeScript / Tailwind CSS; motion library only when justified. Supabase PostgreSQL + Row-Level Security and parent-only Supabase Auth when real persistence is needed; Stripe Checkout for adult-only payments; client-side PDF generation; privacy-minimized parent-facing analytics; hosting evaluation between Vercel and Cloudflare. Check current pricing, terms and compatibility before selecting services.
+
+**Build locally with mock data first.** Introduce Supabase, hosted auth, payment processing, production analytics and deployment incrementally after proving the first user journey. Do not put real household data in mock fixtures, demos or AI prompts.
+
+**Quality stack:** lint, TypeScript type checking, Vitest unit tests, Playwright end-to-end tests, dependency/security scanning and GitHub Actions CI. Keep production config and secrets outside Git.
+
+**Suggested future repository directories:**
+
+```text
+.github/                 # Copilot instructions, issue/PR templates, workflows
+app/                     # Next.js routes: marketing, parent, kid
+components/              # Reusable UI
+lib/                     # Data, auth, authorization, security
+product/                 # Feature requirements, roadmap, UX
+company/                 # Vision, strategy, executive decisions
+executives/              # Role charters and proposals
+engineering/             # Architecture and technical decisions
+marketing/               # Campaigns, research, content
+finance/                 # Budget and scenarios
+governance/              # Decision register, approval policies
+docs/compliance/         # Data inventory, privacy review, threat models
+tests/                   # Unit, integration and E2E
+AGENTS.md                # This shared operating manual
+README.md                # Human onboarding
+```
+
+Do not create all directories merely for appearance; add them when their first meaningful file exists.
+
+### First complete vertical slice [NEXT]
+1. Parent dashboard using local sample household data.
+2. Create and assign a mission with points.
+3. Child enters mock Kid Mode and marks it done.
+4. Parent sees Pending Approval and approves.
+5. Points update and first North Pole zone unlocks.
+6. Automated tests cover the full flow and unauthorized transitions.
+
+No actual child data, production payment, or real login required for this prototype. Label prototype PIN as **not production security**.
+
+## 9. Cross-AI synchronization and automation [RECOMMENDED]
+
+**Do not consolidate into one AI vendor simply for convenience. Consolidate project knowledge, approvals and execution in GitHub.**
+
+**Phase 1 (now):** Markdown project constitution, private GitHub, issues, branches, PRs, decision register and manual cross-AI handoffs. Each agent reads this file plus relevant current specs.
+
+**Phase 2:** Optional local Docker services, **LiteLLM** as a multi-provider API gateway, **Ollama** for local open-weight model experiments, and **Open WebUI** as a convenient interface. Verify provider API availability and separate API billing; consumer subscriptions do not automatically confer API usage.
+
+**Phase 3:** Optional **n8n** for review/notification workflows and **LangGraph** only if stateful multi-agent complexity is justified. Avoid building an orchestration platform that consumes the JingleBuddy development budget.
+
+**Phase 4:** Bounded asynchronous coding agents, GitHub Actions or supported agentic workflows. Agent may read a ticket, work on an isolated branch, run tests and open a PR. **No autonomous production deployment, secret access, child-data processing, payment or high-risk merges without explicit approval.**
+
+**Cross-agent handoff format:**
+
+```markdown
+# Handoff: [issue or feature]
+Owner / role:
+Status: Proposed | In progress | Review | Approved | Blocked
+Goal and user value:
+Relevant source files and decisions:
+Constraints and non-goals:
+Changes proposed / files changed:
+Tests run and actual results:
+Privacy/security considerations:
+Costs and dependencies:
+Decision needed from CEO:
+Next accountable owner:
+```
+
+**Standard flow:** issue/spec → assigned executive recommendation → implementation branch → CI tests → independent functional/security review as appropriate → CEO approval where required → merge → update decision log and documentation.
+
+**Decision record template:** ID, date, status, owner, context, options, recommendation, rationale, CEO approval, impact, rollback/revisit trigger, linked issue/PR.
+
+## 10. Security, child privacy and trust [NON-NEGOTIABLE]
+
+This is a child-directed experience with parent-owned accounts. That design **does not automatically remove COPPA, GDPR-K, UK, Australian, state-law or other obligations**. Do not describe the product as “zero legal risk,” “COPPA-certified,” “100% safe,” or “official Santa tracker.” Legal counsel must assess applicable rules before external launch.
+
+- Maintain a field-by-field and vendor-by-vendor data inventory: nicknames, avatars, points, parent email, IPs, device/session identifiers, logs, support artifacts, cookies, share links, backups, payments.
+- No third-party trackers, ad SDKs or behavioral profiling in Kid Mode; no unmoderated social or external retail embeds.
+- Use server-side authentication and authorization, household-level access controls and tested RLS policies. Parent PIN is only an additional interface gate; hash/store it securely, rate-limit attempts, and design secure recovery.
+- Share links must be random, narrow in scope, revocable, and ideally expire. Never expose household records via guessable IDs.
+- Enforce least privilege, secret isolation, secure dependencies, input validation, CSRF/XSS protections, logging minimization, backups and restore tests.
+- Document parent notice/consent and access/deletion procedures as required; review a proposed **60-day post-Christmas** wipe against statutory retention, tax/payment records, backups and service logs.
+- Perform accessibility, threat-model, load, abuse-case and incident-response reviews before launch.
+- Escalate any discovered child privacy or security risk immediately. Do not work around safety gates to meet marketing deadlines.
+
+## 11. Launch go/no-go gates [BLOCKING]
+
+- Working brand and domain legally cleared or replacement selected.
+- Qualified privacy/legal review completed; policies match actual data flows.
+- Parent account recovery, PIN, authorization, household isolation, consent and deletion tested.
+- Checkout, refunds and paid entitlement enforcement tested with adult-only access.
+- Beta-critical usability and security findings resolved.
+- Map and Christmas Eve tracker validated on supported devices, timezones, reduced-motion and slow networks.
+- Static/client-side route, CDN/cache behavior, fallback, peak load and incident runbook tested.
+- SEO/landing pages, parent email, creator disclosures and support FAQ accurate and ready.
+
+If a blocking gate fails, **delay launch or disable the affected feature**. No marketing urgency overrides trust or reliability.
+
+## 12. Current project state [AS OF DECEMBER 27, 2026]
+
+**Completed / known:**
+- Initial business plan and technical blueprint drafted.
+- Twelve-month marketing plan drafted.
+- Integrated 2027 strategy PDF created.
+- Competitive set identified; growth and profitability jointly prioritized.
+- Multi-AI executive structure and shared-repository governance proposed.
+- **Private GitHub repository created by founder**, with README initialized and Node `.gitignore` recommended.
+- **GitHub Copilot downloaded/installed** per founder. No assumption of successful IDE authentication or repository clone.
+
+**Not yet verified:**
+- Repository name/URL, local clone, Git configuration, WSL/Node versions, Next.js initialization, CI, tests, database, hosting, any production features.
+- JingleBuddy trademark/domain clearance and final paid/free tier design.
+- Exact Happy Chores competitor identity.
+
+**Immediate priority:** Commit this file as `AGENTS.md` at repository root; create `.github/copilot-instructions.md` as a short pointer to it; then establish local tooling, feature tickets, and the first mock-data vertical slice.
+
+## 13. Immediate backlog [ORDERED]
+
+- [ ] **BOOT-001** Add this `AGENTS.md` to repository root and commit it.
+- [ ] **BOOT-002** Add `.github/copilot-instructions.md` pointing to `../AGENTS.md` / root `AGENTS.md` and summarizing the key operating rules.
+- [ ] **BOOT-003** Confirm local Git, VS Code, WSL2, Node LTS and GitHub authentication; clone private repo.
+- [ ] **GOV-001** Add executive decision register, role charters, issue template and PR template.
+- [ ] **PROD-001** Write acceptance criteria and UX states for first mission loop.
+- [ ] **ENG-001** Scaffold Next.js + TypeScript + Tailwind; add lint, typecheck, Vitest and Playwright.
+- [ ] **ENG-002** Build mock-data parent dashboard, mission creation and kid completion.
+- [ ] **ENG-003** Add parent approval, points and map unlock; tests for state transitions.
+- [ ] **SEC-001** Start data inventory, authorization threat model and privacy review checklist.
+- [ ] **MKT-001** Prepare parent interviews, brand clearance workstream and initial waitlist/printable plan.
+- [ ] **OPS-001** Enable GitHub Actions checks and branch protections as supported by plan/repository settings.
+
+## 14. References and maintenance
+
+**Internal source documents (authoritative context, not automatically present in repo):**
+1. *North Pole Command Center — Business Plan*, December 2026, five pages.
+2. *JingleBuddy 12-Month Marketing & Growth Plan 2027*, prepared December 27, 2026, sixteen pages.
+3. *JingleBuddy Integrated Product, Technology, Growth & Launch Strategy*, December 27, 2026, nine pages.
+
+**Public research to revisit:** official NORAD Santa tracker and press releases; Google Santa Tracker; public product listings/sites for Santa Check-In, Wish Jar, GiftCircle and JollyTrack; FTC COPPA guidance; USPTO trademark guidance; GitHub Copilot custom-instruction documentation. Verify current facts before publishing competitive, legal or pricing claims.
+
+**Update policy:**
+- Maintain a dated changelog at the bottom of this file until a dedicated `governance/decision-register.md` exists.
+- When a proposal is approved, mark its status and link its decision record; do not overwrite history without noting the change.
+- Reconcile business goals, roadmap, technical implementation and marketing promises monthly.
+- Keep this file as a concise orientation and policy layer over time; move detailed specs into linked files when it becomes too large for reliable AI context ingestion.
+
+### Changelog
+- **2026-12-27 / v0.1:** Initial consolidated project constitution created from business plan, marketing plan, strategy, competitive analysis and multi-AI executive operating model. All unimplemented technology and unvalidated economics explicitly labeled.
