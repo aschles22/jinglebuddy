@@ -14,6 +14,9 @@ JingleBuddy is a working name for a parent-first Christmas family adventure for 
 | Mission Loop MVP requirements | [product/requirements/mission-loop-mvp.md](product/requirements/mission-loop-mvp.md) |
 | PROD-001 handoff record | [governance/handoffs/PROD-001-handoff.md](governance/handoffs/PROD-001-handoff.md) |
 | PROD-001 GitHub issue | [#2 — Define Mission Loop Product Requirements and Acceptance Criteria](https://github.com/aschles22/jinglebuddy/issues/2) |
+| Proposed landing splash specification | [product/requirements/landing-splash-v1.md](product/requirements/landing-splash-v1.md) |
+| Landing splash executive review handoff | [governance/handoffs/PROD-LANDING-SPLASH-v1-handoff.md](governance/handoffs/PROD-LANDING-SPLASH-v1-handoff.md) |
+| Landing splash GitHub issue | [#10 — Landing Splash V1 Executive Review and Implementation](https://github.com/aschles22/jinglebuddy/issues/10) |
 | Copilot repository instructions | [.github/copilot-instructions.md](.github/copilot-instructions.md) |
 | Issue and pull request templates | [Executive task issue form](.github/ISSUE_TEMPLATE/executive-task.yml) · [Pull request template](.github/PULL_REQUEST_TEMPLATE.md) |
 | Executive agent profiles | [`.github/agents/`](.github/agents/) |

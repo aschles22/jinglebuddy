@@ -48,3 +48,19 @@ This register records material decisions and their review history. Recommendatio
 - CEO approval: Approved — by merging the pull request that adds v0.2.
 - Related GitHub Issue or PR: [PROD-001](https://github.com/aschles22/jinglebuddy/issues/2)
 - Rationale / evidence: Aligns with [the project constitution](../AGENTS.md) and the [automation roadmap](automation-roadmap.md) pilot sequence. Revisit after CTO feasibility feedback, beta usability testing, or legal/privacy review findings.
+
+### DEC-002 — Propose Landing Splash V1
+
+- Status: PROPOSED
+- Date: 2026-12-27
+- Executive sponsor: Not assigned; CPO, CSO, and CTO reviews requested.
+- Recommendation: Consider a responsive landing splash based on the desktop mockup, with three entry points for For Grown-Ups, Kid Mode, and About & FAQ. See the [proposed specification](../product/requirements/landing-splash-v1.md).
+- Alternatives considered: Keep the current minimal homepage; defer one or more destinations; resolve route changes in separate issues. No option has been approved.
+- Strategic impact: May make the parent-first product and navigation clearer. Acquisition or conversion impact has not been demonstrated.
+- Technical impact: Existing Next.js App Router, React, TypeScript, and Tailwind CSS are sufficient in principle. `/login` and `/about` are missing; existing `/kid` and `/parent` are prototype routes. Raster asset handling needs CTO review.
+- Financial impact: No new package or service is proposed; implementation effort and any business impact are unknown.
+- Security/privacy impact: Static presentation only. Do not imply that current prototype routes provide production authentication or authorization. Authentication, child data, or persistence are outside the proposal.
+- Required reviewers: CPO / Gemini — PENDING; CSO / Microsoft Copilot — PENDING; CTO / Claude — PENDING.
+- CEO approval: Not requested — required after executive review and before implementation.
+- Related GitHub Issue or PR: [#10 — Landing Splash V1: Executive Review and Implementation](https://github.com/aschles22/jinglebuddy/issues/10)
+- Rationale / evidence: [Desktop mockup](../product/design/mockups/landing-splash-desktop-v1.png), [draft brand guidelines](../product/design/brand-guidelines.md), and current route and stack notes in [architecture.md](../docs/engineering/architecture.md). Revisit after the three reviews resolve route and asset questions.
