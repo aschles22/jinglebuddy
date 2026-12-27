@@ -20,4 +20,20 @@ JingleBuddy is a working name for a parent-first Christmas family adventure for 
 
 ## Current repository status
 
-The repository currently contains project strategy, product requirements, and governance documentation and templates. The mission-loop specification and PROD-001 handoff are recorded, and the GitHub issue remains the canonical work tracker. Application code has not yet been scaffolded; Next.js setup belongs to ENG-001.
+The repository currently contains project strategy, product requirements, and governance documentation and templates. The mission-loop specification and PROD-001 handoff are recorded, and the GitHub issue remains the canonical work tracker. A Next.js skeleton with placeholder pages exists (ENG-001). Mission features are not built yet.
+
+## Run it
+
+Needs Node 26 (`nvm install`). See [local setup](docs/development/local-setup.md).
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm run lint
+npm run typecheck
+npm test
+npx playwright install --with-deps chromium   # first time only
+npm run test:e2e
+```
+
+Architecture: [docs/engineering/architecture.md](docs/engineering/architecture.md)
