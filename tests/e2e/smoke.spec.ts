@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 for (const [link, heading] of [
-  ["Parent Dashboard", "Parent Dashboard"],
+  ["Parent Dashboard", "Grown-ups only"],
   ["Kid Mode", "Kid Mode"],
 ]) {
   test(`home page opens ${link}`, async ({ page }) => {

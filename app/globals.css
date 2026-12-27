@@ -11,3 +11,15 @@ body {
   color: #1c1917;
   font-family: system-ui, sans-serif;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .celebrate {
+    animation: pop 0.4s ease-out;
+  }
+  @keyframes pop {
+    from {
+      transform: scale(0.8);
+      opacity: 0;
+    }
+  }
+}

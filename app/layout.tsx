@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { GameProvider } from "@/components/game";
+import { Celebration } from "@/components/map";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,7 +13,12 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="min-h-screen antialiased">
+        <GameProvider>
+          {children}
+          <Celebration />
+        </GameProvider>
+      </body>
     </html>
   );
 }
