@@ -1,0 +1,12 @@
+# JingleBuddy Copilot Instructions
+
+Follow the repository-wide source of truth at [`../AGENTS.md`](../AGENTS.md).
+
+Before planning or changing code:
+
+- Inspect the repository and distinguish implemented behavior from proposed or deferred work.
+- Treat DECIDED items as approved direction, PROPOSED items as hypotheses, and BLOCKED items as requiring review.
+- Preserve parent-first privacy, child safety, accessibility, and server-side authorization requirements.
+- Keep changes small and reviewable, and document material decisions with evidence and acceptance criteria.
+- Do not invent legal clearance, production readiness, users, tests, integrations, or deployment results.
+- Escalate child privacy, security, billing, pricing, branding, scope, or production deployment decisions to founder approval.

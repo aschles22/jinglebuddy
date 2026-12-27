@@ -1,0 +1,79 @@
+name: Executive task
+description: Propose or track a bounded JingleBuddy executive or cross-functional task.
+title: "[EXEC-XXX] "
+body:
+  - type: markdown
+    attributes:
+      value: "Read `AGENTS.md` and `.github/copilot-instructions.md`. Do not include credentials or real child data. Proposals are not approved decisions."
+  - type: dropdown
+    id: executive_owner
+    attributes:
+      label: Executive owner
+      options:
+        - Chief Strategy Officer (Microsoft Copilot)
+        - Chief Marketing Officer (ChatGPT / OpenAI)
+        - Chief Technology Officer (Claude)
+        - Chief Product Officer (Gemini)
+        - Chief Financial Officer (provider TBD)
+        - Chief Risk & Security Officer (provider TBD)
+        - Founder / CEO (Aaron)
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - P0 - Foundation / blocker
+        - P1 - High
+        - P2 - Normal
+        - P3 - Low
+    validations:
+      required: true
+  - type: textarea
+    id: business_objective
+    attributes:
+      label: Business objective
+      description: State the customer outcome and strategic objective. Mark assumptions as proposals.
+      placeholder: This task will help...
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance criteria
+      description: Use testable, observable outcomes.
+      placeholder: "- Given ... when ... then ..."
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: Link blocking issues or write "None".
+      placeholder: "Depends on #..."
+  - type: textarea
+    id: deliverables
+    attributes:
+      label: Deliverables
+      description: Name files, decisions, reports, or other concrete outputs.
+    validations:
+      required: true
+  - type: textarea
+    id: required_reviews
+    attributes:
+      label: Required reviews
+      description: List reviewer roles and the decision/approval gate.
+      placeholder: "CTO: feasibility; CEO: approval required for..."
+  - type: dropdown
+    id: security_classification
+    attributes:
+      label: Security classification
+      description: Select the highest applicable classification. Never attach secrets or real child data.
+      options:
+        - Public information only
+        - Internal project information
+        - Sensitive security or operational details
+        - Child privacy, credentials, payments, or production risk (restricted review required)
+    validations:
+      required: true
