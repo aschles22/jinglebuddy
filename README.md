@@ -10,6 +10,7 @@ JingleBuddy is a working name for a parent-first Christmas family adventure for 
 | Decision register | [governance/decision-register.md](governance/decision-register.md) |
 | Executive handoff standard | [governance/executive-handoff.md](governance/executive-handoff.md) |
 | Automation roadmap | [governance/automation-roadmap.md](governance/automation-roadmap.md) |
+| Local development setup | [docs/development/local-setup.md](docs/development/local-setup.md) |
 | Mission Loop MVP requirements | [product/requirements/mission-loop-mvp.md](product/requirements/mission-loop-mvp.md) |
 | PROD-001 handoff record | [governance/handoffs/PROD-001-handoff.md](governance/handoffs/PROD-001-handoff.md) |
 | PROD-001 GitHub issue | [#2 — Define Mission Loop Product Requirements and Acceptance Criteria](https://github.com/aschles22/jinglebuddy/issues/2) |
