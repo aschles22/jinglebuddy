@@ -3,6 +3,8 @@
 > **Status:** Approved for initial mock-data vertical slice design (CEO approval recorded 2026-12-27).  
 > **Scope:** Local-first prototype specification. Production authentication, persistence, billing, and launch remain gated on CTO, Security, and Legal reviews.  
 > **Data rule:** Fictional sample profiles only. Never include real child data or credentials.
+>
+> **Tracking:** [PROD-001 GitHub issue](https://github.com/aschles22/jinglebuddy/issues/2).
 
 ---
 

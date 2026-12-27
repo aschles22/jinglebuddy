@@ -2,6 +2,10 @@
 
 Use this record for cross-functional work and material executive recommendations. Keep it linked to the source GitHub issue or pull request. Treat recommendations as proposals until the CEO records an explicit decision. Do not include credentials or real child data.
 
+## Active pilot
+
+The current product-requirements pilot is [PROD-001](https://github.com/aschles22/jinglebuddy/issues/2). Its [handoff record](handoffs/PROD-001-handoff.md) and [mission-loop specification](../product/requirements/mission-loop-mvp.md) are maintained in the repository.
+
 ## Handoff requirements
 
 1. **Issue reference:** canonical GitHub issue or PR URL and identifier.

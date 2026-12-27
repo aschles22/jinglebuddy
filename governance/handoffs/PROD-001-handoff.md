@@ -4,16 +4,16 @@
 - **Executive owner:** Chief Product Officer (Gemini)
 - **Current status:** Approved (specification approved by CEO for local-first vertical slice planning; engineering/security reviews pending)
 - **Business objective:** Deliver a parent-first, repeatable `mission -> completion -> parent approval -> points -> North Pole progression -> celebration` MVP specification for ages 4–10 that supports equal adoption and contribution-margin goals with minimized child-privacy exposure.
-- **Relevant project decisions:** `AGENTS.md` (v0.1, 2026-12-27), `DEC-001` in `governance/decision-register.md`
+- **Relevant project decisions:** [`AGENTS.md`](../../AGENTS.md) (v0.1, 2026-12-27), [`DEC-001`](../decision-register.md)
 
 ## Work completed
-- Drafted and finalized `product/requirements/mission-loop-mvp.md` covering fictional personas, user stories, state transitions, idempotent point rules, North Pole unlocks, wishlist privacy constraints, UX/accessibility states, and Given/When/Then acceptance criteria.
-- Updated `governance/decision-register.md` with `DEC-001`.
+- Drafted and finalized [`mission-loop-mvp.md`](../../product/requirements/mission-loop-mvp.md) covering fictional personas, user stories, state transitions, idempotent point rules, North Pole unlocks, wishlist privacy constraints, UX/accessibility states, and Given/When/Then acceptance criteria.
+- Updated [`decision-register.md`](../decision-register.md) with `DEC-001`.
 
 ## Files changed
-- `product/requirements/mission-loop-mvp.md`
-- `governance/handoffs/PROD-001-handoff.md`
-- `governance/decision-register.md`
+- [`product/requirements/mission-loop-mvp.md`](../../product/requirements/mission-loop-mvp.md)
+- [`governance/handoffs/PROD-001-handoff.md`](PROD-001-handoff.md)
+- [`governance/decision-register.md`](../decision-register.md)
 
 ## Testing evidence
 - **Command / check:** Documentation-only deliverable; no application code tests run.
