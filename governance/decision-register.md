@@ -73,7 +73,8 @@ Keep decision history append-only: record each review outcome and decision chang
 - Related GitHub Issue or PR: [#10 — Landing Splash V1: Executive Review and Implementation](https://github.com/aschles22/jinglebuddy/issues/10)
 - Rationale / evidence: [Desktop mockup](../product/design/mockups/landing-splash-desktop-v1.png), [draft brand guidelines](../product/design/brand-guidelines.md), and current route and stack notes in [architecture.md](../docs/engineering/architecture.md). Revisit after the three reviews resolve route and asset questions.
 - Related Executive Review Request: [Landing Splash V1 executive review handoff](handoffs/PROD-LANDING-SPLASH-v1-handoff.md).
-- Reviewed artifact/version: Proposed [Landing Splash V1 specification](../product/requirements/landing-splash-v1.md), commit `f211344`; desktop mockup and draft brand guidelines linked above. This is a proposed artifact, not an approved implementation.
+- Reviewed artifact/version: Proposed [Landing Splash V1 specification](../product/requirements/landing-splash-v1.md), commit `e4b13d7`; desktop mockup and draft brand guidelines linked above. This is a proposed artifact, not an approved implementation.
 - Individual review outcomes: CPO / Gemini — PENDING, assessment not received; CSO / Microsoft Copilot — PENDING, assessment not received; CTO / Claude — PENDING, assessment not received.
 - CEO approval status: NOT REQUESTED. No CEO decision has been recorded.
 - Decision history: 2026-12-27 — DEC-002 proposed; executive-review statuses recorded as pending; no approval or outcome implied. Preserve this entry when later assessments arrive.
+- Related governance PR: [#11 — Establish Missing Executive Approval Protocol](https://github.com/aschles22/jinglebuddy/pull/11). This PR establishes review process only; it is not feature approval.

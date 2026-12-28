@@ -5,8 +5,8 @@
 - **Proposed decision:** Review and recommend whether the proposed Landing Splash V1 scope should proceed to CEO approval; identify required changes. This is not an approval to implement.
 - **Current approval status:** PROPOSED. CPO, CSO, and CTO reviews are PENDING; CEO approval is NOT REQUESTED.
 - **Business objective:** Present the parent-first Christmas family adventure with clear entry points, consistent with the approved mission-loop positioning. Acquisition impact is unvalidated.
-- **Reviewed artifacts/version:** Proposed [landing-splash-v1.md](../../product/requirements/landing-splash-v1.md), commit `f211344`; [landing-splash-desktop-v1.png](../../product/design/mockups/landing-splash-desktop-v1.png); [brand-guidelines.md](../../product/design/brand-guidelines.md).
-- **Related project decisions:** [DEC-002](../decision-register.md#dec-002--propose-landing-splash-v1) is proposed, not approved. No Landing Splash implementation PR exists; any governance PR for this protocol is separate from feature approval.
+- **Reviewed artifacts/version:** Proposed [landing-splash-v1.md](../../product/requirements/landing-splash-v1.md), commit `e4b13d7`; [landing-splash-desktop-v1.png](../../product/design/mockups/landing-splash-desktop-v1.png); [brand-guidelines.md](../../product/design/brand-guidelines.md).
+- **Related project decisions:** [DEC-002](../decision-register.md#dec-002--propose-landing-splash-v1) is proposed, not approved. No Landing Splash implementation PR exists. Governance [PR #11](https://github.com/aschles22/jinglebuddy/pull/11) establishes the approval protocol only and is not feature approval.
 
 ## Executive review queue
 
@@ -84,6 +84,9 @@ The proposed navigation may make the parent-first mission experience easier to u
 
 - Created a proposed product specification for executive review.
 - Created GitHub issue #10 to coordinate reviews and approval.
+- Updated issue #10 and this request with explicit reviewer statuses and links to the current specification version.
+- Opened governance PR #11; it does not implement or approve the splash.
+- No external executive review or CEO decision has been received or recorded.
 - No landing page implementation has been made.
 
 ## Files changed
@@ -92,11 +95,12 @@ The proposed navigation may make the parent-first mission experience easier to u
 - `governance/handoffs/PROD-LANDING-SPLASH-v1-handoff.md`
 - `governance/decision-register.md`
 - `README.md`
+- Governance changes are tracked in [PR #11](https://github.com/aschles22/jinglebuddy/pull/11).
 
 ## Testing evidence
 
-- **Command / check:** `gh auth status`; `gh issue list --search "Landing Splash V1" --json number,title,url,state`.
-- **Result:** GitHub CLI authenticated; no matching issue existed; issue #10 was created.
+- **Command / check:** `gh issue view 10`; `gh issue edit 10`; `gh pr create`; `git diff --check`.
+- **Result:** Existing issue #10 was updated (not duplicated); governance PR #11 opened; whitespace check passed.
 - **Not run / limitations:** No application code changed, so application tests were not run. Documentation content and links still require review.
 
 ## Security considerations
