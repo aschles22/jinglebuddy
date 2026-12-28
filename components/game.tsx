@@ -1,8 +1,9 @@
 "use client";
 
-import { createContext, useCallback, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { apply, initialState, type Action, type State, type ZoneId } from "@/lib/mission-loop";
 import { household } from "@/lib/mock-household";
+import { loadPersisted, savePersisted } from "@/lib/persist";
 
 type Game = {
   state: State;
@@ -21,12 +22,28 @@ const Context = createContext<Game | null>(null);
 export const useGame = () => useContext(Context)!;
 
 export function GameProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState(() => initialState(household.id, household.children));
+  const [state, setState] = useState(() => {
+    const fresh = initialState(household.id, household.children);
+    const saved = loadPersisted();
+    if (!saved) return fresh;
+    return {
+      ...fresh,
+      missions: saved.missions as State["missions"],
+      ledger: saved.ledger as State["ledger"],
+      unlocked: saved.unlocked as State["unlocked"],
+    };
+  });
   // Test date: the map is closed after December 23, so the prototype lets you choose "today".
   const [today, setToday] = useState("2027-12-01");
   const [error, setError] = useState("");
   const [celebrate, setCelebrate] = useState<ZoneId[]>([]);
+  // The PIN gate always starts locked; unlockedGate is persisted for the dashboard-only convenience state.
   const [unlocked, setUnlocked] = useState(false);
+
+  // ENG-004: persist prototype progress on this device only.
+  useEffect(() => {
+    savePersisted({ missions: state.missions, ledger: state.ledger, unlocked: state.unlocked, unlockedGate: unlocked, savedAt: new Date().toISOString() });
+  }, [state.missions, state.ledger, state.unlocked, unlocked]);
 
   function run(action: Action | Action[], role: "parent" | "kid_mode") {
     let next = state;

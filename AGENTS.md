@@ -284,11 +284,10 @@ If a blocking gate fails, **delay launch or disable the affected feature**. No m
 
 **Not yet built or verified:**
 - Saving data, real sign-in, server authorization, database, hosting, payments, wishlist, tracker.
-- Branch protection on `main`.
 - JingleBuddy trademark/domain clearance and final paid/free tier design.
 - Exact Happy Chores competitor identity.
 
-**Immediate priority:** Review and merge the CEO-approved two-gift landing prototype PR under [the ENG-ISSUE-19 handoff](governance/handoffs/ENG-ISSUE-19-LANDING-IMPLEMENTATION-v1-2026-12-27.md); then save prototype progress and start the data inventory. Prototype implementation does not authorize public release.
+**Immediate priority:** Save prototype progress on the device (ENG-004); continue SEC-001 compliance documents (Issue #44) toward an independent risk review. Prototype implementation does not authorize public release.
 
 ## 13. Immediate backlog [ORDERED]
 
@@ -296,11 +295,11 @@ If a blocking gate fails, **delay launch or disable the affected feature**. No m
 - [x] **GOV-001** Decision register, role charters, issue and PR templates.
 - [x] **PROD-001** Mission-loop specification.
 - [x] **ENG-001**, **ENG-002**, **ENG-003** App scaffold and mission-loop prototype.
-- [ ] **PROD-019** Approved two-gift landing prototype implemented on `feat/landing-page-19`; awaiting CTO review and founder merge. Prototype only; no public release.
-- [ ] **ENG-004** Save prototype progress on the device.
-- [ ] **SEC-001** Start data inventory, authorization threat model and privacy review checklist.
+- [x] **PROD-019** Two-gift landing prototype reviewed by CTO (2026-12-28, [assessment](governance/reviews/CTO-ISSUE-19-LANDING-SPLASH-v3-2026-12-28.md)); implementation commit `f275867` is contained in `main`. Prototype only; no public release.
+- [x] **ENG-004** Save prototype progress on the device (2026-12-28, branch `sec/issue-44-compliance-kickoff`: localStorage persistence, unit + e2e coverage). Awaiting CI + review merge.
+- [ ] **SEC-001** Data inventory, authorization threat model and privacy review checklist started (Issue #44; kickoff documents drafted under `docs/compliance/`, status PROPOSED).
 - [ ] **MKT-001** Prepare parent interviews, brand clearance workstream and initial waitlist/printable plan.
-- [ ] **OPS-001** Enable branch protection (CI checks already run).
+- [x] **OPS-001** Branch protection enabled on `main` (2026-12-28; required CI status check, admin enforcement, force-push and deletion disabled).
 
 ## 14. References and maintenance
 
@@ -324,6 +323,7 @@ If a blocking gate fails, **delay launch or disable the affected feature**. No m
 - **2026-12-27 / v0.4:** Updated current state (section 12) and backlog (section 13) to match the repository. No policy or scope change.
 - **2026-12-28 / v0.5:** Recorded the founder-confirmed public repository visibility in section 12 and DEC-005. This does not approve external agent access, product release, or public deployment.
 - **2026-12-28 / v0.6:** Added review levels and the engineering agent team (section 16, DEC-006); export depth now follows the level.
+- **2026-12-28 / v0.7:** Marked PROD-019 landing prototype as CTO-reviewed and contained in `main`; marked OPS-001 branch protection as enabled; noted SEC-001 kickoff (Issue #44) with draft documents under `docs/compliance/`. No policy or scope change.
 
 ## 15. Missing Executive Approval Protocol
 

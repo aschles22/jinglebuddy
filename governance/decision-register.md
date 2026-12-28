@@ -148,6 +148,23 @@ Keep decision history append-only: record each review outcome and decision chang
 - Rationale / evidence: GitHub API and `gh repo view` reported `visibility: PUBLIC`; the founder explicitly chose to keep it public. This does not imply legal clearance, security approval, public product launch, or MCP authorization.
 - Decision history / supersedes: 2026-12-28 — Founder confirmed PUBLIC visibility. The earlier description of the repository as private is superseded for current state; its historical state on 2026-12-27 remains unchanged.
 
+### DEC-007 — Branch protection on main and SEC-001 kickoff
+
+- Status: PROPOSED (operational settings applied; executive decisions still required for gated items)
+- Date: 2026-12-28
+- Executive sponsor: CTO role (GitHub Copilot), acting within routine operational scope.
+- Recommendation: Record that branch protection was enabled on `main` (required CI status check `checks`, strict, admin enforcement, no force-push, no deletion) as OPS-001, and that SEC-001 kickoff documents were drafted under `docs/compliance/` (Issue #44). No production data policy, retention, or vendor decision is approved by this entry.
+- Alternatives considered: Defer branch protection until after landing merge; rejected because CI checks already run and protection is reversible.
+- Strategic impact: None claimed.
+- Technical impact: `main` now requires green CI before merge. Protection settings can be relaxed by an admin if needed.
+- Financial impact: None.
+- Security/privacy impact: Reduces risk of unreviewed merges to `main`. Does not authorize real persistence, child data, or production secrets; those remain ⛔ BLOCKED pending security review plus CEO approval.
+- Required reviewers: CTO (drafted); Risk & Security (PENDING for SEC-001 threat model completion); CEO (approval required before any gated work begins).
+- CEO approval status: NOT REQUESTED — no CEO decision is requested by this entry; gated SEC-001 items will require explicit approval before implementation.
+- Related GitHub Issue or PR: [Issue #44 — SEC-001](https://github.com/aschles22/jinglebuddy/issues/44).
+- Rationale / evidence: `gh api` confirmed protection enabled 2026-12-28; kickoff documents: `docs/compliance/data-inventory.md`, `docs/compliance/authorization-threat-model.md`, `docs/compliance/privacy-review-checklist.md` (all PROPOSED).
+- Decision history / supersedes: 2026-12-28 — initial entry.
+
 ### DEC-006 — Review Levels and Engineering Agent Team
 
 - Status: APPROVED

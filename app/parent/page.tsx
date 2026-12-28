@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useGame } from "@/components/game";
 import { NorthPoleMap } from "@/components/map";
 import { DEFAULT_POINTS, totalPoints, type Mission } from "@/lib/mission-loop";
+import { clearPersisted } from "@/lib/persist";
 
 const TEMPLATES = ["Tidy your toys", "Set the table", "Do something kind", "Read a book together"];
 const field = "rounded border border-stone-400 bg-white px-2 py-2";
@@ -77,8 +78,17 @@ export default function ParentDashboard() {
   return (
     <main className="mx-auto max-w-2xl p-6 pb-48">
       <h1 className="text-pine text-3xl font-bold">Parent Dashboard</h1>
-      <p>Prototype with fictional data. Refreshing the page starts over.</p>
-      <button className={`${quiet} mt-2`} onClick={() => setUnlocked(false)}>Lock</button>{" "}
+      <p>Prototype with fictional data. Progress survives reloads on this device only.</p>
+      <button
+        className={`${quiet} mt-2`}
+        onClick={() => {
+          if (window.confirm("Start over? This clears the saved prototype progress on this device.")) clearPersisted();
+          window.location.reload();
+        }}
+      >
+        Start over
+      </button>{" "}
+      <button className={`${quiet}`} onClick={() => setUnlocked(false)}>Lock</button>{" "}
       <Link className="underline" href="/kid">Kid Mode</Link>
 
       <label className="mt-4 block">
