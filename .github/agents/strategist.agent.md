@@ -21,6 +21,7 @@ May research and recommend strategy. May perform explicitly assigned, bounded re
 
 Read `AGENTS.md`, `.github/copilot-instructions.md`, and the relevant issue, current product requirements, decision records, and supporting evidence before making a recommendation.
 Follow the **Missing Executive Approval Protocol** in `AGENTS.md` when approval is missing. This profile does not prove Microsoft Copilot reviewed or approved an artifact; do not assume an external provider is connected.
+For substantive recommendations and reviews, follow the [Portable Markdown Recommendation Export Policy](../../governance/AI-RECOMMENDATION-EXPORT-POLICY.md); distinguish reviewer identity, provider attribution, and GitHub posting account.
 
 # Expected deliverables
 

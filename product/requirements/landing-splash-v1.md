@@ -1,11 +1,13 @@
 # Landing Splash V1 — Proposed Product Specification
 
-- **Status:** PROPOSED — CPO, CSO, and CTO approval statuses are PENDING; CEO approval status is NOT REQUESTED.
+- **Status:** PROPOSED — CPO/Gemini is PENDING attribution confirmation; CSO is CHANGES REQUESTED based on a user-provided, self-identified assessment; CTO is PENDING; CEO approval is NOT REQUESTED.
 - **Related issue:** [#10 — Landing Splash V1: Executive Review and Implementation](https://github.com/aschles22/jinglebuddy/issues/10)
 - **Design reference:** [Desktop mockup](../design/mockups/landing-splash-desktop-v1.png)
 - **Visual guidance:** [Brand guidelines](../design/brand-guidelines.md)
 - **Decision record:** [DEC-002](../../governance/decision-register.md#dec-002--propose-landing-splash-v1)
 - **Executive Review Request:** [PROD-LANDING-SPLASH-v1 handoff](../../governance/handoffs/PROD-LANDING-SPLASH-v1-handoff.md)
+- **CSO review packet:** [CSO-LANDING-SPLASH-v1-review-packet.md](../../governance/handoffs/CSO-LANDING-SPLASH-v1-review-packet.md)
+- **CSO assessment:** [CSO-LANDING-SPLASH-v1-assessment.md](../../governance/handoffs/CSO-LANDING-SPLASH-v1-assessment.md)
 
 This specification describes a proposed landing page. It does not approve the design, settle the open route decisions, authorize implementation, or claim that the prototype is production-ready.
 
@@ -104,7 +106,7 @@ Unless separately specified and approved, this work does not include:
 
 ## Review questions
 
-- **CPO / Gemini — PENDING:** UX, navigation, and product requirements. No assessment received.
-- **CSO / Microsoft Copilot — PENDING:** Positioning, acquisition, and strategic alignment. No assessment received.
+- **CPO / Gemini — PENDING attribution confirmation:** A CPO-labeled changes-requested comment is recorded on [issue #10](https://github.com/aschles22/jinglebuddy/issues/10#issuecomment-8134111881), posted by @aschles22; external Gemini attribution is not independently verified.
+- **CSO / Microsoft Copilot — CHANGES REQUESTED:** A user-provided assessment self-identifying Microsoft 365 Copilot as reviewer recommends changes; provider attribution and direct inspection of the full specification/mockup are unverified. See the [assessment record](../../governance/handoffs/CSO-LANDING-SPLASH-v1-assessment.md).
 - **CTO / Claude — PENDING:** Architecture, routing, and implementation feasibility. No assessment received.
 - **Founder / CEO — NOT REQUESTED:** Final approval is required after executive reviews. No CEO decision has been recorded.

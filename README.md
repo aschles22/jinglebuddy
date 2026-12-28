@@ -9,6 +9,9 @@ JingleBuddy is a working name for a parent-first Christmas family adventure for 
 | Project constitution | [AGENTS.md](AGENTS.md) |
 | Decision register | [governance/decision-register.md](governance/decision-register.md) |
 | Executive handoff standard | [governance/executive-handoff.md](governance/executive-handoff.md) |
+| Portable recommendation export policy | [governance/AI-RECOMMENDATION-EXPORT-POLICY.md](governance/AI-RECOMMENDATION-EXPORT-POLICY.md) |
+| Export policy rollout handoff | [governance/handoffs/GOV-ISSUE-14-PORTABLE-EXPORT-POLICY-v1-2026-12-27.md](governance/handoffs/GOV-ISSUE-14-PORTABLE-EXPORT-POLICY-v1-2026-12-27.md) |
+| Export policy rollout issue | [#14 — Portable Markdown Recommendation Export Policy Rollout](https://github.com/aschles22/jinglebuddy/issues/14) |
 | Automation roadmap | [governance/automation-roadmap.md](governance/automation-roadmap.md) |
 | Local development setup | [docs/development/local-setup.md](docs/development/local-setup.md) |
 | Mission Loop MVP requirements | [product/requirements/mission-loop-mvp.md](product/requirements/mission-loop-mvp.md) |
@@ -16,6 +19,8 @@ JingleBuddy is a working name for a parent-first Christmas family adventure for 
 | PROD-001 GitHub issue | [#2 — Define Mission Loop Product Requirements and Acceptance Criteria](https://github.com/aschles22/jinglebuddy/issues/2) |
 | Proposed landing splash specification | [product/requirements/landing-splash-v1.md](product/requirements/landing-splash-v1.md) |
 | Landing splash executive review handoff | [governance/handoffs/PROD-LANDING-SPLASH-v1-handoff.md](governance/handoffs/PROD-LANDING-SPLASH-v1-handoff.md) |
+| CSO landing splash review packet | [governance/handoffs/CSO-LANDING-SPLASH-v1-review-packet.md](governance/handoffs/CSO-LANDING-SPLASH-v1-review-packet.md) |
+| CSO landing splash assessment | [governance/handoffs/CSO-LANDING-SPLASH-v1-assessment.md](governance/handoffs/CSO-LANDING-SPLASH-v1-assessment.md) |
 | Landing splash GitHub issue | [#10 — Landing Splash V1 Executive Review and Implementation](https://github.com/aschles22/jinglebuddy/issues/10) |
 | Copilot repository instructions | [.github/copilot-instructions.md](.github/copilot-instructions.md) |
 | Issue and pull request templates | [Executive task issue form](.github/ISSUE_TEMPLATE/executive-task.yml) · [Pull request template](.github/PULL_REQUEST_TEMPLATE.md) |
