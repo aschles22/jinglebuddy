@@ -9,6 +9,8 @@ This register records material decisions and their review history. Recommendatio
 - **APPROVED** — The CEO explicitly authorized the decision and the evidence is linked.
 - **REJECTED** — The CEO explicitly declined the proposal; preserve the rationale and date.
 - **SUPERSEDED** — A later CEO-approved decision replaces this one; link both records.
+- Active CSO: [Copilot | Grok]
+- CSO switches during this item: [none | link(s) to handoff note(s)]
 
 Individual executive approval statuses are tracked separately from decision status and use the exact values **NOT REQUESTED**, **PENDING**, **UNDER REVIEW**, **APPROVED**, **CHANGES REQUESTED**, **REJECTED**, and **SUPERSEDED**. A request being queued is not a review outcome.
 
