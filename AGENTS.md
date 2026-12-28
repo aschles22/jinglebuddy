@@ -1,6 +1,6 @@
 # JingleBuddy | Project Constitution and AI Executive Operating Manual
 
-> **Status:** Living source-of-truth document, version 0.2, established December 27, 2026.
+> **Status:** Living source-of-truth document, version 0.3, established December 27, 2026.
 > **Repository:** Private, founder-controlled. **Brand:** JingleBuddy is a working name, not legally cleared.  
 > **Read this entire file before planning, coding, reviewing, or proposing strategic changes.**
 
@@ -306,6 +306,7 @@ If a blocking gate fails, **delay launch or disable the affected feature**. No m
 ### Changelog
 - **2026-12-27 / v0.1:** Initial consolidated project constitution created from business plan, marketing plan, strategy, competitive analysis and multi-AI executive operating model. All unimplemented technology and unvalidated economics explicitly labeled.
 - **2026-12-27 / v0.2:** Added the Missing Executive Approval Protocol; no pending approval was changed.
+- **2026-12-27 / v0.3:** Linked the founder-approved Portable Markdown Recommendation Export Policy; policy rollout is tracked separately and takes effect when its PR is merged.
 
 ## 15. Missing Executive Approval Protocol
 
@@ -353,6 +354,8 @@ CEO approval remains mandatory wherever required by this constitution or another
 ### Request tracking and escalation
 
 Use the [Executive Approval Request and Escalation procedure](governance/executive-handoff.md#executive-approval-request-and-escalation) and its reusable template. Update the existing GitHub Issue when permissions allow, preserve its comments and history, and keep individual review outcomes traceable. Record approved changes and superseding decisions in the [decision register](governance/decision-register.md); never overwrite decision history.
+
+For every substantive recommendation, assessment, handoff, or approval request, follow the [Portable Markdown Recommendation Export Policy](governance/AI-RECOMMENDATION-EXPORT-POLICY.md). Create a standalone `.md` artifact where tools permit; otherwise provide complete paste-ready Markdown and disclose that no file was written. The policy does not imply external provider connectivity or GitHub synchronization.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
