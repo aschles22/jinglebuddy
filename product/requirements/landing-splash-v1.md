@@ -1,5 +1,7 @@
 # Landing Splash V1 — Proposed Product Specification
 
+> **Superseded (2026-12-27):** the CEO approved a narrower two-gift scope. Build from the [implementation handoff](../../governance/handoffs/ENG-ISSUE-19-LANDING-IMPLEMENTATION-v1-2026-12-27.md), not this proposal.
+
 - **Status:** PROPOSED — CPO/Gemini is PENDING attribution confirmation; CSO is CHANGES REQUESTED based on a user-provided, self-identified assessment; CTO is PENDING; CEO approval is NOT REQUESTED.
 - **Related issue:** [#10 — Landing Splash V1: Executive Review and Implementation](https://github.com/aschles22/jinglebuddy/issues/10)
 - **Design reference:** [Desktop mockup](../design/mockups/landing-splash-desktop-v1.jpeg)
