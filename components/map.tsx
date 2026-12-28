@@ -29,7 +29,7 @@ export function NorthPoleMap() {
         {ZONES.map((zone) => {
           const open = state.unlocked.includes(zone.id);
           return (
-            <li key={zone.id} className={`rounded-xl border-2 p-4 ${open ? "border-pine bg-white" : "border-stone-300 opacity-60"}`}>
+            <li key={zone.id} className={`rounded-xl border-2 p-4 ${open ? "border-pine bg-white" : "border-dashed border-stone-500 bg-stone-100"}`}>
               <strong>{zone.name}</strong>
               <p>
                 {open
@@ -48,16 +48,16 @@ export function Celebration() {
   const { celebrate, dismiss } = useGame();
 
   useEffect(() => {
-    if (!celebrate) return;
+    if (!celebrate.length) return;
     const close = (event: KeyboardEvent) => event.key === "Escape" && dismiss();
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [celebrate, dismiss]);
 
-  if (!celebrate) return null;
+  if (!celebrate.length) return null;
   return (
     <div role="status" className="border-cranberry celebrate fixed inset-x-4 bottom-4 mx-auto max-w-md rounded-2xl border-4 bg-white p-6 text-center shadow-xl">
-      <p className="text-2xl font-bold">🎉 {ZONES.find((z) => z.id === celebrate)!.name} unlocked!</p>
+      <p className="text-2xl font-bold">🎉 {ZONES.filter((z) => celebrate.includes(z.id)).map((z) => z.name).join(" and ")} unlocked!</p>
       <p>Everyone&apos;s approved missions power the next station together.</p>
       <button className="bg-pine mt-3 rounded-lg px-4 py-2 text-white" onClick={dismiss}>
         Hooray!
