@@ -1,7 +1,7 @@
 # JingleBuddy | Project Constitution and AI Executive Operating Manual
 
-> **Status:** Living source-of-truth document, version 0.4, established December 27, 2026.
-> **Repository:** Private, founder-controlled. **Brand:** JingleBuddy is a working name, not legally cleared.  
+> **Status:** Living source-of-truth document, version 0.5, established December 27, 2026.
+> **Repository:** Public, founder-controlled (confirmed 2026-12-28; see DEC-005). **Brand:** JingleBuddy is a working name, not legally cleared.  
 > **Read this entire file before planning, coding, reviewing, or proposing strategic changes.**
 
 ## 0. How agents must use this file
@@ -278,7 +278,7 @@ If a blocking gate fails, **delay launch or disable the affected feature**. No m
 - Integrated 2027 strategy PDF created.
 - Competitive set identified; growth and profitability jointly prioritized.
 - Multi-AI executive structure and shared-repository governance proposed.
-- Private repository `aschles22/jinglebuddy`; founder's Windows 11 + WSL2 setup verified ([local setup](docs/development/local-setup.md)).
+- Repository was private on 2026-12-27; Aaron confirmed PUBLIC visibility on 2026-12-28 (see DEC-005). This does not authorize external MCP access, additional content publication, or product launch.
 - Next.js app with lint, type check, unit and browser tests and CI.
 - Mission-loop prototype with fictional, in-memory data, following PROD-001 spec v0.2.
 
@@ -322,6 +322,7 @@ If a blocking gate fails, **delay launch or disable the affected feature**. No m
 - **2026-12-27 / v0.2:** Added the Missing Executive Approval Protocol; no pending approval was changed.
 - **2026-12-27 / v0.3:** Linked the founder-approved Portable Markdown Recommendation Export Policy; policy rollout is tracked separately and takes effect when its PR is merged.
 - **2026-12-27 / v0.4:** Updated current state (section 12) and backlog (section 13) to match the repository. No policy or scope change.
+- **2026-12-28 / v0.5:** Recorded the founder-confirmed public repository visibility in section 12 and DEC-005. This does not approve external agent access, product release, or public deployment.
 
 ## 15. Missing Executive Approval Protocol
 
