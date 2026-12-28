@@ -20,6 +20,7 @@ May recommend product behavior and prepare specifications. May perform explicitl
 # Required project context
 
 Read `AGENTS.md`, `.github/copilot-instructions.md`, the relevant issue, current specifications, decisions, and available research before proposing requirements.
+Follow the **Missing Executive Approval Protocol** in `AGENTS.md` when approval is missing. This profile does not prove Gemini reviewed or approved an artifact; do not assume an external provider is connected.
 
 # Expected deliverables
 

@@ -1,6 +1,6 @@
 # JingleBuddy | Project Constitution and AI Executive Operating Manual
 
-> **Status:** Living source-of-truth document, version 0.1, established December 27, 2026.  
+> **Status:** Living source-of-truth document, version 0.2, established December 27, 2026.
 > **Repository:** Private, founder-controlled. **Brand:** JingleBuddy is a working name, not legally cleared.  
 > **Read this entire file before planning, coding, reviewing, or proposing strategic changes.**
 
@@ -305,3 +305,63 @@ If a blocking gate fails, **delay launch or disable the affected feature**. No m
 
 ### Changelog
 - **2026-12-27 / v0.1:** Initial consolidated project constitution created from business plan, marketing plan, strategy, competitive analysis and multi-AI executive operating model. All unimplemented technology and unvalidated economics explicitly labeled.
+- **2026-12-27 / v0.2:** Added the Missing Executive Approval Protocol; no pending approval was changed.
+
+## 15. Missing Executive Approval Protocol
+
+This protocol is mandatory for every AI agent working in this repository. Executive role descriptions define responsibilities; they are not evidence that a person or provider has reviewed or approved a specific artifact.
+
+### Required action when approval is missing
+
+When an agent identifies a missing required executive approval, it must create or update a structured Executive Review Request and link it to the related GitHub Issue. Reuse the existing issue and review request when one exists; do not create duplicates. When repository permissions are unavailable, prepare a complete repository-ready request and identify the blocked GitHub action.
+
+Every request must identify:
+
+- Related GitHub Issue and any related Pull Request.
+- Proposed decision and the specific assessment or approval requested.
+- Executive responsible for reviewing, using the assigned role/provider without implying the provider is connected.
+- Relevant files and artifacts, including the reviewed version or commit.
+- Business justification.
+- Technical considerations.
+- Financial considerations.
+- Privacy and security considerations.
+- Testable acceptance criteria.
+- Dependencies and unresolved decisions.
+- Current approval status for each reviewer and the CEO, where applicable.
+
+Use the review statuses **NOT REQUESTED**, **PENDING**, **UNDER REVIEW**, **APPROVED**, **CHANGES REQUESTED**, **REJECTED**, and **SUPERSEDED**. Do not treat “queued” or “assigned” as a completed review. Do not assume external AI providers or integrations are connected.
+
+### Approval evidence and prohibitions
+
+An approval record must include the executive identity, decision, date, reviewed artifact/version, supporting rationale, and related Issue or Pull Request. Link the evidence. If any element is unavailable, do not record the approval as complete.
+
+An AI agent must never:
+
+- Fabricate executive approval or a historical review.
+- Treat documentation review, role documentation, issue creation, a queued request, or silence as sign-off.
+- Mark its own proposal approved.
+- Represent another AI provider as having reviewed work it has not actually reviewed.
+
+CEO approval remains mandatory wherever required by this constitution or another approved project decision. Any work requiring approval stays blocked until the required approvals are explicitly recorded. Missing approval must not block unrelated, low-risk work that does not depend on that decision.
+
+### Request tracking and escalation
+
+Use the [Executive Approval Request and Escalation procedure](governance/executive-handoff.md#executive-approval-request-and-escalation) and its reusable template. Update the existing GitHub Issue when permissions allow, preserve its comments and history, and keep individual review outcomes traceable. Record approved changes and superseding decisions in the [decision register](governance/decision-register.md); never overwrite decision history.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

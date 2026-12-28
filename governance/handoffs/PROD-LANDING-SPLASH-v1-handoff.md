@@ -1,10 +1,84 @@
-# Handoff: PROD — Landing Splash V1 Executive Review
+# Executive Review Request and Handoff: PROD — Landing Splash V1
 
 - **Issue reference:** [#10 — Landing Splash V1: Executive Review and Implementation](https://github.com/aschles22/jinglebuddy/issues/10)
 - **Executive owner:** Not assigned. Founder / CEO approval is required after cross-functional review.
-- **Current status:** Proposed — executive reviews pending; implementation not authorized.
+- **Proposed decision:** Review and recommend whether the proposed Landing Splash V1 scope should proceed to CEO approval; identify required changes. This is not an approval to implement.
+- **Current approval status:** PROPOSED. CPO, CSO, and CTO reviews are PENDING; CEO approval is NOT REQUESTED.
 - **Business objective:** Present the parent-first Christmas family adventure with clear entry points, consistent with the approved mission-loop positioning. Acquisition impact is unvalidated.
-- **Relevant project decisions:** [DEC-002](../decision-register.md#dec-002--propose-landing-splash-v1) is proposed, not approved. The design source is [landing-splash-v1.md](../../product/requirements/landing-splash-v1.md); visual reference is [landing-splash-desktop-v1.png](../../product/design/mockups/landing-splash-desktop-v1.png).
+- **Reviewed artifacts/version:** Proposed [landing-splash-v1.md](../../product/requirements/landing-splash-v1.md), commit `f211344`; [landing-splash-desktop-v1.png](../../product/design/mockups/landing-splash-desktop-v1.png); [brand-guidelines.md](../../product/design/brand-guidelines.md).
+- **Related project decisions:** [DEC-002](../decision-register.md#dec-002--propose-landing-splash-v1) is proposed, not approved. No Landing Splash implementation PR exists; any governance PR for this protocol is separate from feature approval.
+
+## Executive review queue
+
+Requests are recorded on issue #10. Queueing a request does not assert that an external provider received or reviewed it. Provider connectivity is not verified. No assessment or historical review was found when this request was updated.
+
+### CPO / Gemini
+
+- **Responsible executive:** Chief Product Officer / Gemini role.
+- **Review requested:** UX, navigation, child/parent clarity, and consistency with product requirements.
+- **Status:** PENDING.
+- **Assessment:** Not received.
+- **Approval evidence:** None.
+
+### CSO / Microsoft Copilot
+
+- **Responsible executive:** Chief Strategy Officer / Microsoft Copilot role.
+- **Review requested:** Positioning, parent-intent acquisition strategy, and alignment with the JingleBuddy business plan. Do not assume acquisition impact without evidence.
+- **Status:** PENDING.
+- **Assessment:** Not received.
+- **Approval evidence:** None.
+
+### CTO / Claude
+
+- **Responsible executive:** Chief Technology Officer / Claude role.
+- **Review requested:** Architecture, routing, artwork handling, dependencies, accessibility implementation, and implementation feasibility.
+- **Status:** PENDING.
+- **Assessment:** Not received.
+- **Approval evidence:** None.
+
+### Founder / CEO / Aaron
+
+- **Decision requested:** Final approval or rejection of the scope and material product decisions after the three executive assessments.
+- **Status:** NOT REQUESTED.
+- **Assessment / approval evidence:** None. No CEO decision is recorded.
+
+## Business justification
+
+The proposed navigation may make the parent-first mission experience easier to understand. It is based on the existing project positioning and desktop mockup. Acquisition, conversion, and retention impact are unvalidated and must not be claimed as outcomes.
+
+## Technical considerations
+
+- The existing application uses Next.js App Router, React, TypeScript, and Tailwind CSS; no new dependency is proposed.
+- `/parent` and `/kid` exist as prototype routes. `/login` and `/about` are not present.
+- The available mockup is a single raster image; responsive artwork and separable assets are not documented.
+- Authentication, authorization, and route decisions remain outside the approved implementation scope.
+
+## Financial considerations
+
+- No new service or dependency cost is identified in the proposal.
+- Engineering effort and business impact are unknown; no budget or spend is approved.
+
+## Privacy and security considerations
+
+- The proposed splash is static navigation and requires no child data, account data, persistence, or external AI processing.
+- Existing `/parent` and `/kid` prototype routes do not provide production authorization. The page must not imply otherwise.
+- Any authentication, authorization, tracking, or personal-data collection requires separate review and approval.
+
+## Acceptance criteria
+
+- The specification and mockup are linked from issue #10.
+- CPO, CSO, and CTO provide and record individual written assessments; until then each remains PENDING.
+- The `/kid` destination and parent-gating scope, `/about` route decision, and artwork handling are explicitly resolved.
+- CEO approval is recorded with the required evidence before implementation.
+- Only after approval, implement with the existing stack and no unjustified new dependency.
+- Verify responsive behavior, semantic keyboard-operable links, visible focus, readable contrast, reduced-motion behavior, lint, and typecheck.
+
+## Dependencies and unresolved decisions
+
+- CPO, CSO, and CTO assessments, followed by explicit CEO approval.
+- Decide `/kid` versus `/login?next=/kid` and whether any parent gate is in scope.
+- Decide whether `/about` is included or the entry is deferred/replaced.
+- CTO must review whether/how the single raster mockup can be used responsively.
 
 ## Work completed
 
@@ -38,13 +112,13 @@
 
 ## Required reviews
 
-- **CPO / Gemini:** PENDING — UX, navigation, and product consistency.
-- **CSO / Microsoft Copilot:** PENDING — positioning, acquisition strategy, and business-plan alignment.
-- **CTO / Claude:** PENDING — architecture, routes, assets, dependencies, and feasibility.
+- **CPO / Gemini:** PENDING — UX, navigation, and product requirements.
+- **CSO / Microsoft Copilot:** PENDING — positioning, acquisition, and strategic alignment.
+- **CTO / Claude:** PENDING — architecture, routing, and implementation feasibility.
 
 ## CEO approval status
 
-- **Not requested.**
+- **NOT REQUESTED.**
 - **Evidence / decision link:** None. The user authorized preparation for review, not implementation approval.
 
 ## Next executive assignment

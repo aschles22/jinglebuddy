@@ -1,10 +1,11 @@
 # Landing Splash V1 — Proposed Product Specification
 
-- **Status:** PROPOSED — pending CPO, CSO, CTO, and Founder / CEO review.
+- **Status:** PROPOSED — CPO, CSO, and CTO approval statuses are PENDING; CEO approval status is NOT REQUESTED.
 - **Related issue:** [#10 — Landing Splash V1: Executive Review and Implementation](https://github.com/aschles22/jinglebuddy/issues/10)
 - **Design reference:** [Desktop mockup](../design/mockups/landing-splash-desktop-v1.png)
 - **Visual guidance:** [Brand guidelines](../design/brand-guidelines.md)
 - **Decision record:** [DEC-002](../../governance/decision-register.md#dec-002--propose-landing-splash-v1)
+- **Executive Review Request:** [PROD-LANDING-SPLASH-v1 handoff](../../governance/handoffs/PROD-LANDING-SPLASH-v1-handoff.md)
 
 This specification describes a proposed landing page. It does not approve the design, settle the open route decisions, authorize implementation, or claim that the prototype is production-ready.
 
@@ -103,7 +104,7 @@ Unless separately specified and approved, this work does not include:
 
 ## Review questions
 
-- **CPO / Gemini — PENDING:** Does the three-entry navigation make the parent-first product and intended next steps clear? Are any routes, labels, or content missing or inconsistent with approved requirements?
-- **CSO / Microsoft Copilot — PENDING:** Does this presentation support the approved positioning and parent-intent acquisition strategy? What evidence or messaging changes are needed, without assuming conversion or growth impact?
-- **CTO / Claude — PENDING:** Is the proposed App Router/component structure appropriate? How should the raster be handled responsively, and what route, accessibility, or implementation risks need resolution?
-- **Founder / CEO — approval required:** Approve or reject the final scope and resolve material product decisions after reviews. A review request or executive recommendation is not approval.
+- **CPO / Gemini — PENDING:** UX, navigation, and product requirements. No assessment received.
+- **CSO / Microsoft Copilot — PENDING:** Positioning, acquisition, and strategic alignment. No assessment received.
+- **CTO / Claude — PENDING:** Architecture, routing, and implementation feasibility. No assessment received.
+- **Founder / CEO — NOT REQUESTED:** Final approval is required after executive reviews. No CEO decision has been recorded.

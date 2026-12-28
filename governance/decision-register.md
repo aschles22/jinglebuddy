@@ -10,6 +10,10 @@ This register records material decisions and their review history. Recommendatio
 - **REJECTED** — The CEO explicitly declined the proposal; preserve the rationale and date.
 - **SUPERSEDED** — A later CEO-approved decision replaces this one; link both records.
 
+Individual executive approval statuses are tracked separately from decision status and use the exact values **NOT REQUESTED**, **PENDING**, **UNDER REVIEW**, **APPROVED**, **CHANGES REQUESTED**, **REJECTED**, and **SUPERSEDED**. A request being queued is not a review outcome.
+
+Keep decision history append-only: record each review outcome and decision change with its date and evidence; do not rewrite prior outcomes. A superseding decision must link to the decision it replaces and preserve the earlier record.
+
 ## Decision record template
 
 ```markdown
@@ -24,10 +28,14 @@ This register records material decisions and their review history. Recommendatio
 - Technical impact: [architecture, operations, dependencies]
 - Financial impact: [known costs or assumptions]
 - Security/privacy impact: [data, threats, mitigations, review]
-- Required reviewers: [roles and status]
-- CEO approval: Not requested | Requested | Approved | Rejected — [evidence/link]
+- Related Executive Review Request: [Issue/handoff URL or None]
+- Reviewed artifact/version: [paths, version, commit]
+- Required reviewers: [role — exact approval status]
+- Individual review outcomes: [one entry per reviewer: identity, decision/status, date, artifact/version, rationale, Issue/PR evidence]
+- CEO approval status: NOT REQUESTED | PENDING | UNDER REVIEW | APPROVED | CHANGES REQUESTED | REJECTED | SUPERSEDED — [identity, decision, date, artifact/version, rationale, Issue/PR evidence]
 - Related GitHub Issue or PR: [canonical URL]
 - Rationale / evidence: [sources, uncertainties, revisit trigger]
+- Decision history / supersedes: [dated history and links; preserve prior entries]
 ```
 
 ## Decision log
@@ -61,6 +69,11 @@ This register records material decisions and their review history. Recommendatio
 - Financial impact: No new package or service is proposed; implementation effort and any business impact are unknown.
 - Security/privacy impact: Static presentation only. Do not imply that current prototype routes provide production authentication or authorization. Authentication, child data, or persistence are outside the proposal.
 - Required reviewers: CPO / Gemini — PENDING; CSO / Microsoft Copilot — PENDING; CTO / Claude — PENDING.
-- CEO approval: Not requested — required after executive review and before implementation.
+- CEO approval: NOT REQUESTED — required after executive review and before implementation.
 - Related GitHub Issue or PR: [#10 — Landing Splash V1: Executive Review and Implementation](https://github.com/aschles22/jinglebuddy/issues/10)
 - Rationale / evidence: [Desktop mockup](../product/design/mockups/landing-splash-desktop-v1.png), [draft brand guidelines](../product/design/brand-guidelines.md), and current route and stack notes in [architecture.md](../docs/engineering/architecture.md). Revisit after the three reviews resolve route and asset questions.
+- Related Executive Review Request: [Landing Splash V1 executive review handoff](handoffs/PROD-LANDING-SPLASH-v1-handoff.md).
+- Reviewed artifact/version: Proposed [Landing Splash V1 specification](../product/requirements/landing-splash-v1.md), commit `f211344`; desktop mockup and draft brand guidelines linked above. This is a proposed artifact, not an approved implementation.
+- Individual review outcomes: CPO / Gemini — PENDING, assessment not received; CSO / Microsoft Copilot — PENDING, assessment not received; CTO / Claude — PENDING, assessment not received.
+- CEO approval status: NOT REQUESTED. No CEO decision has been recorded.
+- Decision history: 2026-12-27 — DEC-002 proposed; executive-review statuses recorded as pending; no approval or outcome implied. Preserve this entry when later assessments arrive.
