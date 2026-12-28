@@ -1,11 +1,8 @@
-# PROD-001: Mission Loop MVP Functional Specification
+# Mission Loop MVP — Functional Specification
 
-- **Canonical Issue:** https://github.com/aschles22/jinglebuddy/issues/2
-- **Executive Owner:** Chief Product Officer (Gemini)
-- **Reviewers:** Chief Technology Officer (Claude), Chief Strategy Officer (Microsoft Copilot)
-- **Approver:** Founder / CEO (Aaron)
-- **Priority:** P0 - Product Foundation
-- **Status:** Revised Draft (v0.2) — CTO Review Changes Addressed; Approval takes effect when the pull request adding this version is merged (`DEC-001`)
+- **Canonical issue:** https://github.com/aschles22/jinglebuddy/issues/2
+- **Scope:** First product vertical slice
+- **Status:** Core behavior specification; see [key project decisions](../../docs/DECISIONS.md)
 - **Dependencies:** None
 
 ## First-Build Scope Boundary

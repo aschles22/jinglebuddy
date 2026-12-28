@@ -2,12 +2,12 @@
 
 - Status: **PROPOSED** — SEC-001 kickoff (Issue #44). This checklist tracks gates; it does not claim any gate is passed.
 - Date: 2026-12-28
-- Owner: CTO role (GitHub Copilot). Legal determinations require qualified counsel; executive decisions require the Founder/CEO.
-- Derived from `AGENTS.md` sections 10 (privacy/safety non-negotiables) and 11 (launch-gate tests).
+- Legal determinations require qualified counsel. Security-sensitive implementation requires an independent review.
+- Use this checklist as a planning aid; it does not claim any gate has passed.
 
 ## How to use
 
-A gate may only be marked DONE with a dated evidence link (review artifact, counsel opinion, or CEO approval record). "Agent said it looks fine" is not evidence. Items marked ⛔ BLOCKED require the named approval before the associated work may proceed.
+Mark a gate DONE only when there is dated evidence (test results, independent review, or qualified legal advice). An AI-generated assessment alone is not evidence. Resolve blocked items before the associated work proceeds.
 
 ## 1. Legal & privacy (qualified counsel required)
 
@@ -26,14 +26,14 @@ A gate may only be marked DONE with a dated evidence link (review artifact, coun
 - [ ] Kid Mode is read-only except parent-approved mission submission; no point transfer between children — modeled in `lib/mission-loop.ts`, unit-tested; server enforcement PENDING
 - [ ] Parent PIN never treated as server-side authorization in any design document or code comment — VERIFIED for prototype; enforce in review checklist for every future PR
 
-## 3. Security review gates (AGENTS.md escalation triggers)
+## 3. Security review gates
 
 - [ ] Independent risk/security review of auth + household isolation (RLS) completed — ⛔ BLOCKED: required before real persistence
 - [ ] Threat model completed with mitigations accepted — IN PROGRESS (`authorization-threat-model.md` skeleton exists)
 - [ ] Secret handling plan approved (no production secrets in repo; rotation procedure) — PENDING
-- [ ] CEO approval recorded for each escalation category before implementation — PENDING
+- [ ] Product scope and security risks reviewed before implementation — PENDING
 
-## 4. Accessibility (launch gate per AGENTS.md section 11)
+## 4. Accessibility
 
 - [ ] WCAG 2.2 AA audit of parent and kid routes — NOT STARTED (landing page has focus-visible styles and keyboard-order e2e tests; full audit pending)
 - [ ] Reduced-motion review for ambient/animation effects — NOT STARTED
@@ -45,13 +45,13 @@ A gate may only be marked DONE with a dated evidence link (review artifact, coun
 - [ ] Abuse testing: share-link brute force, auth rate limiting, kid-mode fuzzing of action endpoints — NOT STARTED
 - [ ] Error handling without leaking household data — NOT STARTED
 
-## 6. Decision & approval trail
+## 6. Evidence and change history
 
-- [ ] Each ⛔ item has a decision-register entry with executive approval status before the gated work starts
-- [ ] No agent output recorded as CEO approval; only explicit founder sign-off counts
+- [ ] Each blocked item has a named owner, evidence, and a documented resolution before the gated work starts
+- [ ] Automated or AI-generated assessments are not substitutes for independent security review or qualified legal advice
 
 ## Review history
 
 | Date | Reviewer | Outcome | Artifact |
 | --- | --- | --- | --- |
-| 2026-12-28 | CTO role (GitHub Copilot) | Checklist created; all gates PENDING/NOT STARTED/BLOCKED as marked | Issue #44 |
+| 2026-12-28 | Project planning | Checklist created; all gates PENDING/NOT STARTED/BLOCKED as marked | Issue #44 |

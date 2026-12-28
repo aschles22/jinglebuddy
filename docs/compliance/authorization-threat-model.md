@@ -2,7 +2,7 @@
 
 - Status: **PROPOSED / IN PROGRESS** — SEC-001 kickoff (Issue #44). Not a completed security review.
 - Date: 2026-12-28
-- Owner: CTO role (GitHub Copilot). A completed model requires an independent risk/security reviewer plus CEO approval before production.
+- Status note: This is a planning skeleton, not a completed security review.
 - Method: STRIDE, scoped to the prototype's authorization boundaries. Fictional data only.
 
 ## 1. System boundaries (as designed, not yet implemented)
@@ -15,7 +15,7 @@ flowchart LR
     P -->|PIN gate| G[Parent settings UI]
 ```
 
-Key design invariants from `AGENTS.md`:
+Key design invariants from the product and privacy requirements:
 - Only adults authenticate. Child profiles hang off a parent-owned household.
 - **A parent PIN is an interface gate, never server-side authorization.**
 - No child-to-child social features; share links are parent-generated, scoped, revocable.
@@ -64,10 +64,10 @@ The prototype's role-check logic in `apply()` is valuable as an executable speci
 - **Mitigations:** server-side role checks mirroring the `apply()` rules; PIN hashed, rate-limited, recoverable server-side; kid-mode cannot hold a parent session.
 - **Status:** PARTIALLY MODELED — pure-function rules exist and are unit-tested; server enforcement pending.
 
-## 4. Required review gates (from AGENTS.md)
+## 4. Required review gates
 
-- Security review **plus CEO approval** before: authentication, authorization, child data, consent, retention/deletion, external AI integration, private sharing, production secrets.
-- Qualified legal counsel before launch (privacy/child-protection determinations).
+- Complete an independent security review before implementing authentication, authorization, real child data, consent, retention/deletion, external AI processing, private sharing, or production secrets. Obtain explicit product-owner approval for those scope changes.
+- Obtain qualified legal advice for privacy and child-protection determinations before launch.
 - This skeleton does not satisfy any gate; it enumerates what must be satisfied.
 
 ## 5. Open items
@@ -75,4 +75,4 @@ The prototype's role-check logic in `apply()` is valuable as an executable speci
 1. Choose hosting/auth vendor; complete vendor rows in `data-inventory.md`.
 2. Draft RLS policy test matrix (household isolation negative tests).
 3. Define share-link spec: entropy, scope, expiry, revocation UX.
-4. Independent risk review + CEO approval before any real persistence.
+4. Independent security review and explicit product-owner approval before any real persistence.
