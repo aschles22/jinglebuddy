@@ -81,3 +81,4 @@ Keep decision history append-only: record each review outcome and decision chang
 - Related governance PR: [#11 — Establish Missing Executive Approval Protocol](https://github.com/aschles22/jinglebuddy/pull/11). This PR establishes review process only; it is not feature approval.
 - CSO review packet: [CSO-LANDING-SPLASH-v1-review-packet.md](handoffs/CSO-LANDING-SPLASH-v1-review-packet.md).
 - CSO assessment: [CSO-LANDING-SPLASH-v1-assessment.md](handoffs/CSO-LANDING-SPLASH-v1-assessment.md), received as a user-provided attachment; attribution caveat recorded.
+- CSO assessment PR: [#13 — Prepare CSO review packet for Landing Splash V1](https://github.com/aschles22/jinglebuddy/pull/13), open and unmerged at assessment recording.

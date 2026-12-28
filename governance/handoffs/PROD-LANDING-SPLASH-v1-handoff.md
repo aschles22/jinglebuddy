@@ -8,13 +8,13 @@
 - **Reviewed artifacts/version:** Proposed [landing-splash-v1.md](../../product/requirements/landing-splash-v1.md), commit `e4b13d7`; [landing-splash-desktop-v1.png](../../product/design/mockups/landing-splash-desktop-v1.png); [brand-guidelines.md](../../product/design/brand-guidelines.md).
 - **CSO intake packet:** [CSO-LANDING-SPLASH-v1-review-packet.md](CSO-LANDING-SPLASH-v1-review-packet.md).
 - **CSO assessment record:** [CSO-LANDING-SPLASH-v1-assessment.md](CSO-LANDING-SPLASH-v1-assessment.md), received as a user-provided file; reviewer attribution is self-reported.
-- **Related project decisions:** [DEC-002](../decision-register.md#dec-002--propose-landing-splash-v1) is proposed, not approved. No Landing Splash implementation PR exists. Governance [PR #11](https://github.com/aschles22/jinglebuddy/pull/11) established the approval protocol; follow-up [PR #12](https://github.com/aschles22/jinglebuddy/pull/12) requires written assessments. Neither PR is feature approval.
+- **Related project decisions:** [DEC-002](../decision-register.md#dec-002--propose-landing-splash-v1) is proposed, not approved. No Landing Splash implementation PR exists. Governance [PR #11](https://github.com/aschles22/jinglebuddy/pull/11) established the approval protocol; [PR #12](https://github.com/aschles22/jinglebuddy/pull/12) requires written assessments; [PR #13](https://github.com/aschles22/jinglebuddy/pull/13) records the CSO packet and user-provided assessment. None is feature approval.
 
 ## Executive review queue
 
 Requests are recorded on issue #10. Queueing a request does not assert that an external provider received or reviewed it. Provider connectivity is not verified. A CPO-labeled comment and a user-provided CSO assessment exist; their authorship and attribution are recorded below.
 
-The following reviewer tasks are tracked on issue #10 and remain unchecked until the named role provides an actual written assessment. Reviewer accounts are not verified or assigned; no external provider delivery is implied.
+Reviewer tasks are tracked separately on issue #10. The CSO assessment task is recorded complete from the user-provided file, with reviewer attribution self-reported; the CPO task remains open pending attribution confirmation, and the CTO task remains open pending an assessment. No external provider delivery is implied.
 
 ### CPO / Gemini
 
@@ -96,7 +96,7 @@ The proposed navigation may make the parent-first mission experience easier to u
 - Updated issue #10 and this request with explicit reviewer statuses and links to the current specification version.
 - Opened governance PR #11; it does not implement or approve the splash.
 - Added separate CPO, CSO, and CTO written-assessment tasks to issue #10 and recorded the completion requirements in [PR #12](https://github.com/aschles22/jinglebuddy/pull/12).
-- No external executive review or CEO decision has been received or recorded.
+- A CSO assessment recommending CHANGES REQUESTED was received as a user-provided file; its reviewer identity is self-reported. CPO attribution remains unverified, CTO assessment is pending, and no CEO decision is recorded.
 - No landing page implementation has been made.
 
 ## Files changed
@@ -110,15 +110,15 @@ The proposed navigation may make the parent-first mission experience easier to u
 
 ## Testing evidence
 
-- **Command / check:** `gh issue view 10`; `gh issue edit 10`; `gh pr create`; `git diff --check`.
-- **Result:** Existing issue #10 was updated (not duplicated); governance PR #11 opened; whitespace check passed.
+- **Command / check:** `gh issue view 10`; `gh issue edit 10`; `gh pr view 13`; `git diff --check`.
+- **Result:** Existing issue #10 was updated (not duplicated), the user-provided CSO assessment was linked and recorded as CHANGES REQUESTED with provenance caveats, and PR #13 remains open; whitespace check passed.
 - **Not run / limitations:** No application code changed, so application tests were not run. Documentation content and links still require review.
 
 ## Security considerations
 
 - **Data and trust boundary:** Static navigation only; no real child data, credentials, external service, or persistence required.
 - **Risks and mitigations:** Existing `/kid` and `/parent` routes are prototypes, not production authorization. Do not label them as secure login destinations. Any authentication or server-side authorization is separately scoped and reviewed.
-- **Outstanding review:** CTO review; security review if scope expands to authentication, authorization, or user data.
+- **Outstanding review:** CPO/Gemini attribution confirmation, CTO review, and CEO decision; security review if scope expands to authentication, authorization, or user data.
 
 ## Financial implications
 
