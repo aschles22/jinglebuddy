@@ -147,3 +147,17 @@ Keep decision history append-only: record each review outcome and decision chang
 - Related GitHub Issue or PR: [Issue #41](https://github.com/aschles22/jinglebuddy/issues/41); visibility confirmation recorded after the repository was verified PUBLIC.
 - Rationale / evidence: GitHub API and `gh repo view` reported `visibility: PUBLIC`; the founder explicitly chose to keep it public. This does not imply legal clearance, security approval, public product launch, or MCP authorization.
 - Decision history / supersedes: 2026-12-28 — Founder confirmed PUBLIC visibility. The earlier description of the repository as private is superseded for current state; its historical state on 2026-12-27 remains unchanged.
+
+### DEC-006 — Review Levels and Engineering Agent Team
+
+- Status: APPROVED
+- Date: 2026-12-28
+- Executive sponsor: Aaron, Founder / CEO.
+- Recommendation: Three review levels, engineering functions under the CTO, and export depth that follows the level ([AGENTS.md section 16](../AGENTS.md)).
+- Alternatives considered: MCP access alone; running Claude in GitHub Actions (paid); no change.
+- Strategic impact: Less founder relaying and CTO routine work expected; not measured.
+- Technical impact: Two VS Code agents, one labeling workflow, a `needs-cto` label.
+- Financial impact: No new spend. Paid agent plans are not approved.
+- Security/privacy impact: The workflow can write to pull requests only and skips forks. No MCP connection, secrets or provider access approved. Independent Security review of this change: PENDING.
+- CEO approval status: APPROVED — Aaron, Founder / CEO; 2026-12-28. Evidence: founder message "fully agree, lets execute", sent 14:08 ET in answer to the CTO's request to approve the three review levels and prepare the rule changes, agents and labels as one pull request ([session](https://claude.ai/code/session_01AwTvqv8LQd3AnNLRJncFKd)). Rationale: relieve manual handoffs and limited usage.
+- Related GitHub Issue or PR: [Issue #41](https://github.com/aschles22/jinglebuddy/issues/41) (MCP remains separate and unapproved).
