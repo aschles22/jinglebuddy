@@ -14,6 +14,7 @@ This file is the shared, practical guide for coding assistants and contributors.
 - JingleBuddy is parent-first. Adults own accounts and settings; child profiles should use non-identifying nicknames and avatars.
 - No child-facing ads, trackers, social features, chat, retail links, or unnecessary personal data.
 - Parent approval is required before mission points are awarded.
+- Only Aaron (founder and product owner) approves changes involving accounts, child data, payments, publishing, secrets, new or upgraded dependencies, automation, or these rules. An AI recommendation is not approval.
 - A parent PIN is only a prototype interface gate. Client-side role checks are not production authorization.
 - Do not introduce real authentication, persistence, payments, analytics, external AI processing, or sharing without an explicit product decision and appropriate security/privacy work.
 - Be encouraging, accessible, and non-coercive. Respect keyboard use and reduced-motion preferences.
@@ -30,3 +31,21 @@ This file is the shared, practical guide for coding assistants and contributors.
 ## Working style
 
 Use a branch for changes and make a focused pull request when working through GitHub. Explain what changed, what was tested, and any remaining limitations. Routine work does not require simulated executive roles, handoff documents, or mandatory AI sign-offs.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

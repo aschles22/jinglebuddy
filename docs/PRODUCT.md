@@ -35,7 +35,19 @@ The wishlist, Santa tracker, offline sync, payments, relative sharing, and advan
 ## Experience and visual direction
 
 - Warm, nostalgic storybook Christmas atmosphere.
-- Pine green, cranberry, warm cream, antique gold, warm wood, and espresso ink.
+- Color palette:
+
+  | Color | Code | Use |
+  | --- | --- | --- |
+  | Pine green | `#1E4D3B` | Primary brand color, headers, For Grown-Ups gift |
+  | Cranberry red | `#A62C2B` | Kid Mode gift, primary calls to action |
+  | Warm cream | `#F5EFE1` | Backgrounds, cards, gift tags |
+  | Antique gold | `#C8A24A` | Ribbons, point badges, unlocked milestones |
+  | Kraft paper | `#C9B294` | Secondary cards, subtle borders |
+  | Hearth wood | `#6E4E37` | Wood, borders, accents |
+  | Espresso ink | `#2C221B` | Body text |
+
+- Text on cream uses espresso ink or pine green. Avoid pure black or white backgrounds and flashing animation.
 - Friendly, simple child-facing language and clear parent-facing explanations.
 - Celebrate effort and kindness. Never use shame, punishment, coercive streaks, fake urgency, or claims that Santa is watching children.
 - Support keyboard navigation, readable contrast, and reduced motion.

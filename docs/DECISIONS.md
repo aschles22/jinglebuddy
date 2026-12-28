@@ -4,16 +4,20 @@ This is a short record of durable decisions that affect current work. GitHub iss
 
 ## Approved
 
-- **Mission-loop first vertical slice.** The core product is the parent-assigned mission → child submission → parent approval → points → shared North Pole progression loop. The wishlist, Santa tracker, and offline sync are outside the first build. See [Issue #2](https://github.com/aschles22/jinglebuddy/issues/2).
-- **Two-gift homepage.** The approved homepage has two entry points only: For Grown-Ups and Kid Mode, linking to the parent and kid prototype routes. The implementation was accepted in [PR #27](https://github.com/aschles22/jinglebuddy/pull/27). The earlier three-gift proposal is superseded.
+- **Mission-loop first vertical slice** (approved by Aaron, 2026-12-27, by merging [PR #8](https://github.com/aschles22/jinglebuddy/pull/8)). The core product is the parent-assigned mission → child submission → parent approval → points → shared North Pole progression loop. The wishlist, Santa tracker, and offline sync are outside the first build. See [Issue #2](https://github.com/aschles22/jinglebuddy/issues/2).
+- **Two-gift homepage** (approved by Aaron, 2026-12-27). The approved homepage has two entry points only: For Grown-Ups and Kid Mode, linking to the parent and kid prototype routes. The implementation was accepted in [PR #27](https://github.com/aschles22/jinglebuddy/pull/27). The earlier three-gift proposal is superseded.
 - **Fictional-data prototype.** Current parent and kid routes are demonstrations. There is no real sign-in, database, persistence, or server-side authorization. The visible parent PIN and client-side role checks are not production security.
 - **Parent-first privacy.** Adults control accounts and settings. Child profiles should avoid directly identifying information; no child-facing ads, trackers, social features, chat, or retail links.
-- **Repository visibility.** The GitHub repository is public. Never commit credentials, secrets, real household data, or private child information.
+- **Repository visibility** (approved by Aaron, 2026-12-28). The GitHub repository is public. Never commit credentials, secrets, real household data, or private child information.
 
 ## Authorized exploration, not implementation
 
-- **Issue #28 and related Issues #31–#33:** discovery of possible public information architecture, adult login journey, and referral hypotheses only. No routes, authentication, referrals, tracking, data collection, or production changes are authorized by that discovery decision.
+- **Issue #28 and related Issues #31–#33** (approved by Aaron, 2026-12-27): discovery of possible public information architecture, adult login journey, and referral hypotheses only. No routes, authentication, referrals, tracking, data collection, or production changes are authorized by that discovery decision.
 - **Issue #35:** subtle fireplace animation and optional crackling ambience are proposed for future exploration only. No implementation is implied.
+
+## Repository settings
+
+- **Branch protection on `main`** (applied 2026-12-28): the `checks` CI job must pass.
 
 ## GitHub MCP / agent tooling
 
