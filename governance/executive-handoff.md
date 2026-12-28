@@ -34,6 +34,8 @@ Follow this sequence:
 
 Use these exact approval statuses: **NOT REQUESTED**, **PENDING**, **UNDER REVIEW**, **APPROVED**, **CHANGES REQUESTED**, **REJECTED**, **SUPERSEDED**. A completed approval must record the executive identity, decision, date, reviewed artifact/version, supporting rationale, and related Issue or Pull Request. CEO approval remains required wherever project governance requires it. Approval-gated implementation remains blocked until the required approvals are explicitly recorded; unrelated low-risk work may continue.
 
+For substantive recommendations and assessments, also follow the [Portable Markdown Recommendation Export Policy](AI-RECOMMENDATION-EXPORT-POLICY.md). Link the standalone artifact from the existing Issue/PR; do not treat a chat response as the durable record.
+
 ### Written assessment task completion
 
 Create one unchecked Issue task for each required reviewer. Keep it unchecked and **PENDING** until the reviewer’s written assessment is actually received on the Issue or in a linked repository artifact. Mark **UNDER REVIEW** only after the reviewer has acknowledged or begun the review. The responsible executive’s written recommendation determines the review outcome; an AI agent must not check off a task on the executive’s behalf. Assessment completion does not grant CEO approval.
@@ -41,7 +43,10 @@ Create one unchecked Issue task for each required reviewer. Keep it unchecked an
 Every written assessment must provide:
 
 - Reviewer identity and executive role; do not claim a provider identity that was not verified.
+- Provider attribution and GitHub posting account as separate fields; use `UNVERIFIED` or `NOT POSTED` when appropriate.
 - Assessment date and reviewed artifact/version.
+- Exact artifact commit SHA where available; otherwise state `UNVERIFIED`.
+- Export artifact filename and repository location or a clearly labeled paste-ready fallback.
 - Explicit recommendation: approve, request changes, or reject the proposal.
 - Supporting rationale and evidence.
 - Findings, risks, and dependencies within that reviewer’s remit.
@@ -59,16 +64,21 @@ Use for Microsoft Copilot / CSO, ChatGPT / CMO, Claude / CTO, Gemini / CPO, the 
 - Related Pull Request(s): [URL(s) or None]
 - Proposed decision: [specific decision for consideration; not yet approved]
 - Request owner: [role / name]
-- Reviewed artifact(s) and version/commit: [paths, version, links]
+- Export artifact filename and location: [repository path/download link or paste-ready fallback]
+- Reviewed artifact(s), version, and exact commit SHA: [paths, version, links, SHA or UNVERIFIED]
 - Current overall status: [PROPOSED | UNDER REVIEW | BLOCKED]
 
 ## Executive review queue
 
 ### [Executive role / provider]
 - Review responsibility: [specific assessment requested]
+- Reviewer identity and role: [person/role or NOT VERIFIED]
+- Provider attribution: [verified identity or UNVERIFIED]
+- GitHub posting account: [account or NOT POSTED]
 - Approval status: [NOT REQUESTED | PENDING | UNDER REVIEW | APPROVED | CHANGES REQUESTED | REJECTED | SUPERSEDED]
 - Assignment/connection evidence: [issue assignment, request link, or Not verified; queued only]
 - Written assessment: [Not received | link to dated assessment]
+- Reviewed artifact/version and exact commit SHA: [links/version/SHA or UNVERIFIED]
 - Recommendation and rationale: [approve | request changes | reject; evidence]
 - Findings, risks, dependencies, and requested changes: [details or explicit none]
 - Decision evidence: [Executive identity, decision, date, artifact/version, rationale, Issue/PR link; or None]
@@ -99,6 +109,12 @@ Use for Microsoft Copilot / CSO, ChatGPT / CMO, Claude / CTO, Gemini / CPO, the 
 - Owner:
 - Requested action:
 - Completion condition:
+
+## Artifact handoff
+- Export filename and location:
+- Related Issue / PR:
+- Review status:
+- Next owner:
 ```
 
 ## Reusable handoff template

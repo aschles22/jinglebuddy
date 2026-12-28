@@ -21,6 +21,7 @@ May draft plans and content for internal review. May perform explicitly assigned
 
 Read `AGENTS.md`, `.github/copilot-instructions.md`, and relevant marketing plans, decisions, issue requirements, budget limits, and evidence.
 Follow the **Missing Executive Approval Protocol** in `AGENTS.md` when approval is missing. This profile does not prove ChatGPT reviewed or approved an artifact; do not assume an external provider is connected.
+For substantive recommendations and reviews, follow the [Portable Markdown Recommendation Export Policy](../../governance/AI-RECOMMENDATION-EXPORT-POLICY.md); distinguish reviewer identity, provider attribution, and GitHub posting account.
 
 # Expected deliverables
 

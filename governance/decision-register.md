@@ -82,3 +82,23 @@ Keep decision history append-only: record each review outcome and decision chang
 - CSO review packet: [CSO-LANDING-SPLASH-v1-review-packet.md](handoffs/CSO-LANDING-SPLASH-v1-review-packet.md).
 - CSO assessment: [CSO-LANDING-SPLASH-v1-assessment.md](handoffs/CSO-LANDING-SPLASH-v1-assessment.md), received as a user-provided attachment; attribution caveat recorded.
 - CSO assessment PR: [#13 — Prepare CSO review packet for Landing Splash V1](https://github.com/aschles22/jinglebuddy/pull/13), open and unmerged at assessment recording.
+
+### DEC-003 — Adopt Portable Markdown Recommendation Export Policy
+
+- Status: APPROVED
+- Date: 2026-12-27
+- Executive sponsor: Aaron, Founder / CEO.
+- Recommendation: Adopt GOV-EXPORT-001 v1.0 to require standalone Markdown exports for substantive AI recommendations, assessments, handoffs, and approval requests. Repository enforcement begins when the dedicated rollout PR is merged.
+- Alternatives considered: Keep the policy only as a user-provided attachment; adopt the policy without provider/automation integration; defer all rollout. The founder approved repository rollout and PR preparation.
+- Strategic impact: Improves portability and traceability of cross-AI recommendations while keeping GitHub as the system of record. No customer growth or conversion effect is claimed.
+- Technical impact: Documentation and template changes only; no application code, package, API, or automation. See [the rollout handoff](handoffs/GOV-ISSUE-14-PORTABLE-EXPORT-POLICY-v1-2026-12-27.md).
+- Financial impact: No service or vendor cost; documentation review and maintenance effort only. No spending was authorized.
+- Security/privacy impact: No child data, credentials, production information, external processing, or provider connection is introduced.
+- Related Executive Review Request: [Issue #14 — Portable Markdown Recommendation Export Policy Rollout](https://github.com/aschles22/jinglebuddy/issues/14).
+- Reviewed artifact/version: User-provided `AI-RECOMMENDATION-EXPORT-POLICY.md`, GOV-EXPORT-001 v1.0; source attachment SHA UNVERIFIED. Repository implementation follows in the linked rollout PR.
+- Required reviewers: Founder / CEO — APPROVED for policy rollout and PR preparation; no additional executive/provider assessment was requested by this approval.
+- Individual review outcomes: Aaron, Founder / CEO — APPROVED on 2026-12-27 by explicit user selection of “I approve the policy; prepare the governance changes in a reviewable PR.” The selection authorizes rollout and PR preparation only; it does not authorize automatic merge. Supporting rationale is the policy's stated objective to reduce copy/paste friction and preserve traceable, versioned recommendations. Evidence: [Issue #14](https://github.com/aschles22/jinglebuddy/issues/14).
+- CEO approval status: APPROVED — Aaron, Founder / CEO; 2026-12-27; reviewed GOV-EXPORT-001 v1.0 (attachment SHA UNVERIFIED); rationale and limits recorded above; related Issue #14. Merge remains subject to review.
+- Related GitHub Issue or PR: [Issue #14](https://github.com/aschles22/jinglebuddy/issues/14); rollout PR link to be added when opened.
+- Rationale / evidence: The approved source policy calls for portable recommendation artifacts with explicit provenance. The existing [CSO assessment](handoffs/CSO-LANDING-SPLASH-v1-assessment.md) demonstrates the need to distinguish user-supplied content and self-reported provider attribution.
+- Decision history / supersedes: 2026-12-27 — GOV-EXPORT-001 v1.0 approved for repository rollout by explicit founder response. No prior decision is superseded.

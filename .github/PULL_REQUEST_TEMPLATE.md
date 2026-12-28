@@ -1,6 +1,7 @@
 ## Related issue
 
 Closes #
+Canonical issue URL:
 
 ## Executive responsible
 
@@ -39,6 +40,16 @@ Role / owner:
 - [ ] CEO approval recorded for material scope, strategy, pricing, budget, external publication, data policy, vendor, or production decisions
 
 Approval evidence / links:
+
+## Portable recommendation export
+
+- Standalone Markdown artifact filename and repository/download location, or paste-ready fallback:
+- Reviewed artifact versions and exact commit SHAs, or `UNVERIFIED`:
+- Reviewer identity and role:
+- Provider attribution (separate from reviewer identity):
+- GitHub posting account (`NOT POSTED` if none):
+- Related Issue / PR link:
+- Review status:
 
 ## Readiness
 

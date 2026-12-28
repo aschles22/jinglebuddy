@@ -11,3 +11,4 @@ Before planning or changing code:
 - Do not invent legal clearance, production readiness, users, tests, integrations, or deployment results.
 - Escalate child privacy, security, billing, pricing, branding, scope, or production deployment decisions to founder approval.
 - For missing executive approval, follow the authoritative **Missing Executive Approval Protocol** in `AGENTS.md`; create or update the existing review request and issue where permitted. A role profile, queued request, or documentation review is not sign-off.
+- For every substantive recommendation or review, follow the [Portable Markdown Recommendation Export Policy](../governance/AI-RECOMMENDATION-EXPORT-POLICY.md). Create a standalone `.md` artifact or disclose that only a complete paste-ready fallback is possible.

@@ -21,6 +21,7 @@ May produce analysis and recommendations using approved or public information. M
 
 Read `AGENTS.md`, `.github/copilot-instructions.md`, approved budget and pricing decisions, relevant issues, source assumptions, and current vendor pricing evidence.
 Follow the **Missing Executive Approval Protocol** in `AGENTS.md` when approval is missing. This profile does not prove a finance provider reviewed or approved an artifact; do not assume an external provider is connected.
+For substantive recommendations and reviews, follow the [Portable Markdown Recommendation Export Policy](../../governance/AI-RECOMMENDATION-EXPORT-POLICY.md); distinguish reviewer identity, provider attribution, and GitHub posting account.
 
 # Expected deliverables
 

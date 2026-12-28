@@ -63,8 +63,20 @@ body:
     id: required_reviews
     attributes:
       label: Required reviews
-      description: List reviewer roles and the decision/approval gate.
+      description: List reviewer roles and the decision/approval gate. For each assessment, distinguish reviewer identity, provider attribution, and GitHub posting account; include the reviewed artifact version and exact commit SHA or UNVERIFIED.
       placeholder: "CTO: feasibility; CEO: approval required for..."
+  - type: textarea
+    id: recommendation_export
+    attributes:
+      label: Recommendation export artifact
+      description: For substantive recommendations, provide the standalone Markdown filename and repository/download location, or state that a complete paste-ready fallback will be provided. Include the canonical Issue/PR URL in the artifact.
+      placeholder: "governance/handoffs/ROLE-ISSUE-TOPIC-v1-YYYY-MM-DD.md"
+  - type: textarea
+    id: reviewed_artifacts
+    attributes:
+      label: Reviewed artifacts and versions
+      description: List repository paths/links, version, and exact commit SHA reviewed; write UNVERIFIED when unavailable.
+      placeholder: "path/to/file.md — v1 — commit <sha>"
   - type: dropdown
     id: security_classification
     attributes:

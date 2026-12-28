@@ -6,6 +6,8 @@
 - **Proposed decision:** Recommend whether the proposed Landing Splash V1 positioning and entry-point scope should proceed to CEO review, needs changes, or should be rejected.
 - **CEO decision:** NOT REQUESTED. The CSO assessment is advisory; it cannot approve scope, implementation, launch, spend, or external publication.
 - **Reviewed artifact/version:** [Landing Splash V1 specification](../../product/requirements/landing-splash-v1.md), proposed version from commit `e4b13d7`; [desktop mockup](../../product/design/mockups/landing-splash-desktop-v1.png); [brand guidelines](../../product/design/brand-guidelines.md).
+- **Portable export policy:** [GOV-EXPORT-001](../AI-RECOMMENDATION-EXPORT-POLICY.md); the assessment is preserved as a standalone repository artifact at commit `92d77b435dc21219117a94ec47d0025469e61396`.
+- **Attribution and posting account:** The assessment source was user-provided and self-identifies Microsoft 365 Copilot; provider attribution is not independently authenticated. GitHub lists `aschles22` as author and committer of the repository copy, not as the external reviewer.
 
 This is a review brief, not evidence that Microsoft Copilot was connected or directly reviewed the materials. The user-provided assessment identifies Microsoft 365 Copilot as reviewer; that external attribution is not independently authenticated by this session. The reported recommendation and scope limitation are recorded in the linked assessment.
 

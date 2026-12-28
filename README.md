@@ -9,6 +9,9 @@ JingleBuddy is a working name for a parent-first Christmas family adventure for 
 | Project constitution | [AGENTS.md](AGENTS.md) |
 | Decision register | [governance/decision-register.md](governance/decision-register.md) |
 | Executive handoff standard | [governance/executive-handoff.md](governance/executive-handoff.md) |
+| Portable recommendation export policy | [governance/AI-RECOMMENDATION-EXPORT-POLICY.md](governance/AI-RECOMMENDATION-EXPORT-POLICY.md) |
+| Export policy rollout handoff | [governance/handoffs/GOV-ISSUE-14-PORTABLE-EXPORT-POLICY-v1-2026-12-27.md](governance/handoffs/GOV-ISSUE-14-PORTABLE-EXPORT-POLICY-v1-2026-12-27.md) |
+| Export policy rollout issue | [#14 — Portable Markdown Recommendation Export Policy Rollout](https://github.com/aschles22/jinglebuddy/issues/14) |
 | Automation roadmap | [governance/automation-roadmap.md](governance/automation-roadmap.md) |
 | Local development setup | [docs/development/local-setup.md](docs/development/local-setup.md) |
 | Mission Loop MVP requirements | [product/requirements/mission-loop-mvp.md](product/requirements/mission-loop-mvp.md) |
