@@ -6,11 +6,8 @@ import { useGame } from "@/components/game";
 import { NorthPoleMap } from "@/components/map";
 
 export default function KidMode() {
-  const { state, run, error, setUnlocked, clearError } = useGame();
-  useEffect(() => {
-    setUnlocked(false);
-    clearError();
-  }, [setUnlocked, clearError]);
+  const { state, run, error, clearError } = useGame();
+  useEffect(() => clearError(), [clearError]);
 
   return (
     <main className="mx-auto max-w-2xl p-6 pb-48 text-center">

@@ -11,6 +11,25 @@ for (const [link, heading] of [
   });
 }
 
+test("parent progress survives a reload (ENG-004)", async ({ page }) => {
+  await page.goto("/parent");
+  // Unlock the parent gate with the prototype PIN.
+  await page.getByLabel("Parent PIN").fill("1234");
+  await page.getByRole("button", { name: "Unlock" }).click();
+  await expect(page.getByRole("heading", { name: "Parent Dashboard" })).toBeVisible();
+
+  // Create and assign a mission.
+  await page.getByLabel("Mission name").fill("Reload check mission");
+  await page.getByRole("button", { name: "Add mission" }).click();
+  await expect(page.getByText("Reload check mission")).toBeVisible();
+
+  await page.reload();
+  // A reload re-locks the gate (the PIN gate is client state); re-unlock.
+  await page.getByLabel("Parent PIN").fill("1234");
+  await page.getByRole("button", { name: "Unlock" }).click();
+  await expect(page.getByText("Reload check mission")).toBeVisible();
+});
+
 test("landing page fits 320px and only shows approved destinations", async ({
   page,
 }) => {

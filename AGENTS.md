@@ -296,7 +296,7 @@ If a blocking gate fails, **delay launch or disable the affected feature**. No m
 - [x] **PROD-001** Mission-loop specification.
 - [x] **ENG-001**, **ENG-002**, **ENG-003** App scaffold and mission-loop prototype.
 - [x] **PROD-019** Two-gift landing prototype reviewed by CTO (2026-12-28, [assessment](governance/reviews/CTO-ISSUE-19-LANDING-SPLASH-v3-2026-12-28.md)); implementation commit `f275867` is contained in `main`. Prototype only; no public release.
-- [ ] **ENG-004** Save prototype progress on the device.
+- [x] **ENG-004** Save prototype progress on the device (2026-12-28, branch `sec/issue-44-compliance-kickoff`: localStorage persistence, unit + e2e coverage). Awaiting CI + review merge.
 - [ ] **SEC-001** Data inventory, authorization threat model and privacy review checklist started (Issue #44; kickoff documents drafted under `docs/compliance/`, status PROPOSED).
 - [ ] **MKT-001** Prepare parent interviews, brand clearance workstream and initial waitlist/printable plan.
 - [x] **OPS-001** Branch protection enabled on `main` (2026-12-28; required CI status check, admin enforcement, force-push and deletion disabled).
