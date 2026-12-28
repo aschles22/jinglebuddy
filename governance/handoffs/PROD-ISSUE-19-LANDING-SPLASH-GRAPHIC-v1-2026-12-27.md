@@ -120,6 +120,12 @@ No child data, authentication, persistence, analytics, or external processing is
 - CTO / Claude: CHANGES REQUESTED (founder-posted, self-attributed assessment; see linked artifact).
 - CEO / Aaron: NOT REQUESTED.
 
+## Closure readiness
+
+**Not ready to close as completed.** The CPO and CSO assessments are still PENDING; the CTO assessment is CHANGES REQUESTED and its HTML-first direction and separate text-free artwork remain to be dispositioned; CEO approval is NOT REQUESTED. Closing the issue as complete now would imply completion of unresolved review work.
+
+The founder may choose to close the issue administratively if the proposal is withdrawn. Such closure must not be recorded as approval, rejection by an executive, or completion of the outstanding assessments. Preserve the current outcomes and reopen or create a new issue if the work resumes.
+
 ## CEO approval
 
 - Status: NOT REQUESTED.
