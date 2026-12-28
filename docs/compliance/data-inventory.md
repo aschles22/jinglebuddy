@@ -2,12 +2,12 @@
 
 - Status: **PROPOSED** — kickoff document for SEC-001 (Issue #44). Not a legal determination.
 - Date: 2026-12-28
-- Owner: CTO role (GitHub Copilot). CEO approval required before any real persistence, auth, or child data.
-- Policy: follow [`governance/AI-RECOMMENDATION-EXPORT-POLICY.md`](../../governance/AI-RECOMMENDATION-EXPORT-POLICY.md). All retention proposals are PROPOSED until counsel review and CEO approval.
+- Status note: Planning inventory; update it before introducing real persistence, authentication, or child data.
+- Retention proposals are not policy. Confirm them with qualified counsel before launch.
 
 ## Purpose
 
-Field-by-field and vendor-by-vendor record of every category of data the product holds or will hold, with purpose, storage, retention, legal-basis question, and deletion path. Per `AGENTS.md` section 10, this must exist **before** real persistence is introduced.
+Field-by-field and vendor-by-vendor record of every category of data the product holds or will hold, with purpose, storage, retention, legal-basis question, and deletion path. Maintain this inventory **before** real persistence is introduced.
 
 ## Ground rule
 
@@ -59,4 +59,4 @@ Only adults register and own accounts. Child profiles use non-identifying nickna
 
 ## Change control
 
-Update this inventory whenever a new field, vendor, or data flow is proposed. Material additions require security review plus CEO approval per `AGENTS.md` decision authority rules.
+Update this inventory whenever a new field, vendor, or data flow is proposed. Material additions require privacy/security review and explicit product-owner approval before implementation.

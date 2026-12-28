@@ -2,8 +2,8 @@
 
 - Status: **PROPOSED** — SEC-001 kickoff (Issue #44). This checklist tracks gates; it does not claim any gate is passed.
 - Date: 2026-12-28
-- Owner: CTO role (GitHub Copilot). Legal determinations require qualified counsel; executive decisions require the Founder/CEO.
-- Derived from `AGENTS.md` sections 10 (privacy/safety non-negotiables) and 11 (launch-gate tests).
+- Legal determinations require qualified counsel. Security-sensitive implementation requires an independent review.
+- Use this checklist as a planning aid; it does not claim any gate has passed.
 
 ## How to use
 
@@ -31,7 +31,7 @@ A gate may only be marked DONE with a dated evidence link (review artifact, coun
 - [ ] Independent risk/security review of auth + household isolation (RLS) completed — ⛔ BLOCKED: required before real persistence
 - [ ] Threat model completed with mitigations accepted — IN PROGRESS (`authorization-threat-model.md` skeleton exists)
 - [ ] Secret handling plan approved (no production secrets in repo; rotation procedure) — PENDING
-- [ ] CEO approval recorded for each escalation category before implementation — PENDING
+- [ ] Product scope and security risks reviewed before implementation — PENDING
 
 ## 4. Accessibility (launch gate per AGENTS.md section 11)
 
@@ -45,10 +45,10 @@ A gate may only be marked DONE with a dated evidence link (review artifact, coun
 - [ ] Abuse testing: share-link brute force, auth rate limiting, kid-mode fuzzing of action endpoints — NOT STARTED
 - [ ] Error handling without leaking household data — NOT STARTED
 
-## 6. Decision & approval trail
+## 6. Evidence and change history
 
-- [ ] Each ⛔ item has a decision-register entry with executive approval status before the gated work starts
-- [ ] No agent output recorded as CEO approval; only explicit founder sign-off counts
+- [ ] Each blocked item has a named owner, evidence, and a documented resolution before the gated work starts
+- [ ] Automated or AI-generated assessments are not substitutes for independent security review or qualified legal advice
 
 ## Review history
 

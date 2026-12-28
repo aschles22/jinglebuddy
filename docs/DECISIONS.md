@@ -1,0 +1,24 @@
+# Key product and project decisions
+
+This is a short record of durable decisions that affect current work. GitHub issues and pull requests retain the detailed discussion and history.
+
+## Approved
+
+- **Mission-loop first vertical slice.** The core product is the parent-assigned mission → child submission → parent approval → points → shared North Pole progression loop. The wishlist, Santa tracker, and offline sync are outside the first build. See [Issue #2](https://github.com/aschles22/jinglebuddy/issues/2).
+- **Two-gift homepage.** The approved homepage has two entry points only: For Grown-Ups and Kid Mode, linking to the parent and kid prototype routes. The implementation was accepted in [PR #27](https://github.com/aschles22/jinglebuddy/pull/27). The earlier three-gift proposal is superseded.
+- **Fictional-data prototype.** Current parent and kid routes are demonstrations. There is no real sign-in, database, persistence, or server-side authorization. The visible parent PIN and client-side role checks are not production security.
+- **Parent-first privacy.** Adults control accounts and settings. Child profiles should avoid directly identifying information; no child-facing ads, trackers, social features, chat, or retail links.
+- **Repository visibility.** The GitHub repository is public. Never commit credentials, secrets, real household data, or private child information.
+
+## Authorized exploration, not implementation
+
+- **Issue #28 and related Issues #31–#33:** discovery of possible public information architecture, adult login journey, and referral hypotheses only. No routes, authentication, referrals, tracking, data collection, or production changes are authorized by that discovery decision.
+- **Issue #35:** subtle fireplace animation and optional crackling ambience are proposed for future exploration only. No implementation is implied.
+
+## Not decided
+
+- The JingleBuddy name has not received legal/trademark clearance.
+- Pricing, paid entitlements, launch timing, production hosting, database/authentication vendors, and analytics choices are not finalized.
+- The prototype is not approved for public product launch.
+
+When a new durable product decision is made, add a short entry here and link to its relevant issue or pull request. Do not create a separate approval workflow for routine code changes.
