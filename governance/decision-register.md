@@ -71,7 +71,7 @@ Keep decision history append-only: record each review outcome and decision chang
 - Technical impact: Existing Next.js App Router, React, TypeScript, and Tailwind CSS are sufficient in principle. `/login` and `/about` are missing; existing `/kid` and `/parent` are prototype routes. Raster asset handling needs CTO review.
 - Financial impact: No new package or service is proposed; implementation effort and any business impact are unknown.
 - Security/privacy impact: Static presentation only. Do not imply that current prototype routes provide production authentication or authorization. Authentication, child data, or persistence are outside the proposal.
-- Required reviewers: CPO / Gemini — PENDING attribution confirmation; CSO / Microsoft Copilot — CHANGES REQUESTED (user-provided assessment; attribution self-reported); CTO / Claude — PENDING.
+- Required reviewers: CPO / Gemini — PENDING attribution confirmation; CSO / Microsoft Copilot — CHANGES REQUESTED (user-provided assessment; attribution self-reported); CTO / Claude — CHANGES REQUESTED ([assessment](reviews/CTO-ISSUE-19-LANDING-SPLASH-v1-2026-12-27.md)).
 - CEO approval: NOT REQUESTED — required after executive review and before implementation.
 - Related GitHub Issue or PR: [#10 — Landing Splash V1: Executive Review and Implementation](https://github.com/aschles22/jinglebuddy/issues/10)
 - Rationale / evidence: [Desktop mockup](../product/design/mockups/landing-splash-desktop-v1.jpeg), [draft brand guidelines](../product/design/brand-guidelines.md), and current route and stack notes in [architecture.md](../docs/engineering/architecture.md). Revisit after the three reviews resolve route and asset questions.

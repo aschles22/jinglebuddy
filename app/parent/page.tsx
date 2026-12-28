@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useGame } from "@/components/game";
 import { NorthPoleMap } from "@/components/map";
 import { DEFAULT_POINTS, totalPoints, type Mission } from "@/lib/mission-loop";
@@ -12,7 +12,7 @@ const button = "bg-pine rounded-lg px-3 py-2 text-white";
 const quiet = "rounded-lg border border-stone-400 px-3 py-2";
 
 export default function ParentDashboard() {
-  const { state, today, setToday, run, error, setUnlocked } = useGame();
+  const { state, today, setToday, run, error, setUnlocked, clearError } = useGame();
   const [title, setTitle] = useState("");
   const [points, setPoints] = useState(DEFAULT_POINTS);
   const [childId, setChildId] = useState(state.children[0].id);
@@ -20,6 +20,8 @@ export default function ParentDashboard() {
   const pending = state.missions.filter((m) => m.status === "Pending Approval");
   const others = state.missions.filter((m) => m.status !== "Pending Approval");
   const nickname = (id: string | null) => state.children.find((c) => c.id === id)?.nickname ?? "Nobody yet";
+
+  useEffect(() => clearError(), [clearError]);
 
   function create(event: React.FormEvent) {
     event.preventDefault();
@@ -64,7 +66,7 @@ export default function ParentDashboard() {
                 </>
               )}
               <button className={quiet} onClick={() => setEditing(mission)}>Edit</button>
-              <button className={quiet} onClick={() => run({ type: "delete", id: mission.id }, "parent")}>Delete</button>
+              <button className={quiet} onClick={() => window.confirm(`Delete "${mission.title}"?`) && run({ type: "delete", id: mission.id }, "parent")}>Delete</button>
             </div>
           )}
         </>

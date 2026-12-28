@@ -1,6 +1,6 @@
 # JingleBuddy | Project Constitution and AI Executive Operating Manual
 
-> **Status:** Living source-of-truth document, version 0.3, established December 27, 2026.
+> **Status:** Living source-of-truth document, version 0.4, established December 27, 2026.
 > **Repository:** Private, founder-controlled. **Brand:** JingleBuddy is a working name, not legally cleared.  
 > **Read this entire file before planning, coding, reviewing, or proposing strategic changes.**
 
@@ -278,29 +278,29 @@ If a blocking gate fails, **delay launch or disable the affected feature**. No m
 - Integrated 2027 strategy PDF created.
 - Competitive set identified; growth and profitability jointly prioritized.
 - Multi-AI executive structure and shared-repository governance proposed.
-- **Private GitHub repository created by founder**, with README initialized and Node `.gitignore` recommended.
-- **GitHub Copilot downloaded/installed** per founder. No assumption of successful IDE authentication or repository clone.
+- Private repository `aschles22/jinglebuddy`; founder's Windows 11 + WSL2 setup verified ([local setup](docs/development/local-setup.md)).
+- Next.js app with lint, type check, unit and browser tests and CI.
+- Mission-loop prototype with fictional, in-memory data, following PROD-001 spec v0.2.
 
-**Not yet verified:**
-- Repository name/URL, local clone, Git configuration, WSL/Node versions, Next.js initialization, CI, tests, database, hosting, any production features.
+**Not yet built or verified:**
+- Saving data, real sign-in, server authorization, database, hosting, payments, wishlist, tracker.
+- Branch protection on `main`.
 - JingleBuddy trademark/domain clearance and final paid/free tier design.
 - Exact Happy Chores competitor identity.
 
-**Immediate priority:** Commit this file as `AGENTS.md` at repository root; create `.github/copilot-instructions.md` as a short pointer to it; then establish local tooling, feature tickets, and the first mock-data vertical slice.
+**Immediate priority:** Decide the landing page (issue #19), then saving progress and the data inventory.
 
 ## 13. Immediate backlog [ORDERED]
 
-- [ ] **BOOT-001** Add this `AGENTS.md` to repository root and commit it.
-- [ ] **BOOT-002** Add `.github/copilot-instructions.md` pointing to `../AGENTS.md` / root `AGENTS.md` and summarizing the key operating rules.
-- [ ] **BOOT-003** Confirm local Git, VS Code, WSL2, Node LTS and GitHub authentication; clone private repo.
-- [ ] **GOV-001** Add executive decision register, role charters, issue template and PR template.
-- [ ] **PROD-001** Write acceptance criteria and UX states for first mission loop.
-- [ ] **ENG-001** Scaffold Next.js + TypeScript + Tailwind; add lint, typecheck, Vitest and Playwright.
-- [ ] **ENG-002** Build mock-data parent dashboard, mission creation and kid completion.
-- [ ] **ENG-003** Add parent approval, points and map unlock; tests for state transitions.
+- [x] **BOOT-001**, **BOOT-002**, **BOOT-003** Repository instructions and local tooling.
+- [x] **GOV-001** Decision register, role charters, issue and PR templates.
+- [x] **PROD-001** Mission-loop specification.
+- [x] **ENG-001**, **ENG-002**, **ENG-003** App scaffold and mission-loop prototype.
+- [ ] **PROD-019** Landing page: required reviews, CEO decision, then build.
+- [ ] **ENG-004** Save prototype progress on the device.
 - [ ] **SEC-001** Start data inventory, authorization threat model and privacy review checklist.
 - [ ] **MKT-001** Prepare parent interviews, brand clearance workstream and initial waitlist/printable plan.
-- [ ] **OPS-001** Enable GitHub Actions checks and branch protections as supported by plan/repository settings.
+- [ ] **OPS-001** Enable branch protection (CI checks already run).
 
 ## 14. References and maintenance
 
@@ -321,6 +321,7 @@ If a blocking gate fails, **delay launch or disable the affected feature**. No m
 - **2026-12-27 / v0.1:** Initial consolidated project constitution created from business plan, marketing plan, strategy, competitive analysis and multi-AI executive operating model. All unimplemented technology and unvalidated economics explicitly labeled.
 - **2026-12-27 / v0.2:** Added the Missing Executive Approval Protocol; no pending approval was changed.
 - **2026-12-27 / v0.3:** Linked the founder-approved Portable Markdown Recommendation Export Policy; policy rollout is tracked separately and takes effect when its PR is merged.
+- **2026-12-27 / v0.4:** Updated current state (section 12) and backlog (section 13) to match the repository. No policy or scope change.
 
 ## 15. Missing Executive Approval Protocol
 

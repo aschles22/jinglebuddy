@@ -1,7 +1,7 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
-import { apply, initialState, type Action, type State, type ZoneId, ZONES } from "@/lib/mission-loop";
+import { createContext, useCallback, useContext, useState } from "react";
+import { apply, initialState, type Action, type State, type ZoneId } from "@/lib/mission-loop";
 import { household } from "@/lib/mock-household";
 
 type Game = {
@@ -10,7 +10,8 @@ type Game = {
   setToday: (date: string) => void;
   run: (action: Action | Action[], role: "parent" | "kid_mode") => boolean;
   error: string;
-  celebrate: ZoneId | null;
+  celebrate: ZoneId[];
+  clearError: () => void;
   dismiss: () => void;
   unlocked: boolean;
   setUnlocked: (value: boolean) => void;
@@ -24,7 +25,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   // Test date: the map is closed after December 23, so the prototype lets you choose "today".
   const [today, setToday] = useState("2027-12-01");
   const [error, setError] = useState("");
-  const [celebrate, setCelebrate] = useState<ZoneId | null>(null);
+  const [celebrate, setCelebrate] = useState<ZoneId[]>([]);
   const [unlocked, setUnlocked] = useState(false);
 
   function run(action: Action | Action[], role: "parent" | "kid_mode") {
@@ -38,12 +39,14 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       next = result.state;
     }
     setError("");
-    const fresh = ZONES.find((z) => next.unlocked.includes(z.id) && !state.unlocked.includes(z.id));
-    if (fresh) setCelebrate(fresh.id);
+    const fresh = next.unlocked.filter((id) => !state.unlocked.includes(id));
+    if (fresh.length) setCelebrate(fresh);
     setState(next);
     return true;
   }
 
-  const value = { state, today, setToday, run, error, celebrate, dismiss: () => setCelebrate(null), unlocked, setUnlocked };
+  const clearError = useCallback(() => setError(""), []);
+
+  const value = { state, today, setToday, run, error, celebrate, dismiss: () => setCelebrate([]), clearError, unlocked, setUnlocked };
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

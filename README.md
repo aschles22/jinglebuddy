@@ -29,7 +29,7 @@ JingleBuddy is a working name for a parent-first Christmas family adventure for 
 
 ## Current repository status
 
-The repository currently contains project strategy, product requirements, and governance documentation and templates. The mission-loop specification and PROD-001 handoff are recorded, and the GitHub issue remains the canonical work tracker. The mission loop works as an in-memory prototype with fictional data (ENG-002, ENG-003).
+The repository holds strategy, requirements, governance records and a prototype app. The mission loop works as an in-memory prototype with fictional data (ENG-002, ENG-003).
 
 ## Run it
 

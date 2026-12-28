@@ -51,4 +51,4 @@ git switch -c test-branch && git switch main && git branch -d test-branch
 
 ## Not covered
 
-Project dependencies, automated checks and the application itself arrive with ENG-001.
+Running the app and its checks is described in the [README](../../README.md#run-it).
