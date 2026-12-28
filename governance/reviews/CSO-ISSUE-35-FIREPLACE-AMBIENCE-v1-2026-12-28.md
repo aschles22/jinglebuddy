@@ -3,7 +3,7 @@
 - Project: JingleBuddy
 - Issue / PR: [Issue #35](https://github.com/aschles22/jinglebuddy/issues/35); related CTO assessment [PR #37](https://github.com/aschles22/jinglebuddy/pull/37)
 - Executive role and AI provider: CSO; Copilot is the active CSO in [ACTIVE_CSO.md](../ACTIVE_CSO.md). This assessment was generated in a Copilot SDK session in VS Code; Microsoft 365 Copilot provider execution is not independently verified.
-- GitHub posting account: NOT POSTED
+- GitHub posting account: `aschles22` (the repository owner account used to publish the artifact; this does not authenticate the AI reviewer/provider)
 - Date: 2026-12-28
 - Reviewed artifacts and commit SHAs: Issue #35 current proposal and founder comment; CTO assessment at PR #37 head `c04aed18fc074b30a647bf2631ebbb778332f23b`, based on `3b45c3c503fed12ef32d5413e9f3580413315617`; local landing component inspection at `759f40f4f36c0da1e0881569d532c10fcff77659`
 - Status: CHANGES REQUESTED
@@ -85,7 +85,7 @@ Before any implementation request:
 
 ## Reviewers and next handoff
 
-- CSO: CHANGES REQUESTED — this assessment. Provider attribution is not independently verified; GitHub posting account is NOT POSTED.
+- CSO: CHANGES REQUESTED — this assessment. Provider attribution is not independently verified; artifact published under GitHub account `aschles22`.
 - CTO: CHANGES REQUESTED — self-attributed CTO assessment in PR #37; attribution is not independently authenticated.
 - CEO: NOT REQUESTED — founder decision remains necessary before implementation.
 - Next owner: review coordinator to link this artifact to Issue #35; then Aaron to decide whether the bounded experiment merits approval. If approved, CTO owns implementation feasibility and test completion.
