@@ -127,3 +127,23 @@ Keep decision history append-only: record each review outcome and decision chang
 - Related GitHub Issue or PR: [Issue #28](https://github.com/aschles22/jinglebuddy/issues/28); discovery workstreams [#31](https://github.com/aschles22/jinglebuddy/issues/31), [#32](https://github.com/aschles22/jinglebuddy/issues/32), and [#33](https://github.com/aschles22/jinglebuddy/issues/33).
 - Rationale / evidence: The CSO assessment recommends exploration only and explicitly excludes code, login, tracking, live referrals, incentives, and publication. The founder authorized that bounded phase. Any expansion requires a new decision and the applicable reviews.
 - Decision history / supersedes: 2026-12-27 — Approved three bounded discovery tracks only. No prior decision is superseded; prior statements that no discovery scope was authorized are superseded only by this specific authorization. No implementation is approved.
+
+### DEC-005 — Keep GitHub Repository Public
+
+- Status: APPROVED
+- Date: 2026-12-28
+- Executive sponsor: Aaron, Founder / CEO.
+- Recommendation: Keep `aschles22/jinglebuddy` public, as explicitly confirmed by the founder after GitHub reported its visibility as PUBLIC.
+- Alternatives considered: Restore private visibility; pause the decision pending clarification. The founder selected keeping it public.
+- Strategic impact: Repository contents are publicly accessible. No adoption, marketing, or launch benefit is claimed.
+- Technical impact: The repository remains public. This does not authorize a GitHub MCP connection, external agent access, additional publication, or deployment.
+- Financial impact: No direct cost identified; no vendor or service spend approved.
+- Security/privacy impact: This decision is not a security review or content audit. Do not treat public visibility as permission to disclose credentials, child data, or sensitive unpublished material through an MCP integration. Separate Risk & Security review and explicit CEO approval remain required for external AI integration.
+- Related Executive Review Request: [Issue #41 — Review GitHub MCP access for AI agents](https://github.com/aschles22/jinglebuddy/issues/41).
+- Reviewed artifact/version: GitHub repository visibility reported as `PUBLIC`; repository `main` at `60aae52dcc6b438b0a36f43bfb64a99857f3b1f1` on 2026-12-28. The founder's choice was recorded in the current conversation.
+- Required reviewers: No additional executive review was requested for retaining the current visibility; Risk & Security and CTO remain PENDING for the separate MCP integration request.
+- Individual review outcomes: Aaron, Founder / CEO — APPROVED to keep the repository public on 2026-12-28 by selecting “Intentional—keep it public.” No separate rationale was provided. This approval is limited to repository visibility.
+- CEO approval status: APPROVED — Aaron, Founder / CEO; 2026-12-28; reviewed current GitHub visibility (`PUBLIC`) at the repository state above; rationale: explicit choice to keep it public, with no additional rationale supplied; related Issue #41.
+- Related GitHub Issue or PR: [Issue #41](https://github.com/aschles22/jinglebuddy/issues/41); visibility confirmation recorded after the repository was verified PUBLIC.
+- Rationale / evidence: GitHub API and `gh repo view` reported `visibility: PUBLIC`; the founder explicitly chose to keep it public. This does not imply legal clearance, security approval, public product launch, or MCP authorization.
+- Decision history / supersedes: 2026-12-28 — Founder confirmed PUBLIC visibility. The earlier description of the repository as private is superseded for current state; its historical state on 2026-12-27 remains unchanged.
