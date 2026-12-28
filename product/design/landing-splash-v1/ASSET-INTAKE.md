@@ -38,6 +38,6 @@ The three gift assets exceed the CTO assessment's stated 600px-square target. Th
 
 - CPO: CHANGES REQUESTED; requested product choices and acceptance criteria are not CEO-approved.
 - CSO: CHANGES REQUESTED; strategic assessment is limited to the described direction and not a direct visual review.
-- CTO: CHANGES REQUESTED; separate artwork is now supplied, but landscape resolution is below the stated target and no re-review has occurred.
+- CTO: APPROVED for prototype use within the [v2 scope](../../../governance/reviews/CTO-ISSUE-19-LANDING-SPLASH-v2-2026-12-27.md); the landscape width target is waived for the prototype only.
 - CEO / Aaron: NOT REQUESTED.
 - Do not use these files as runtime assets or implement the splash until the requested changes are dispositioned, required reviews are recorded, rights/terms are checked for any intended publication, and CEO approval is explicit.
