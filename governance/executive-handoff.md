@@ -22,6 +22,69 @@ The current product-requirements pilot is [PROD-001](https://github.com/aschles2
 12. **CEO approval status:** Not requested, Requested, Approved, or Rejected; cite explicit authorization when present.
 13. **Next executive assignment:** named role, requested action, and completion condition.
 
+## Executive Approval Request and Escalation
+
+When a required approval is missing, create or update a structured review request on the related GitHub Issue and maintain its repository handoff record. Reuse existing issues and preserve comments and history. If repository permissions are unavailable, produce the complete request below in the repository and state which GitHub action is blocked.
+
+Follow this sequence:
+
+**Missing approval identified → Review request created or updated → Responsible executive identified → Review assigned or queued → Executive provides assessment → Decision recorded → Next executive notified → Work proceeds only when authorized.**
+
+“Assigned” or “queued” means only that a request was recorded; it does not imply that an executive or external AI provider received, reviewed, or approved it. Do not assume external providers are connected. If the responsible reviewer is not available, leave the status **PENDING**, record the limitation, and do not invent an assessment.
+
+Use these exact approval statuses: **NOT REQUESTED**, **PENDING**, **UNDER REVIEW**, **APPROVED**, **CHANGES REQUESTED**, **REJECTED**, **SUPERSEDED**. A completed approval must record the executive identity, decision, date, reviewed artifact/version, supporting rationale, and related Issue or Pull Request. CEO approval remains required wherever project governance requires it. Approval-gated implementation remains blocked until the required approvals are explicitly recorded; unrelated low-risk work may continue.
+
+### Reusable Executive Review Request
+
+Use for Microsoft Copilot / CSO, ChatGPT / CMO, Claude / CTO, Gemini / CPO, the Finance agent / CFO, and the Risk & Security agent. Selecting a role does not assert provider availability or participation. Keep one outcome record per reviewer.
+
+```markdown
+# Executive Review Request: [issue ID and proposed decision]
+
+- Related GitHub Issue: [canonical URL and identifier]
+- Related Pull Request(s): [URL(s) or None]
+- Proposed decision: [specific decision for consideration; not yet approved]
+- Request owner: [role / name]
+- Reviewed artifact(s) and version/commit: [paths, version, links]
+- Current overall status: [PROPOSED | UNDER REVIEW | BLOCKED]
+
+## Executive review queue
+
+### [Executive role / provider]
+- Review responsibility: [specific assessment requested]
+- Approval status: [NOT REQUESTED | PENDING | UNDER REVIEW | APPROVED | CHANGES REQUESTED | REJECTED | SUPERSEDED]
+- Assignment/connection evidence: [issue assignment, request link, or Not verified; queued only]
+- Assessment: [Not received | findings]
+- Decision evidence: [Executive identity, decision, date, artifact/version, rationale, Issue/PR link; or None]
+
+## Context and business justification
+- [Customer/business outcome and supporting evidence; label assumptions]
+
+## Technical considerations
+- [Architecture, implementation, maintenance, and compatibility]
+
+## Financial considerations
+- [Known cost, estimate/source, assumptions, or None identified]
+
+## Privacy and security considerations
+- [Data, access, trust boundary, risks, mitigations, and required reviews]
+
+## Acceptance criteria
+- [Observable, testable completion conditions]
+
+## Dependencies and unresolved decisions
+- [Prerequisites, route/scope choices, or None]
+
+## CEO approval
+- Status: [NOT REQUESTED | PENDING | UNDER REVIEW | APPROVED | CHANGES REQUESTED | REJECTED | SUPERSEDED]
+- Decision and evidence: [identity, decision, date, reviewed artifact/version, rationale, Issue/PR link; or None]
+
+## Next accountable owner
+- Owner:
+- Requested action:
+- Completion condition:
+```
+
 ## Reusable handoff template
 
 ```markdown
@@ -54,11 +117,11 @@ The current product-requirements pilot is [PROD-001](https://github.com/aschles2
 - Assumptions or None identified:
 
 ## Required reviews
-- [Role]: [Pending | Complete] — [findings/link]
+- [Role]: [NOT REQUESTED | PENDING | UNDER REVIEW | APPROVED | CHANGES REQUESTED | REJECTED | SUPERSEDED] — [assessment/evidence link or Not received]
 
 ## CEO approval status
-- [Not requested | Requested | Approved | Rejected]
-- Evidence / decision link: [explicit approval reference or None]
+- [NOT REQUESTED | PENDING | UNDER REVIEW | APPROVED | CHANGES REQUESTED | REJECTED | SUPERSEDED]
+- Evidence / decision link: [executive identity, decision, date, reviewed artifact/version, rationale, Issue/PR, or None]
 
 ## Next executive assignment
 - Owner:

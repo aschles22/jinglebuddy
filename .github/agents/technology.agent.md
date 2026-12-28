@@ -20,6 +20,7 @@ May make routine, explicitly assigned code and documentation changes. Must follo
 # Required project context
 
 Read `AGENTS.md`, `.github/copilot-instructions.md`, relevant approved specifications and decision records, issue acceptance criteria, and existing code before implementation.
+Follow the **Missing Executive Approval Protocol** in `AGENTS.md` when approval is missing. This profile does not prove Claude reviewed or approved an artifact; do not assume an external provider is connected.
 
 # Expected deliverables
 

@@ -10,6 +10,10 @@ This register records material decisions and their review history. Recommendatio
 - **REJECTED** — The CEO explicitly declined the proposal; preserve the rationale and date.
 - **SUPERSEDED** — A later CEO-approved decision replaces this one; link both records.
 
+Individual executive approval statuses are tracked separately from decision status and use the exact values **NOT REQUESTED**, **PENDING**, **UNDER REVIEW**, **APPROVED**, **CHANGES REQUESTED**, **REJECTED**, and **SUPERSEDED**. A request being queued is not a review outcome.
+
+Keep decision history append-only: record each review outcome and decision change with its date and evidence; do not rewrite prior outcomes. A superseding decision must link to the decision it replaces and preserve the earlier record.
+
 ## Decision record template
 
 ```markdown
@@ -24,10 +28,14 @@ This register records material decisions and their review history. Recommendatio
 - Technical impact: [architecture, operations, dependencies]
 - Financial impact: [known costs or assumptions]
 - Security/privacy impact: [data, threats, mitigations, review]
-- Required reviewers: [roles and status]
-- CEO approval: Not requested | Requested | Approved | Rejected — [evidence/link]
+- Related Executive Review Request: [Issue/handoff URL or None]
+- Reviewed artifact/version: [paths, version, commit]
+- Required reviewers: [role — exact approval status]
+- Individual review outcomes: [one entry per reviewer: identity, decision/status, date, artifact/version, rationale, Issue/PR evidence]
+- CEO approval status: NOT REQUESTED | PENDING | UNDER REVIEW | APPROVED | CHANGES REQUESTED | REJECTED | SUPERSEDED — [identity, decision, date, artifact/version, rationale, Issue/PR evidence]
 - Related GitHub Issue or PR: [canonical URL]
 - Rationale / evidence: [sources, uncertainties, revisit trigger]
+- Decision history / supersedes: [dated history and links; preserve prior entries]
 ```
 
 ## Decision log
@@ -46,5 +54,28 @@ This register records material decisions and their review history. Recommendatio
 - Security/privacy impact: Fictional profiles only; no trackers, ads, or external embeds in Kid Mode; separates UI PIN gating from server-side authorization. Legal and security reviews remain required before real data or launch.
 - Required reviewers: CTO (Claude) feasibility review — Changes requested on v0.1 and addressed in v0.2; CSO (Microsoft Copilot) strategic review — Pending; Security/CRSO review — Pending before real persistence.
 - CEO approval: Approved — by merging the pull request that adds v0.2.
+- Approval evidence: [PR #8](https://github.com/aschles22/jinglebuddy/pull/8) was merged on 2026-12-27 by GitHub account `aschles22`; its description explicitly states that merging is CEO approval of spec v0.2. The project constitution identifies Aaron as Founder / CEO. Reviewed artifact: PROD-001 specification v0.2.
 - Related GitHub Issue or PR: [PROD-001](https://github.com/aschles22/jinglebuddy/issues/2)
 - Rationale / evidence: Aligns with [the project constitution](../AGENTS.md) and the [automation roadmap](automation-roadmap.md) pilot sequence. Revisit after CTO feasibility feedback, beta usability testing, or legal/privacy review findings.
+
+### DEC-002 — Propose Landing Splash V1
+
+- Status: PROPOSED
+- Date: 2026-12-27
+- Executive sponsor: Not assigned; CPO, CSO, and CTO reviews requested.
+- Recommendation: Consider a responsive landing splash based on the desktop mockup, with three entry points for For Grown-Ups, Kid Mode, and About & FAQ. See the [proposed specification](../product/requirements/landing-splash-v1.md).
+- Alternatives considered: Keep the current minimal homepage; defer one or more destinations; resolve route changes in separate issues. No option has been approved.
+- Strategic impact: May make the parent-first product and navigation clearer. Acquisition or conversion impact has not been demonstrated.
+- Technical impact: Existing Next.js App Router, React, TypeScript, and Tailwind CSS are sufficient in principle. `/login` and `/about` are missing; existing `/kid` and `/parent` are prototype routes. Raster asset handling needs CTO review.
+- Financial impact: No new package or service is proposed; implementation effort and any business impact are unknown.
+- Security/privacy impact: Static presentation only. Do not imply that current prototype routes provide production authentication or authorization. Authentication, child data, or persistence are outside the proposal.
+- Required reviewers: CPO / Gemini — PENDING; CSO / Microsoft Copilot — PENDING; CTO / Claude — PENDING.
+- CEO approval: NOT REQUESTED — required after executive review and before implementation.
+- Related GitHub Issue or PR: [#10 — Landing Splash V1: Executive Review and Implementation](https://github.com/aschles22/jinglebuddy/issues/10)
+- Rationale / evidence: [Desktop mockup](../product/design/mockups/landing-splash-desktop-v1.png), [draft brand guidelines](../product/design/brand-guidelines.md), and current route and stack notes in [architecture.md](../docs/engineering/architecture.md). Revisit after the three reviews resolve route and asset questions.
+- Related Executive Review Request: [Landing Splash V1 executive review handoff](handoffs/PROD-LANDING-SPLASH-v1-handoff.md).
+- Reviewed artifact/version: Proposed [Landing Splash V1 specification](../product/requirements/landing-splash-v1.md), commit `e4b13d7`; desktop mockup and draft brand guidelines linked above. This is a proposed artifact, not an approved implementation.
+- Individual review outcomes: CPO / Gemini — PENDING, assessment not received; CSO / Microsoft Copilot — PENDING, assessment not received; CTO / Claude — PENDING, assessment not received.
+- CEO approval status: NOT REQUESTED. No CEO decision has been recorded.
+- Decision history: 2026-12-27 — DEC-002 proposed; executive-review statuses recorded as pending; no approval or outcome implied. Preserve this entry when later assessments arrive.
+- Related governance PR: [#11 — Establish Missing Executive Approval Protocol](https://github.com/aschles22/jinglebuddy/pull/11). This PR establishes review process only; it is not feature approval.
