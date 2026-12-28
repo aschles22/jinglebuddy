@@ -3,15 +3,15 @@
 - Related issue: [#19 — Landing Splash Graphic Display - Executive Review](https://github.com/aschles22/jinglebuddy/issues/19)
 - Status: PROPOSED DESIGN INPUTS — not approved for application use or external publication
 - Date received: 2026-12-27
-- Source: User-provided attachments; files were copied unchanged into this directory.
+- Source: User-provided attachments. The CPO assessment repository copy uses the founder-confirmed `.jpeg` mockup path; substantive assessment content is preserved.
 - Rights and terms: UNVERIFIED. Do not publish externally until the image-generation tool, source, and applicable terms are confirmed.
 - CEO approval: NOT REQUESTED
 
 ## Written assessments received
 
-The following files are byte-for-byte copies of user-provided attachments. Their provider identities are self-reported and are not independently authenticated. Neither assessment grants CEO approval or authorizes implementation.
+The CSO assessment is a byte-for-byte copy of its user-provided attachment. The CPO assessment is substantively preserved, with its mockup path normalized to `.jpeg` per the founder's clarification; the source attachment hash below was recorded before this normalization. Provider identities are self-reported and are not independently authenticated. Neither assessment grants CEO approval or authorizes implementation.
 
-| Reviewer | Status | Repository record | Original attachment | SHA-256 |
+| Reviewer | Status | Repository record | Original attachment | Source attachment SHA-256 |
 | --- | --- | --- | --- | --- |
 | CPO / Gemini | CHANGES REQUESTED | [CPO assessment](../../governance/reviews/CPO-ISSUE-19-LANDING-SPLASH-GRAPHIC-v1-2026-12-27.md) | `cpo_review_issue_19_landing_splash_graphic_display.md` | `d82803a5bef8e1bbc8393f65994469b96605a0b378539008706a5b9764234a31` |
 | CSO / Microsoft 365 Copilot | CHANGES REQUESTED | [CSO assessment](../../governance/reviews/CSO-ISSUE-19-LANDING-SPLASH-v1-2026-12-27.md) | `__CSO-ISSUE-19-LANDING-SPLASH-v1-2026-12-27.md__.md` | `11b2c9aecbf501a1ebd2b079d6ac884aeac4d9b3defe15b5d78d7cacac10b41f` |

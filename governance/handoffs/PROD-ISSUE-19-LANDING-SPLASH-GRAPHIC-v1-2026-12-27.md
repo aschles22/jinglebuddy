@@ -44,7 +44,7 @@ Reviewers are identified by assigned role/provider only. The issue records a req
 - GitHub posting account: NOT POSTED
 - Approval status: CHANGES REQUESTED.
 - Assignment/connection evidence: User-provided written assessment identifies Issue #19; external provider delivery is not verified.
-- Written assessment: [CPO-ISSUE-19-LANDING-SPLASH-GRAPHIC-v1-2026-12-27.md](../reviews/CPO-ISSUE-19-LANDING-SPLASH-GRAPHIC-v1-2026-12-27.md), copied unchanged from the user attachment.
+- Written assessment: [CPO-ISSUE-19-LANDING-SPLASH-GRAPHIC-v1-2026-12-27.md](../reviews/CPO-ISSUE-19-LANDING-SPLASH-GRAPHIC-v1-2026-12-27.md), substantively preserved from the user attachment with the founder-confirmed `.jpeg` mockup path documented in the file.
 - Reviewed artifact/version: The assessment identifies `main` commit `36053a6`, the earlier mockup/spec/brand guidance, and the described CTO direction. Direct provider attribution is not verified.
 - Recommendation and rationale: Use semantic HTML with separate text-free artwork; make For Grown-Ups primary; link Kid Mode to `/kid` with a prototype notice; defer or separately approve `/about`; use the specified parent-led mission explainer and a single-column phone layout.
 - Findings, risks, dependencies, and requested changes: Resolve the proposed copy, routes, prototype disclosure, mobile layout, artwork readiness, and accessibility criteria; these recommendations are not approved product decisions.
@@ -144,7 +144,7 @@ The founder may choose to close the issue administratively if the proposal is wi
 - 2026-12-27: Draft review handoff prepared from the reported localhost behavior and repository inspection. No executive assessment or CEO approval is implied.
 - 2026-12-27: Founder clarified the asset is JPEG/JFIF and that the former suffix was intentionally misleading. Renamed the asset to `.jpeg` and corrected active repository references; historical comments are preserved with a correction note.
 - 2026-12-27: Recorded the founder-posted CTO assessment as CHANGES REQUESTED, with self-reported provider attribution; linked the assessment and PR #22. CPO and CSO remain PENDING; CEO approval remains NOT REQUESTED.
-- 2026-12-27: Received user-provided CPO and CSO assessments, both CHANGES REQUESTED with self-reported provider attribution; copied the originals unchanged and recorded their scope limits. Received five candidate artwork files; recorded dimensions, hashes, and unverified rights/terms. No design or implementation approval implied.
+- 2026-12-27: Received user-provided CPO and CSO assessments, both CHANGES REQUESTED with self-reported provider attribution; preserved their substantive content, normalized the CPO mockup path to `.jpeg` per founder clarification, and recorded scope limits. Received five candidate artwork files; recorded dimensions, hashes, and unverified rights/terms. No design or implementation approval implied.
 
 ## Artifact handoff
 

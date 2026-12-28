@@ -1,12 +1,14 @@
 # CPO Written Assessment — Issue #19: Landing Splash Graphic Display
 
+> Editorial filename normalization: per the founder's confirmation that the mockup is JPEG/JFIF, the repository path below uses `.jpeg`; the assessment content is otherwise preserved.
+
 - **Role:** Chief Product Officer (CPO)
 - **AI Provider:** Google Gemini
 - **Date:** 2026-12-27
 - **Issue:** `aschles22/jinglebuddy#19` — "Landing Splash Graphic Display"
 - **Reviewed Commit / Version:** `main` at commit `36053a6`
 - **Artifacts Reviewed:**
-  - `product/design/mockups/landing-splash-desktop-v1.png` (supplied as flat `1344x756` raster image with baked-in text)
+  - `product/design/mockups/landing-splash-desktop-v1.jpeg` (supplied as flat `1344x756` raster image with baked-in text)
   - `product/requirements/landing-splash-v1.md`
   - `product/design/brand-guidelines.md`
   - CTO (Claude) review context as stated in the prompt (HTML page with separate text-free artwork; `/parent` and `/kid` are prototypes with no real sign-in; `/about` and `/login` do not exist)
