@@ -48,6 +48,34 @@
         "reveal": "always",
         "panel": "new"
       }
+    },
+    {
+      "label": "CTO: Review Fireplace Animation & Ambience",
+      "type": "shell",
+      "command": "code",
+      "args": [
+        "-r",
+        ".github/prompts/cto-fireplace-ambience-review.md"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      }
+    },
+    {
+      "label": "CSO: Review Fireplace Animation & Ambience",
+      "type": "shell",
+      "command": "code",
+      "args": [
+        "-r",
+        ".github/prompts/cso-fireplace-ambience-review.md"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      }
     }
   ],
   "inputs": [
