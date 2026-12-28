@@ -9,14 +9,14 @@
 
 ## Written assessments received
 
-The CSO assessment is a byte-for-byte copy of its user-provided attachment. The CPO assessment is substantively preserved, with its mockup path normalized to `.jpeg` per the founder's clarification; the source attachment hash below was recorded before this normalization. Provider identities are self-reported and are not independently authenticated. Neither assessment grants CEO approval or authorizes implementation.
+The CSO assessment is a byte-for-byte copy of its user-provided attachment. The CPO assessment is substantively preserved, with its mockup path normalized to `.jpeg` per the founder's clarification; the source attachment hash below was recorded before this normalization. Provider identities are self-reported and are not independently authenticated. These assessments remain CHANGES REQUESTED; separately, DEC-002 records CEO approval for the narrower CTO v2 prototype scope only.
 
 | Reviewer | Status | Repository record | Original attachment | Source attachment SHA-256 |
 | --- | --- | --- | --- | --- |
 | CPO / Gemini | CHANGES REQUESTED | [CPO assessment](../../governance/reviews/CPO-ISSUE-19-LANDING-SPLASH-GRAPHIC-v1-2026-12-27.md) | `cpo_review_issue_19_landing_splash_graphic_display.md` | `d82803a5bef8e1bbc8393f65994469b96605a0b378539008706a5b9764234a31` |
 | CSO / Microsoft 365 Copilot | CHANGES REQUESTED | [CSO assessment](../../governance/reviews/CSO-ISSUE-19-LANDING-SPLASH-v1-2026-12-27.md) | `__CSO-ISSUE-19-LANDING-SPLASH-v1-2026-12-27.md__.md` | `11b2c9aecbf501a1ebd2b079d6ac884aeac4d9b3defe15b5d78d7cacac10b41f` |
 
-The CPO assessment recommends semantic HTML with separate text-free artwork, making the parent action primary, linking prototypes to `/parent` and `/kid`, deferring or separately approving `/about`, adding explicit prototype notices, and using a single-column mobile layout. These are recommendations, not approved product decisions.
+The CPO assessment recommends semantic HTML with separate text-free artwork, making the parent action primary, linking prototypes to `/parent` and `/kid`, deferring or separately approving `/about`, adding explicit prototype notices, and using a single-column mobile layout. The approved CTO v2 scope adopts a two-gift, semantic-HTML prototype with those routes and a prototype notice; neither the CPO nor CSO has re-reviewed that final scope.
 
 The CSO assessment is limited to the described direction and reports that the reviewer did not independently inspect the issue, CPO assessment, or mockup. It recommends parent-first messaging, honest prototype labels, resolved destinations, and evidence for mobile accessibility before CEO review. Its CHANGES REQUESTED outcome is retained with that scope limitation.
 
@@ -36,8 +36,8 @@ The three gift assets exceed the CTO assessment's stated 600px-square target. Th
 
 ## Review and implementation gates
 
-- CPO: CHANGES REQUESTED; requested product choices and acceptance criteria are not CEO-approved.
-- CSO: CHANGES REQUESTED; strategic assessment is limited to the described direction and not a direct visual review.
+- CPO: CHANGES REQUESTED; the final two-gift scope has not been re-reviewed.
+- CSO: CHANGES REQUESTED; the assessment was limited and the final scope has not been re-reviewed.
 - CTO: APPROVED for prototype use within the [v2 scope](../../../governance/reviews/CTO-ISSUE-19-LANDING-SPLASH-v2-2026-12-27.md); the landscape width target is waived for the prototype only.
 - CEO / Aaron: APPROVED for the prototype scope only (DEC-002).
-- Do not use these files as runtime assets or implement the splash until the requested changes are dispositioned, required reviews are recorded, rights/terms are checked for any intended publication, and CEO approval is explicit.
+- Runtime use is authorized only for the local prototype described in the approved handoff. External publication remains blocked until image-use terms and name clearance are resolved.

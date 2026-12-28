@@ -4,6 +4,11 @@
   --color-pine: #14532d;
   --color-cranberry: #991b1b;
   --color-cream: #fdf6e3;
+  --color-landing-pine: #1e4d3b;
+  --color-landing-cranberry: #a62c2b;
+  --color-landing-cream: #f5efe1;
+  --color-landing-gold: #c8a24a;
+  --color-landing-ink: #2c221b;
 }
 
 body {
