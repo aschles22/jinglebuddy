@@ -1,6 +1,6 @@
 # JingleBuddy | Project Constitution and AI Executive Operating Manual
 
-> **Status:** Living source-of-truth document, version 0.5, established December 27, 2026.
+> **Status:** Living source-of-truth document, version 0.6, established December 27, 2026.
 > **Repository:** Public, founder-controlled (confirmed 2026-12-28; see DEC-005). **Brand:** JingleBuddy is a working name, not legally cleared.  
 > **Read this entire file before planning, coding, reviewing, or proposing strategic changes.**
 
@@ -322,7 +322,8 @@ If a blocking gate fails, **delay launch or disable the affected feature**. No m
 - **2026-12-27 / v0.3:** Linked the founder-approved Portable Markdown Recommendation Export Policy; policy rollout is tracked separately and takes effect when its PR is merged.
 - **2026-12-27 / v0.4:** Updated current state (section 12) and backlog (section 13) to match the repository. No policy or scope change.
 - **2026-12-28 / v0.5:** Recorded the founder-confirmed public repository visibility in section 12 and DEC-005. This does not approve external agent access, product release, or public deployment.
-- **2026-12-28 / v0.6:** Marked PROD-019 landing prototype as CTO-reviewed and contained in `main`; marked OPS-001 branch protection as enabled; noted SEC-001 kickoff (Issue #44) with draft documents under `docs/compliance/`. No policy or scope change.
+- **2026-12-28 / v0.6:** Added review levels and the engineering agent team (section 16, DEC-006); export depth now follows the level.
+- **2026-12-28 / v0.7:** Marked PROD-019 landing prototype as CTO-reviewed and contained in `main`; marked OPS-001 branch protection as enabled; noted SEC-001 kickoff (Issue #44) with draft documents under `docs/compliance/`. No policy or scope change.
 
 ## 15. Missing Executive Approval Protocol
 
@@ -371,9 +372,25 @@ CEO approval remains mandatory wherever required by this constitution or another
 
 Use the [Executive Approval Request and Escalation procedure](governance/executive-handoff.md#executive-approval-request-and-escalation) and its reusable template. Update the existing GitHub Issue when permissions allow, preserve its comments and history, and keep individual review outcomes traceable. Record approved changes and superseding decisions in the [decision register](governance/decision-register.md); never overwrite decision history.
 
-For every substantive recommendation, assessment, handoff, or approval request, follow the [Portable Markdown Recommendation Export Policy](governance/AI-RECOMMENDATION-EXPORT-POLICY.md). Create a standalone `.md` artifact where tools permit; otherwise provide complete paste-ready Markdown and disclose that no file was written. The policy does not imply external provider connectivity or GitHub synchronization.
+For recommendations, assessments, handoffs and approval requests, at the depth set by the review level in section 16, follow the [Portable Markdown Recommendation Export Policy](governance/AI-RECOMMENDATION-EXPORT-POLICY.md). Create a standalone `.md` artifact where tools permit; otherwise provide complete paste-ready Markdown and disclose that no file was written. The policy does not imply external provider connectivity or GitHub synchronization.
 
 <!-- BEGIN:nextjs-agent-rules -->
+
+## 16. Review levels and agent team
+
+Approved by the founder on 2026-12-28 (DEC-006). The level sets who reviews and how much is written. It removes no CEO approval, security review or launch gate elsewhere in this file. When work fits two levels, or you are unsure, use the higher one.
+
+| Level | Examples | Who checks | Records |
+| --- | --- | --- | --- |
+| Routine | wording, styling, small fixes | tests and any automated code review; founder merges | the pull request only |
+| Feature | new page or flow | one product review and a short CTO check; CEO approval where section 2 requires it | one-page spec |
+| Sensitive | accounts, data, children, money, publishing, secrets, dependencies, automation or these rules | CTO, independent Security review, CEO approval | full record |
+
+**Engineering functions under the CTO:** Builder (writes code), Tests and Routing (GitHub Actions), Code review (automated reviewer), Records (decisions and status). They are not executives and never record an assessment or approval under an executive title. Security stays independent and reports to the CEO. Other executive roles are unchanged.
+
+**Roll-up:** each function leaves a note of at most 10 lines. Items needing the CTO carry the `needs-cto` label. See [how work moves](docs/development/agent-workflow.md).
+
+**CTO scope:** architecture, Feature and Sensitive checks, technical priorities and disagreements.
 
 ## This is NOT the Next.js you know
 

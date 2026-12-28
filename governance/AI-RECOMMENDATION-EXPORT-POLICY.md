@@ -2,7 +2,7 @@
 
 - **Policy ID:** GOV-EXPORT-001
 - **Status:** APPROVED AND EFFECTIVE on `main`.
-- **Version:** 1.0
+- **Version:** 1.1 (amended by DEC-006, 2026-12-28)
 - **Founder approval:** Aaron, Founder / CEO, explicitly approved rollout on 2026-12-27. See [rollout issue #14](https://github.com/aschles22/jinglebuddy/issues/14) and [rollout PR #15](https://github.com/aschles22/jinglebuddy/pull/15). The original approval authorized policy rollout and PR preparation; subsequent merge events are recorded below, not inferred from that response.
 - **Effective on `main`:** 2026-12-28T00:45:14Z, when PR #13 merged the branch containing PR #15.
 - **Merge evidence:** PR #15 merged to `docs/cso-landing-splash-review-packet` by GitHub account `aschles22` at 2026-12-28T00:44:15Z; PR #13 merged that branch to `main` by `aschles22` at 2026-12-28T00:45:14Z. GitHub reports zero submitted reviews on both PRs; no additional executive review is implied.
@@ -15,6 +15,8 @@ Reduce copy/paste friction and preserve traceable, versioned AI recommendations 
 This policy does not claim that consumer chat apps automatically save to GitHub. An agent must use available file/artifact tools when possible; otherwise it must provide a complete Markdown block ready to save as a `.md` file and explicitly state that no file was written. Never claim export or repository synchronization without verification.
 
 ## Trigger and exceptions
+
+**Depth follows the review level (AGENTS.md section 16).** Routine work needs no standalone export: the pull request is the record. Feature work needs one document of about one page, using only the headings that apply. Sensitive work and any CEO decision outside Routine work need the full structure below. Where this conflicts with the rest of this policy, including "every substantive response", this paragraph governs.
 
 Export is required for strategic recommendations; product specifications; technical architecture proposals; code review findings; marketing recommendations; financial scenarios; risk assessments; executive reviews; governance changes; inter-agent handoffs; material change requests; and decisions needing CEO approval.
 
@@ -104,6 +106,8 @@ Root [`AGENTS.md`](../AGENTS.md), [Copilot instructions](../.github/copilot-inst
 - [x] Rollout PR #15 and its base PR #13 merged to `main`; GitHub records zero submitted reviews on both PRs, and no additional executive review is claimed.
 
 ## Change log
+
+- **2026-12-28 / v1.1:** Export depth now follows the review level (DEC-006).
 
 - **2026-12-27 / v1.0:** Founder-approved rollout of the user-provided portable Markdown export policy.
 - **2026-12-28:** Policy became effective on `main` after PR #15 merged into its base branch and PR #13 merged that branch. GitHub shows no submitted PR reviews; none are represented as executive assessment.

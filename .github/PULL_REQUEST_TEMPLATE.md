@@ -1,3 +1,7 @@
+## Review level
+
+Routine / Feature / Sensitive (AGENTS.md section 16). For Routine, skip the export section.
+
 ## Related issue
 
 Closes #
