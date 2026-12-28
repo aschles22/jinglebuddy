@@ -75,4 +75,4 @@ The prototype's role-check logic in `apply()` is valuable as an executable speci
 1. Choose hosting/auth vendor; complete vendor rows in `data-inventory.md`.
 2. Draft RLS policy test matrix (household isolation negative tests).
 3. Define share-link spec: entropy, scope, expiry, revocation UX.
-4. Independent risk review + CEO approval before any real persistence.
+4. Independent security review and explicit product-owner approval before any real persistence.

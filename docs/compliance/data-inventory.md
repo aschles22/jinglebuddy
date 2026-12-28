@@ -11,7 +11,7 @@ Field-by-field and vendor-by-vendor record of every category of data the product
 
 ## Ground rule
 
-Only adults register and own accounts. Child profiles use non-identifying nicknames, cartoon avatars, and points. **No child emails, passwords, real names, birth dates, photos, or voice recordings in the initial product.** Any future field violating this rule requires security review plus CEO approval before implementation.
+Only adults register and own accounts. Child profiles use non-identifying nicknames, cartoon avatars, and points. **No child emails, passwords, real names, birth dates, photos, or voice recordings in the initial product.** Any future field that weakens this rule requires privacy/security review and explicit product-owner approval before implementation.
 
 ## Part A — Currently held by the local prototype (in-memory only, no persistence)
 
