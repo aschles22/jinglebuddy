@@ -6,11 +6,13 @@
 - **Current approval status:** PROPOSED. CPO, CSO, and CTO reviews are PENDING; CEO approval is NOT REQUESTED.
 - **Business objective:** Present the parent-first Christmas family adventure with clear entry points, consistent with the approved mission-loop positioning. Acquisition impact is unvalidated.
 - **Reviewed artifacts/version:** Proposed [landing-splash-v1.md](../../product/requirements/landing-splash-v1.md), commit `e4b13d7`; [landing-splash-desktop-v1.png](../../product/design/mockups/landing-splash-desktop-v1.png); [brand-guidelines.md](../../product/design/brand-guidelines.md).
-- **Related project decisions:** [DEC-002](../decision-register.md#dec-002--propose-landing-splash-v1) is proposed, not approved. No Landing Splash implementation PR exists. Governance [PR #11](https://github.com/aschles22/jinglebuddy/pull/11) establishes the approval protocol only and is not feature approval.
+- **Related project decisions:** [DEC-002](../decision-register.md#dec-002--propose-landing-splash-v1) is proposed, not approved. No Landing Splash implementation PR exists. Governance [PR #11](https://github.com/aschles22/jinglebuddy/pull/11) established the approval protocol; follow-up [PR #12](https://github.com/aschles22/jinglebuddy/pull/12) requires written assessments. Neither PR is feature approval.
 
 ## Executive review queue
 
 Requests are recorded on issue #10. Queueing a request does not assert that an external provider received or reviewed it. Provider connectivity is not verified. No assessment or historical review was found when this request was updated.
+
+The following reviewer tasks are tracked on issue #10 and remain unchecked until the named role provides an actual written assessment. Reviewer accounts are not verified or assigned; no external provider delivery is implied.
 
 ### CPO / Gemini
 
@@ -19,6 +21,7 @@ Requests are recorded on issue #10. Queueing a request does not assert that an e
 - **Status:** PENDING.
 - **Assessment:** Not received.
 - **Approval evidence:** None.
+- **Written assessment task:** [ ] Record reviewer identity/role, date, reviewed artifact/version, explicit recommendation, rationale/evidence, findings/risks/dependencies, and requested changes or none.
 
 ### CSO / Microsoft Copilot
 
@@ -27,6 +30,7 @@ Requests are recorded on issue #10. Queueing a request does not assert that an e
 - **Status:** PENDING.
 - **Assessment:** Not received.
 - **Approval evidence:** None.
+- **Written assessment task:** [ ] Record reviewer identity/role, date, reviewed artifact/version, explicit recommendation, rationale/evidence, findings/risks/dependencies, and requested changes or none.
 
 ### CTO / Claude
 
@@ -35,6 +39,7 @@ Requests are recorded on issue #10. Queueing a request does not assert that an e
 - **Status:** PENDING.
 - **Assessment:** Not received.
 - **Approval evidence:** None.
+- **Written assessment task:** [ ] Record reviewer identity/role, date, reviewed artifact/version, explicit recommendation, rationale/evidence, findings/risks/dependencies, and requested changes or none.
 
 ### Founder / CEO / Aaron
 
@@ -68,6 +73,7 @@ The proposed navigation may make the parent-first mission experience easier to u
 
 - The specification and mockup are linked from issue #10.
 - CPO, CSO, and CTO provide and record individual written assessments; until then each remains PENDING.
+- Each reviewer task on issue #10 remains unchecked until that executive’s written assessment is linked; an AI agent must not complete the task on the executive’s behalf.
 - The `/kid` destination and parent-gating scope, `/about` route decision, and artwork handling are explicitly resolved.
 - CEO approval is recorded with the required evidence before implementation.
 - Only after approval, implement with the existing stack and no unjustified new dependency.
@@ -86,6 +92,7 @@ The proposed navigation may make the parent-first mission experience easier to u
 - Created GitHub issue #10 to coordinate reviews and approval.
 - Updated issue #10 and this request with explicit reviewer statuses and links to the current specification version.
 - Opened governance PR #11; it does not implement or approve the splash.
+- Added separate CPO, CSO, and CTO written-assessment tasks to issue #10 and recorded the completion requirements in [PR #12](https://github.com/aschles22/jinglebuddy/pull/12).
 - No external executive review or CEO decision has been received or recorded.
 - No landing page implementation has been made.
 

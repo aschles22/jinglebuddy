@@ -34,6 +34,20 @@ Follow this sequence:
 
 Use these exact approval statuses: **NOT REQUESTED**, **PENDING**, **UNDER REVIEW**, **APPROVED**, **CHANGES REQUESTED**, **REJECTED**, **SUPERSEDED**. A completed approval must record the executive identity, decision, date, reviewed artifact/version, supporting rationale, and related Issue or Pull Request. CEO approval remains required wherever project governance requires it. Approval-gated implementation remains blocked until the required approvals are explicitly recorded; unrelated low-risk work may continue.
 
+### Written assessment task completion
+
+Create one unchecked Issue task for each required reviewer. Keep it unchecked and **PENDING** until the reviewer’s written assessment is actually received on the Issue or in a linked repository artifact. Mark **UNDER REVIEW** only after the reviewer has acknowledged or begun the review. The responsible executive’s written recommendation determines the review outcome; an AI agent must not check off a task on the executive’s behalf. Assessment completion does not grant CEO approval.
+
+Every written assessment must provide:
+
+- Reviewer identity and executive role; do not claim a provider identity that was not verified.
+- Assessment date and reviewed artifact/version.
+- Explicit recommendation: approve, request changes, or reject the proposal.
+- Supporting rationale and evidence.
+- Findings, risks, and dependencies within that reviewer’s remit.
+- Requested changes and acceptance criteria, or an explicit statement that none were identified.
+- Related Issue or Pull Request link.
+
 ### Reusable Executive Review Request
 
 Use for Microsoft Copilot / CSO, ChatGPT / CMO, Claude / CTO, Gemini / CPO, the Finance agent / CFO, and the Risk & Security agent. Selecting a role does not assert provider availability or participation. Keep one outcome record per reviewer.
@@ -54,7 +68,9 @@ Use for Microsoft Copilot / CSO, ChatGPT / CMO, Claude / CTO, Gemini / CPO, the 
 - Review responsibility: [specific assessment requested]
 - Approval status: [NOT REQUESTED | PENDING | UNDER REVIEW | APPROVED | CHANGES REQUESTED | REJECTED | SUPERSEDED]
 - Assignment/connection evidence: [issue assignment, request link, or Not verified; queued only]
-- Assessment: [Not received | findings]
+- Written assessment: [Not received | link to dated assessment]
+- Recommendation and rationale: [approve | request changes | reject; evidence]
+- Findings, risks, dependencies, and requested changes: [details or explicit none]
 - Decision evidence: [Executive identity, decision, date, artifact/version, rationale, Issue/PR link; or None]
 
 ## Context and business justification
@@ -118,6 +134,7 @@ Use for Microsoft Copilot / CSO, ChatGPT / CMO, Claude / CTO, Gemini / CPO, the 
 
 ## Required reviews
 - [Role]: [NOT REQUESTED | PENDING | UNDER REVIEW | APPROVED | CHANGES REQUESTED | REJECTED | SUPERSEDED] — [assessment/evidence link or Not received]
+- Written assessment task: [ ] Received and linked; do not mark complete until the reviewer’s response is recorded
 
 ## CEO approval status
 - [NOT REQUESTED | PENDING | UNDER REVIEW | APPROVED | CHANGES REQUESTED | REJECTED | SUPERSEDED]
