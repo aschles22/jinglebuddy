@@ -1,8 +1,8 @@
 # JingleBuddy Brand & Visual Design Guidelines
 
-- **Status:** Draft (v1.0) — Aligned with `PROD-001` v0.2 & Landing Splash Mockup (`landing-splash-desktop-v1.png`)
+- **Status:** Draft (v1.0) — Aligned with `PROD-001` v0.2 & Landing Splash Mockup (`landing-splash-desktop-v1.jpeg`)
 - **Brand Tagline:** *Small missions. Big Christmas magic.*
-- **Reference Mockup:** `product/design/mockups/landing-splash-desktop-v1.png`
+- **Reference Mockup:** `product/design/mockups/landing-splash-desktop-v1.jpeg`
 
 ## 1. Visual Direction: Mid-Century Storybook Realism
 **Core aesthetic:** 1950s–1960s *Little Golden Book* illustration meets warm, nostalgic holiday postcards. Hand-painted gouache texture, cozy tungsten firelight, crisp illustrated outlines, and subtle paper grain—never flat corporate SaaS or hyper-saturated neon.

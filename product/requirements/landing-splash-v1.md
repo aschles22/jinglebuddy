@@ -2,7 +2,7 @@
 
 - **Status:** PROPOSED — CPO/Gemini is PENDING attribution confirmation; CSO is CHANGES REQUESTED based on a user-provided, self-identified assessment; CTO is PENDING; CEO approval is NOT REQUESTED.
 - **Related issue:** [#10 — Landing Splash V1: Executive Review and Implementation](https://github.com/aschles22/jinglebuddy/issues/10)
-- **Design reference:** [Desktop mockup](../design/mockups/landing-splash-desktop-v1.png)
+- **Design reference:** [Desktop mockup](../design/mockups/landing-splash-desktop-v1.jpeg)
 - **Visual guidance:** [Brand guidelines](../design/brand-guidelines.md)
 - **Decision record:** [DEC-002](../../governance/decision-register.md#dec-002--propose-landing-splash-v1)
 - **Executive Review Request:** [PROD-LANDING-SPLASH-v1 handoff](../../governance/handoffs/PROD-LANDING-SPLASH-v1-handoff.md)

@@ -16,7 +16,7 @@ The assessment text below is reproduced from the provided attachment.
 - **Reviewer:** Microsoft 365 Copilot, acting as designated Chief Strategy Officer (CSO)
 - **Assessment date:** December 27, 2026
 - **Artifact identified in request:** `product/requirements/landing-splash-v1.md` at commit `e4b13d7`
-- **Related inputs:** `product/design/mockups/landing-splash-desktop-v1.png`, `product/design/brand-guidelines.md`, `AGENTS.md`, and `CSO-LANDING-SPLASH-v1-review-packet.md`
+- **Related inputs:** `product/design/mockups/landing-splash-desktop-v1.jpeg`, `product/design/brand-guidelines.md`, `AGENTS.md`, and `CSO-LANDING-SPLASH-v1-review-packet.md`
 - **Recommendation:** **CHANGES REQUESTED**
 - **CEO approval:** **NOT REQUESTED**
 - **Review scope:** Assessment based on the supplied CSO review packet, not direct inspection of the full specification or image mockup. The private GitHub issue could not be independently retrieved. Do not interpret this as a complete visual or implementation audit.
