@@ -1,12 +1,12 @@
 # Governance Recommendation: Portable Markdown Export Policy Rollout
 
 - **Project:** JingleBuddy
-- **Issue / PR:** [Issue #14](https://github.com/aschles22/jinglebuddy/issues/14) / rollout PR pending
+- **Issue / PR:** [Issue #14](https://github.com/aschles22/jinglebuddy/issues/14) / [PR #15](https://github.com/aschles22/jinglebuddy/pull/15), open and unmerged
 - **Executive role and AI provider:** None; prepared by an AI assistant using Copilot SDK in VS Code, not acting as an executive reviewer
 - **GitHub posting account:** `aschles22` (verified with GitHub CLI)
 - **Date:** 2026-12-27
 - **Reviewed artifacts and commit SHAs:** User-provided GOV-EXPORT-001 v1.0 attachment (attachment SHA UNVERIFIED); repository baseline commit `561c78ff2fabc834c39274500c826b08a947b2d8`; current CSO assessment record from PR #13 commit `92d77b435dc21219117a94ec47d0025469e61396`
-- **Status:** CEO APPROVED for repository rollout; implementation is in a reviewable PR and is not authorized to merge automatically
+- **Status:** CEO APPROVED for repository rollout; implementation is in a reviewable PR stacked on open PR #13 and is not authorized to merge automatically
 - **CEO approval:** APPROVED for policy adoption and PR preparation; merge remains subject to review
 - **Evidence limitations:** The original attachment has no verified source hash. The CSO assessment self-identifies Microsoft 365 Copilot but provider attribution is not independently authenticated.
 - **Export filename and location:** `governance/handoffs/GOV-ISSUE-14-PORTABLE-EXPORT-POLICY-v1-2026-12-27.md`
@@ -68,7 +68,7 @@ No child data, credentials, production information, or external processing is ne
 - **Executive reviewer:** None requested for policy content in the supplied approval scope. Do not treat this implementation handoff as CPO, CSO, CTO, CFO, or Risk & Security sign-off.
 - **Next owner:** Repository reviewer / founder.
 - **Requested action:** Review the dedicated policy rollout PR.
-- **Completion condition:** Approve and merge only through the repository's normal review process; otherwise request changes and preserve this handoff.
+- **Completion condition:** After PR #13 is merged, retarget this PR to `main` if needed; then approve and merge only through the repository's normal review process. Otherwise request changes and preserve this handoff.
 
 ## Decision record / changelog
 

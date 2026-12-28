@@ -3,7 +3,7 @@
 - **Policy ID:** GOV-EXPORT-001
 - **Status:** APPROVED FOR ROLLOUT; repository enforcement begins when the rollout PR is merged.
 - **Version:** 1.0
-- **Founder approval:** Aaron, Founder / CEO, explicitly approved rollout on 2026-12-27. See [rollout issue #14](https://github.com/aschles22/jinglebuddy/issues/14). Approval is limited to this policy rollout; it does not authorize merge, external AI connections, automation, spending, or product-scope changes.
+- **Founder approval:** Aaron, Founder / CEO, explicitly approved rollout on 2026-12-27. See [rollout issue #14](https://github.com/aschles22/jinglebuddy/issues/14) and [rollout PR #15](https://github.com/aschles22/jinglebuddy/pull/15). Approval is limited to this policy rollout; it does not authorize merge, external AI connections, automation, spending, or product-scope changes.
 - **Reviewed source:** User-provided policy attachment, version 1.0; attachment SHA is UNVERIFIED.
 
 ## Purpose
