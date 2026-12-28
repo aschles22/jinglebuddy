@@ -288,7 +288,7 @@ If a blocking gate fails, **delay launch or disable the affected feature**. No m
 - JingleBuddy trademark/domain clearance and final paid/free tier design.
 - Exact Happy Chores competitor identity.
 
-**Immediate priority:** Decide the landing page (issue #19), then saving progress and the data inventory.
+**Immediate priority:** Review and merge the CEO-approved two-gift landing prototype PR under [the ENG-ISSUE-19 handoff](governance/handoffs/ENG-ISSUE-19-LANDING-IMPLEMENTATION-v1-2026-12-27.md); then save prototype progress and start the data inventory. Prototype implementation does not authorize public release.
 
 ## 13. Immediate backlog [ORDERED]
 
@@ -296,7 +296,7 @@ If a blocking gate fails, **delay launch or disable the affected feature**. No m
 - [x] **GOV-001** Decision register, role charters, issue and PR templates.
 - [x] **PROD-001** Mission-loop specification.
 - [x] **ENG-001**, **ENG-002**, **ENG-003** App scaffold and mission-loop prototype.
-- [ ] **PROD-019** Landing page: required reviews, CEO decision, then build.
+- [ ] **PROD-019** Approved two-gift landing prototype implemented on `feat/landing-page-19`; awaiting CTO review and founder merge. Prototype only; no public release.
 - [ ] **ENG-004** Save prototype progress on the device.
 - [ ] **SEC-001** Start data inventory, authorization threat model and privacy review checklist.
 - [ ] **MKT-001** Prepare parent interviews, brand clearance workstream and initial waitlist/printable plan.

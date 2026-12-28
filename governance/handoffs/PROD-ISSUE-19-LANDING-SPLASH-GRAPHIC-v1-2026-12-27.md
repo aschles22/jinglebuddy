@@ -1,5 +1,7 @@
 # Executive Review Request: Issue #19 — Landing Splash Graphic Display
 
+> **Superseded for implementation (2026-12-27):** DEC-002 and the CEO approve only the two-gift local prototype in the [implementation handoff](./ENG-ISSUE-19-LANDING-IMPLEMENTATION-v1-2026-12-27.md). This file preserves the earlier three-entry review request and its historical status. CPO and CSO remain CHANGES REQUESTED and did not re-review the final scope; CTO v1 CHANGES REQUESTED was superseded by CTO v2 approval. No public-release or deployment approval is implied, and image-use terms remain unverified.
+
 - Project: JingleBuddy
 - Related GitHub Issue: [#19 — Landing Splash Graphic Display - Executive Review](https://github.com/aschles22/jinglebuddy/issues/19)
 - Related issue: [#10 — Landing Splash V1 - Executive Review and Implementation](https://github.com/aschles22/jinglebuddy/issues/10), closed at the founder's request without approving implementation

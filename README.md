@@ -18,7 +18,9 @@ JingleBuddy is a working name for a parent-first Christmas family adventure for 
 | Mission Loop MVP requirements | [product/requirements/mission-loop-mvp.md](product/requirements/mission-loop-mvp.md) |
 | PROD-001 handoff record | [governance/handoffs/PROD-001-handoff.md](governance/handoffs/PROD-001-handoff.md) |
 | PROD-001 GitHub issue | [#2 — Define Mission Loop Product Requirements and Acceptance Criteria](https://github.com/aschles22/jinglebuddy/issues/2) |
-| Proposed landing splash specification | [product/requirements/landing-splash-v1.md](product/requirements/landing-splash-v1.md) |
+| Superseded landing splash proposal | [product/requirements/landing-splash-v1.md](product/requirements/landing-splash-v1.md) |
+| Approved landing page implementation handoff | [governance/handoffs/ENG-ISSUE-19-LANDING-IMPLEMENTATION-v1-2026-12-27.md](governance/handoffs/ENG-ISSUE-19-LANDING-IMPLEMENTATION-v1-2026-12-27.md) |
+| Landing page issue | [#19 — Landing Splash Graphic Display](https://github.com/aschles22/jinglebuddy/issues/19) |
 | Landing splash executive review handoff | [governance/handoffs/PROD-LANDING-SPLASH-v1-handoff.md](governance/handoffs/PROD-LANDING-SPLASH-v1-handoff.md) |
 | CSO landing splash review packet | [governance/handoffs/CSO-LANDING-SPLASH-v1-review-packet.md](governance/handoffs/CSO-LANDING-SPLASH-v1-review-packet.md) |
 | CSO landing splash assessment | [governance/handoffs/CSO-LANDING-SPLASH-v1-assessment.md](governance/handoffs/CSO-LANDING-SPLASH-v1-assessment.md) |
@@ -29,7 +31,7 @@ JingleBuddy is a working name for a parent-first Christmas family adventure for 
 
 ## Current repository status
 
-The repository holds strategy, requirements, governance records and a prototype app. The mission loop works as an in-memory prototype with fictional data (ENG-002, ENG-003).
+The repository holds strategy, requirements, governance records and a prototype app. The mission loop works as an in-memory prototype with fictional data (ENG-002, ENG-003). The homepage is the CEO-approved two-gift landing prototype: its artwork and labels link to the sample-data parent and kid routes. It has no real sign-in or persistence and is not approved for public release.
 
 ## Run it
 
