@@ -6,7 +6,7 @@
 - Proposed decision: Determine whether and how to connect the requested Copilot, Grok, Gemini, and Claude clients to GitHub through an MCP server.
 - Request owner: Aaron / Founder / CEO; review coordinator
 - Export artifact filename and location: `governance/handoffs/GOV-ISSUE-41-GITHUB-MCP-AGENT-CONNECTION-v1-2026-12-28.md`
-- Reviewed project artifact and version: `governance/automation-roadmap.md` at local checkout `759f40f4f36c0da1e0881569d532c10fcff77659`; no MCP configuration exists in the inspected workspace.
+- Reviewed project artifact and version: `governance/automation-roadmap.md` at `60aae52dcc6b438b0a36f43bfb64a99857f3b1f1`; repository visibility is PUBLIC, confirmed by GitHub and Aaron on 2026-12-28. No MCP configuration has been created.
 - External documentation checked: GitHub MCP Server README; VS Code MCP configuration; Claude Code MCP; Gemini CLI MCP (links below), checked 2026-12-28.
 - Current status: PENDING CTO and Risk & Security written assessments. No server, config, credential, or provider connection has been created.
 - CEO approval: PENDING for an exact configuration/version. The founder requested enablement and said to override review requests; this records intent to proceed but does not waive mandatory Security review or approve an unspecified configuration.
@@ -30,7 +30,7 @@ Direct GitHub context may reduce manual handoff friction, but no productivity, c
 
 ### Chief Risk & Security Officer / provider TBD — PENDING
 
-- Review responsibility: Assess third-party data flows, private-repository exposure, token scope and lifecycle, prompt injection, revocation, and exclusion of source code, credentials, child data, and other sensitive content from external-model tool results.
+- Review responsibility: Assess third-party data flows, public-repository tool permissions, token scope and lifecycle, prompt injection, revocation, and exclusion of credentials, child data, and unpublished sensitive content from external-model tool results.
 - Reviewer identity and provider attribution: NOT VERIFIED; provider TBD.
 - GitHub posting account: NOT POSTED by reviewer.
 - Written assessment: Not received.
@@ -55,7 +55,7 @@ No vendor, API, subscription, Actions, hosting, or other spend is authorized. Co
 
 ## Privacy, security, and trust considerations
 
-MCP tool results are delivered to the connected model provider. Do not expose private source code, credentials, child data, or sensitive repository content to third parties. Require least privilege, read-only scopes, secret-free committed configuration, user-controlled authentication, explicit tool confirmation, auditability, and a tested revocation path.
+MCP tool results are delivered to the connected model provider. The repository is public by founder decision; that does not authorize exposing credentials, child data, or unpublished sensitive content through a new MCP connection. Require least privilege, read-only scopes, secret-free committed configuration, user-controlled authentication, explicit tool confirmation, auditability, and a tested revocation path.
 
 Issue and pull-request content may itself contain sensitive project information. Excluding repository-content tools alone is not sufficient if issue/PR bodies or comments are still returned.
 
