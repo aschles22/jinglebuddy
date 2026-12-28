@@ -15,6 +15,10 @@ This is a short record of durable decisions that affect current work. GitHub iss
 - **Issue #28 and related Issues #31–#33:** discovery of possible public information architecture, adult login journey, and referral hypotheses only. No routes, authentication, referrals, tracking, data collection, or production changes are authorized by that discovery decision.
 - **Issue #35:** subtle fireplace animation and optional crackling ambience are proposed for future exploration only. No implementation is implied.
 
+## GitHub MCP / agent tooling
+
+Standard GitHub MCP “read-only” toolsets can still return full issue and pull-request bodies, comments, reviews, and patches. That is not a metadata-only boundary. Do not connect MCP clients (Copilot, Claude, Gemini, Grok, etc.) until an explicit decision is made about the allowed data scope, least-privilege permissions, and revoke path. The repository is public; still avoid exposing secrets, credentials, or any real household/child data through tooling.
+
 ## Not decided
 
 - The JingleBuddy name has not received legal/trademark clearance.
