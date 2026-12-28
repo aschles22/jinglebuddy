@@ -1,0 +1,61 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "CSO: Show Status",
+      "type": "process",
+      "command": "${workspaceFolder}/scripts/cso-status.sh",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      }
+    },
+    {
+      "label": "CSO: Switch to Grok",
+      "type": "process",
+      "command": "${workspaceFolder}/scripts/switch-cso.sh",
+      "args": [
+        "grok",
+        "${input:switchReason}"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      }
+    },
+    {
+      "label": "CSO: Switch to Copilot",
+      "type": "process",
+      "command": "${workspaceFolder}/scripts/switch-cso.sh",
+      "args": [
+        "copilot",
+        "${input:switchReason}"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      }
+    },
+    {
+      "label": "CSO: New Recommendation",
+      "type": "process",
+      "command": "${workspaceFolder}/scripts/new-cso-recommendation.sh",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "switchReason",
+      "type": "promptString",
+      "description": "Manual reason for the next CSO recommendation target (do not enter sensitive data)",
+      "default": "Copilot token or availability concern; not automatically measured"
+    }
+  ]
+}
