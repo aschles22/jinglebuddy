@@ -331,6 +331,12 @@ Every request must identify:
 
 Use the review statuses **NOT REQUESTED**, **PENDING**, **UNDER REVIEW**, **APPROVED**, **CHANGES REQUESTED**, **REJECTED**, and **SUPERSEDED**. Do not treat “queued” or “assigned” as a completed review. Do not assume external AI providers or integrations are connected.
 
+### Written assessment task completion
+
+A requested executive review is not complete until the responsible reviewer provides a written assessment on the related Issue or in a linked repository artifact. Track one unchecked task per required reviewer. Keep the task and status **PENDING** until an actual assessment is received; use **UNDER REVIEW** only after the reviewer has acknowledged or begun the review. Record a status outcome only from the reviewer’s explicit written recommendation. Completing an assessment task does not substitute for CEO approval.
+
+Each written assessment must identify the reviewer and role, date, reviewed artifact/version, recommendation, supporting rationale and evidence, findings and risks in the reviewer’s remit, dependencies or requested changes, and the related Issue or Pull Request. Link it and preserve the original response. A task assigned to a role, queued in GitHub, or checked off by an AI agent is not a written assessment.
+
 ### Approval evidence and prohibitions
 
 An approval record must include the executive identity, decision, date, reviewed artifact/version, supporting rationale, and related Issue or Pull Request. Link the evidence. If any element is unavailable, do not record the approval as complete.

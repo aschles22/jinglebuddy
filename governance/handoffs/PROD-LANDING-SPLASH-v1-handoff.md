@@ -12,6 +12,8 @@
 
 Requests are recorded on issue #10. Queueing a request does not assert that an external provider received or reviewed it. Provider connectivity is not verified. No assessment or historical review was found when this request was updated.
 
+The following reviewer tasks are tracked on issue #10 and remain unchecked until the named role provides an actual written assessment. Reviewer accounts are not verified or assigned; no external provider delivery is implied.
+
 ### CPO / Gemini
 
 - **Responsible executive:** Chief Product Officer / Gemini role.
@@ -19,6 +21,7 @@ Requests are recorded on issue #10. Queueing a request does not assert that an e
 - **Status:** PENDING.
 - **Assessment:** Not received.
 - **Approval evidence:** None.
+- **Written assessment task:** [ ] Record reviewer identity/role, date, reviewed artifact/version, explicit recommendation, rationale/evidence, findings/risks/dependencies, and requested changes or none.
 
 ### CSO / Microsoft Copilot
 
@@ -27,6 +30,7 @@ Requests are recorded on issue #10. Queueing a request does not assert that an e
 - **Status:** PENDING.
 - **Assessment:** Not received.
 - **Approval evidence:** None.
+- **Written assessment task:** [ ] Record reviewer identity/role, date, reviewed artifact/version, explicit recommendation, rationale/evidence, findings/risks/dependencies, and requested changes or none.
 
 ### CTO / Claude
 
@@ -35,6 +39,7 @@ Requests are recorded on issue #10. Queueing a request does not assert that an e
 - **Status:** PENDING.
 - **Assessment:** Not received.
 - **Approval evidence:** None.
+- **Written assessment task:** [ ] Record reviewer identity/role, date, reviewed artifact/version, explicit recommendation, rationale/evidence, findings/risks/dependencies, and requested changes or none.
 
 ### Founder / CEO / Aaron
 
@@ -68,6 +73,7 @@ The proposed navigation may make the parent-first mission experience easier to u
 
 - The specification and mockup are linked from issue #10.
 - CPO, CSO, and CTO provide and record individual written assessments; until then each remains PENDING.
+- Each reviewer task on issue #10 remains unchecked until that executive’s written assessment is linked; an AI agent must not complete the task on the executive’s behalf.
 - The `/kid` destination and parent-gating scope, `/about` route decision, and artwork handling are explicitly resolved.
 - CEO approval is recorded with the required evidence before implementation.
 - Only after approval, implement with the existing stack and no unjustified new dependency.
