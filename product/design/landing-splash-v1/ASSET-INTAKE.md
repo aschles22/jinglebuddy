@@ -1,11 +1,11 @@
 # Landing Splash V1 — Proposed Asset Intake
 
 - Related issue: [#19 — Landing Splash Graphic Display - Executive Review](https://github.com/aschles22/jinglebuddy/issues/19)
-- Status: PROPOSED DESIGN INPUTS — not approved for application use or external publication
+- Status: APPROVED for prototype application use (DEC-002); not for external publication
 - Date received: 2026-12-27
 - Source: User-provided attachments. The CPO assessment repository copy uses the founder-confirmed `.jpeg` mockup path; substantive assessment content is preserved.
 - Rights and terms: UNVERIFIED. Do not publish externally until the image-generation tool, source, and applicable terms are confirmed.
-- CEO approval: NOT REQUESTED
+- CEO approval: APPROVED for prototype use within DEC-002 (2026-12-27); not for public release
 
 ## Written assessments received
 
@@ -39,5 +39,5 @@ The three gift assets exceed the CTO assessment's stated 600px-square target. Th
 - CPO: CHANGES REQUESTED; requested product choices and acceptance criteria are not CEO-approved.
 - CSO: CHANGES REQUESTED; strategic assessment is limited to the described direction and not a direct visual review.
 - CTO: APPROVED for prototype use within the [v2 scope](../../../governance/reviews/CTO-ISSUE-19-LANDING-SPLASH-v2-2026-12-27.md); the landscape width target is waived for the prototype only.
-- CEO / Aaron: NOT REQUESTED.
+- CEO / Aaron: APPROVED for the prototype scope only (DEC-002).
 - Do not use these files as runtime assets or implement the splash until the requested changes are dispositioned, required reviews are recorded, rights/terms are checked for any intended publication, and CEO approval is explicit.
