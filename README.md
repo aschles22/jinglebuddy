@@ -17,6 +17,7 @@ JingleBuddy is a working name for a parent-first Christmas family adventure for 
 | Proposed landing splash specification | [product/requirements/landing-splash-v1.md](product/requirements/landing-splash-v1.md) |
 | Landing splash executive review handoff | [governance/handoffs/PROD-LANDING-SPLASH-v1-handoff.md](governance/handoffs/PROD-LANDING-SPLASH-v1-handoff.md) |
 | CSO landing splash review packet | [governance/handoffs/CSO-LANDING-SPLASH-v1-review-packet.md](governance/handoffs/CSO-LANDING-SPLASH-v1-review-packet.md) |
+| CSO landing splash assessment | [governance/handoffs/CSO-LANDING-SPLASH-v1-assessment.md](governance/handoffs/CSO-LANDING-SPLASH-v1-assessment.md) |
 | Landing splash GitHub issue | [#10 — Landing Splash V1 Executive Review and Implementation](https://github.com/aschles22/jinglebuddy/issues/10) |
 | Copilot repository instructions | [.github/copilot-instructions.md](.github/copilot-instructions.md) |
 | Issue and pull request templates | [Executive task issue form](.github/ISSUE_TEMPLATE/executive-task.yml) · [Pull request template](.github/PULL_REQUEST_TEMPLATE.md) |

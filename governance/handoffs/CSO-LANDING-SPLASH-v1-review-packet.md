@@ -2,12 +2,12 @@
 
 - **Related issue:** [#10 — Landing Splash V1: Executive Review and Implementation](https://github.com/aschles22/jinglebuddy/issues/10)
 - **Reviewer requested:** Chief Strategy Officer (CSO) / Microsoft Copilot role
-- **Review status:** PENDING — this packet requests a written assessment; it is not one.
+- **Review status:** Assessment received — **CHANGES REQUESTED** as reported in the [CSO assessment record](CSO-LANDING-SPLASH-v1-assessment.md). The packet remains a request, not an assessment.
 - **Proposed decision:** Recommend whether the proposed Landing Splash V1 positioning and entry-point scope should proceed to CEO review, needs changes, or should be rejected.
 - **CEO decision:** NOT REQUESTED. The CSO assessment is advisory; it cannot approve scope, implementation, launch, spend, or external publication.
 - **Reviewed artifact/version:** [Landing Splash V1 specification](../../product/requirements/landing-splash-v1.md), proposed version from commit `e4b13d7`; [desktop mockup](../../product/design/mockups/landing-splash-desktop-v1.png); [brand guidelines](../../product/design/brand-guidelines.md).
 
-This is a review brief, not a claim that Microsoft Copilot is connected or has reviewed the materials. Record any actual assessment on issue #10 or link a dated assessment there.
+This is a review brief, not evidence that Microsoft Copilot was connected or directly reviewed the materials. The user-provided assessment identifies Microsoft 365 Copilot as reviewer; that external attribution is not independently authenticated by this session. The reported recommendation and scope limitation are recorded in the linked assessment.
 
 ## Decision context
 
@@ -73,4 +73,4 @@ Post the written assessment on issue #10 or link a dated repository artifact con
 - Requested changes and acceptance criteria, or an explicit statement that none are requested.
 - Related issue #10 and links to any reviewed or supporting artifacts.
 
-Until a written response is received and its attribution recorded, CSO remains **PENDING**. Queueing this packet is not proof of delivery or review. The splash remains blocked from implementation until the required CPO, CSO, and CTO assessments are recorded and Aaron makes the required explicit CEO decision.
+The user-provided assessment is recorded with its stated recommendation, date, artifact version, rationale, and review-scope limitation. Its provider attribution remains self-reported, not independently authenticated. CEO approval remains **NOT REQUESTED**. The splash remains blocked from implementation until required reviews are recorded and Aaron makes the required explicit CEO decision.

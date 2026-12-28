@@ -69,14 +69,15 @@ Keep decision history append-only: record each review outcome and decision chang
 - Technical impact: Existing Next.js App Router, React, TypeScript, and Tailwind CSS are sufficient in principle. `/login` and `/about` are missing; existing `/kid` and `/parent` are prototype routes. Raster asset handling needs CTO review.
 - Financial impact: No new package or service is proposed; implementation effort and any business impact are unknown.
 - Security/privacy impact: Static presentation only. Do not imply that current prototype routes provide production authentication or authorization. Authentication, child data, or persistence are outside the proposal.
-- Required reviewers: CPO / Gemini — PENDING attribution confirmation; CSO / Microsoft Copilot — PENDING; CTO / Claude — PENDING.
+- Required reviewers: CPO / Gemini — PENDING attribution confirmation; CSO / Microsoft Copilot — CHANGES REQUESTED (user-provided assessment; attribution self-reported); CTO / Claude — PENDING.
 - CEO approval: NOT REQUESTED — required after executive review and before implementation.
 - Related GitHub Issue or PR: [#10 — Landing Splash V1: Executive Review and Implementation](https://github.com/aschles22/jinglebuddy/issues/10)
 - Rationale / evidence: [Desktop mockup](../product/design/mockups/landing-splash-desktop-v1.png), [draft brand guidelines](../product/design/brand-guidelines.md), and current route and stack notes in [architecture.md](../docs/engineering/architecture.md). Revisit after the three reviews resolve route and asset questions.
 - Related Executive Review Request: [Landing Splash V1 executive review handoff](handoffs/PROD-LANDING-SPLASH-v1-handoff.md).
 - Reviewed artifact/version: Proposed [Landing Splash V1 specification](../product/requirements/landing-splash-v1.md), commit `e4b13d7`; desktop mockup and draft brand guidelines linked above. This is a proposed artifact, not an approved implementation.
-- Individual review outcomes: CPO/Gemini — PENDING attribution confirmation; issue comment by @aschles22 labeled “CPO Written Assessment (Gemini) — Changes Requested” on 2026-12-27; external provider identity unverified. CSO / Microsoft Copilot — PENDING, assessment not received; CTO / Claude — PENDING, assessment not received.
+- Individual review outcomes: CPO/Gemini — PENDING attribution confirmation; issue comment by @aschles22 labeled “CPO Written Assessment (Gemini) — Changes Requested” on 2026-12-27; external provider identity unverified. CSO/Microsoft 365 Copilot — CHANGES REQUESTED per user-provided assessment dated 2026-12-27, self-identifying as the reviewer; external identity not independently authenticated; scope limited to the supplied packet. CTO / Claude — PENDING, assessment not received.
 - CEO approval status: NOT REQUESTED. No CEO decision has been recorded.
 - Decision history: 2026-12-27 — DEC-002 proposed; executive-review statuses recorded as pending; no approval or outcome implied. Preserve this entry when later assessments arrive.
 - Related governance PR: [#11 — Establish Missing Executive Approval Protocol](https://github.com/aschles22/jinglebuddy/pull/11). This PR establishes review process only; it is not feature approval.
 - CSO review packet: [CSO-LANDING-SPLASH-v1-review-packet.md](handoffs/CSO-LANDING-SPLASH-v1-review-packet.md).
+- CSO assessment: [CSO-LANDING-SPLASH-v1-assessment.md](handoffs/CSO-LANDING-SPLASH-v1-assessment.md), received as a user-provided attachment; attribution caveat recorded.
