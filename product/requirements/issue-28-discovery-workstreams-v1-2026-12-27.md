@@ -2,6 +2,7 @@
 
 - **Project:** JingleBuddy
 - **Related Issue:** [#28 — Explore parent information architecture and referral landing](https://github.com/aschles22/jinglebuddy/issues/28)
+- **Tracked workstreams:** [Public information #31](https://github.com/aschles22/jinglebuddy/issues/31), [adult login journey #32](https://github.com/aschles22/jinglebuddy/issues/32), and [referral hypothesis #33](https://github.com/aschles22/jinglebuddy/issues/33)
 - **CSO assessment:** [CSO-ISSUE-28-FUTURE-ENTRY-REFERRAL-v1-2026-12-27.md](../../governance/reviews/CSO-ISSUE-28-FUTURE-ENTRY-REFERRAL-v1-2026-12-27.md)
 - **Decision:** DEC-004 authorizes discovery/requirements work only.
 - **Status:** APPROVED FOR BOUNDED DISCOVERY; IMPLEMENTATION NOT APPROVED.
