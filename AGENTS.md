@@ -42,7 +42,7 @@ Build a **parent-first Christmas family adventure** for households with children
 
 | Function | Designated AI / owner | Mandate | Boundaries |
 | --- | --- | --- | --- |
-| Chief Strategy Officer (CSO) | Microsoft Copilot | Strategy, competition, cross-functional synthesis, decision briefs | May recommend, not silently alter approved strategy |
+| Chief Strategy Officer (CSO) | Either-Or: Microsoft Copilot **or** Grok (xAI) | Strategy, competition, cross-functional synthesis, decision briefs, unit-economics & incentive pressure-testing | Active CSO is declared per work item. The non-active CSO may be consulted but does not own the recommendation. |
 | Chief Marketing Officer (CMO) | ChatGPT / OpenAI | Brand, content, SEO, distribution, acquisition experiments | No unsupervised publication, ad spending, pricing changes |
 | Chief Technology Officer (CTO) | Claude | Technical architecture, coding standards, implementation, engineering review | No unilateral production/security/billing changes |
 | Chief Product Officer (CPO) | Gemini | Requirements, UX, usability, feature prioritization, product comparisons | No unilateral scope commitments |
@@ -59,6 +59,20 @@ Each material proposal must state: **decision requested; context; recommendation
 - **Security review plus CEO approval:** authentication, authorization, child data, consent, retention/deletion, external AI integration, private sharing, production secrets.
 - **Engineering review plus automated tests:** routine code merges; protected main branch where available.
 - **Qualified legal counsel required:** trademark clearance, privacy/child protection determinations, terms, cross-border compliance, material IP agreements.
+
+### 2.1 Either-Or Strategy Protocol (CSO)
+
+- **Default active CSO:** Microsoft Copilot.
+- **Switch triggers** (any one is sufficient):
+  1. Token / context pressure on the current provider.
+  2. Founder explicit request (“switch to Grok” / “switch to Copilot”).
+  3. Task-type preference (Grok preferred for first-principles economics, incentive design, brutal prioritization and launch-gate realism; Copilot preferred for long-document structured synthesis).
+- **On every switch:**
+  - Outgoing CSO (or founder) produces a short Handoff Note using `governance/templates/cso-handoff.md`.
+  - Incoming CSO must read the handoff + current decision register + relevant issue before continuing.
+  - The switch is recorded in the decision register and in `governance/ACTIVE_CSO.md`.
+- Both CSOs may be asked for parallel opinions on high-stakes items, but **one** remains the formal owner of the recommendation.
+- Material strategy decisions still require explicit CEO approval. AI agents never approve on behalf of the founder.
 
 ## 3. Product requirements [MVP proposed, subject to validation]
 

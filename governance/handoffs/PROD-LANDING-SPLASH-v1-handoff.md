@@ -8,7 +8,7 @@
 - **Reviewed artifacts/version:** Proposed [landing-splash-v1.md](../../product/requirements/landing-splash-v1.md), commit `e4b13d7`; [landing-splash-desktop-v1.png](../../product/design/mockups/landing-splash-desktop-v1.png); [brand-guidelines.md](../../product/design/brand-guidelines.md).
 - **CSO intake packet:** [CSO-LANDING-SPLASH-v1-review-packet.md](CSO-LANDING-SPLASH-v1-review-packet.md).
 - **CSO assessment record:** [CSO-LANDING-SPLASH-v1-assessment.md](CSO-LANDING-SPLASH-v1-assessment.md), received as a user-provided file; reviewer attribution is self-reported.
-- **Related project decisions:** [DEC-002](../decision-register.md#dec-002--propose-landing-splash-v1) is proposed, not approved. No Landing Splash implementation PR exists. Governance [PR #11](https://github.com/aschles22/jinglebuddy/pull/11) established the approval protocol; [PR #12](https://github.com/aschles22/jinglebuddy/pull/12) requires written assessments; [PR #13](https://github.com/aschles22/jinglebuddy/pull/13) records the CSO packet and user-provided assessment. None is feature approval.
+- **Related project decisions:** [DEC-002](../decision-register.md#dec-002--propose-landing-splash-v1) is proposed, not approved. No Landing Splash implementation PR exists. Governance [PR #11](https://github.com/aschles22/jinglebuddy/pull/11) established the approval protocol; [PR #12](https://github.com/aschles22/jinglebuddy/pull/12) requires written assessments; [PR #13](https://github.com/aschles22/jinglebuddy/pull/13) records the CSO packet and user-provided assessment and merged on 2026-12-28. GitHub reports no submitted reviews on PR #13; this merge is not feature approval.
 
 ## Executive review queue
 
@@ -111,7 +111,7 @@ The proposed navigation may make the parent-first mission experience easier to u
 ## Testing evidence
 
 - **Command / check:** `gh issue view 10`; `gh issue edit 10`; `gh pr view 13`; `git diff --check`.
-- **Result:** Existing issue #10 was updated (not duplicated), the user-provided CSO assessment was linked and recorded as CHANGES REQUESTED with provenance caveats, and PR #13 remains open; whitespace check passed.
+- **Result:** Existing issue #10 was updated (not duplicated), the user-provided CSO assessment was linked and recorded as CHANGES REQUESTED with provenance caveats, and PR #13 merged on 2026-12-28; whitespace check passed. The merge does not change CPO, CSO, CTO, or CEO splash-review statuses.
 - **Not run / limitations:** No application code changed, so application tests were not run. Documentation content and links still require review.
 
 ## Security considerations

@@ -1,9 +1,11 @@
 # JingleBuddy Portable Markdown Recommendation Export Policy
 
 - **Policy ID:** GOV-EXPORT-001
-- **Status:** APPROVED FOR ROLLOUT; repository enforcement begins when the rollout PR is merged.
+- **Status:** APPROVED AND EFFECTIVE on `main`.
 - **Version:** 1.0
-- **Founder approval:** Aaron, Founder / CEO, explicitly approved rollout on 2026-12-27. See [rollout issue #14](https://github.com/aschles22/jinglebuddy/issues/14) and [rollout PR #15](https://github.com/aschles22/jinglebuddy/pull/15). Approval is limited to this policy rollout; it does not authorize merge, external AI connections, automation, spending, or product-scope changes.
+- **Founder approval:** Aaron, Founder / CEO, explicitly approved rollout on 2026-12-27. See [rollout issue #14](https://github.com/aschles22/jinglebuddy/issues/14) and [rollout PR #15](https://github.com/aschles22/jinglebuddy/pull/15). The original approval authorized policy rollout and PR preparation; subsequent merge events are recorded below, not inferred from that response.
+- **Effective on `main`:** 2026-12-28T00:45:14Z, when PR #13 merged the branch containing PR #15.
+- **Merge evidence:** PR #15 merged to `docs/cso-landing-splash-review-packet` by GitHub account `aschles22` at 2026-12-28T00:44:15Z; PR #13 merged that branch to `main` by `aschles22` at 2026-12-28T00:45:14Z. GitHub reports zero submitted reviews on both PRs; no additional executive review is implied.
 - **Reviewed source:** User-provided policy attachment, version 1.0; attachment SHA is UNVERIFIED.
 
 ## Purpose
@@ -94,13 +96,14 @@ Root [`AGENTS.md`](../AGENTS.md), [Copilot instructions](../.github/copilot-inst
 ## Rollout acceptance criteria
 
 - [x] Founder explicitly approved rollout on 2026-12-27; evidence is recorded in [issue #14](https://github.com/aschles22/jinglebuddy/issues/14).
-- [x] Policy is committed in the dedicated rollout PR; repository enforcement remains pending merge.
+- [x] Policy was committed in PR #15 and became effective on `main` when PR #13 merged; GitHub records no submitted reviews on either PR.
 - [x] Root `AGENTS.md`, Copilot instructions, and all six executive profiles link to this policy.
 - [x] Executive review, handoff, issue, and pull-request templates support export location, artifact version/SHA, attribution distinctions, and issue links.
 - [x] The existing Landing Splash V1 CSO assessment remains linked from issue #10 with its provenance and scope limitations.
 - [x] A standalone rollout handoff demonstrates the required export format.
-- [ ] Rollout PR reviewed and merged; no automatic merge is authorized.
+- [x] Rollout PR #15 and its base PR #13 merged to `main`; GitHub records zero submitted reviews on both PRs, and no additional executive review is claimed.
 
 ## Change log
 
-- **2026-12-27 / v1.0:** Founder-approved rollout of the user-provided portable Markdown export policy; repository enforcement begins after the dedicated PR is merged.
+- **2026-12-27 / v1.0:** Founder-approved rollout of the user-provided portable Markdown export policy.
+- **2026-12-28:** Policy became effective on `main` after PR #15 merged into its base branch and PR #13 merged that branch. GitHub shows no submitted PR reviews; none are represented as executive assessment.
