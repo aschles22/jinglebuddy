@@ -36,7 +36,7 @@ All decisions below are **design direction only**. They do not authorize impleme
 3. **Device scope:** support both shared family devices and child-owned devices. Every device must be paired to the household by an authenticated adult. A child cannot create an account or independently pair a device. Parents need a device inventory and individual revocation.
 4. **Unlinked device:** a visitor tapping Kid Mode on an unlinked device sees “Ask a grown-up to set this up.” An adult must authenticate and complete pairing.
 5. **Linked device:** Kid Mode opens to the child picker. This does not make the child an authenticated user or grant parent privileges.
-6. **Parent capabilities:** adult-only operations require a valid adult session and server-side authorization. Leaving Kid Mode / entering parent capabilities requires adult re-authentication using the separately designed parent PIN flow; PIN storage, attempt controls and exact prompting rules remain unresolved under Q9.
+6. **Parent capabilities and Q4 recovery:** adult-only operations require a valid adult session and server-side authorization. The founder approved retaining a separate parent PIN as an additional gate when switching from Kid Mode to parent capabilities. PIN verification and authorization must be server-verified. PIN reset/recovery requires adult verification; an emailed magic link alone must not silently bypass that separate verification requirement. Children cannot initiate or complete adult recovery. Adult account recovery and PIN recovery remain distinct. Suspected compromise must support explicit revocation of affected adult sessions and household-device credentials, with fresh adult authentication and re-pairing as appropriate. Exact PIN storage, attempt controls, lockout, re-authentication frequency, and audit requirements remain open under Q9. Future research into whether the PIN could later be removed or replaced is tracked in [Issue #69](https://github.com/aschles22/jinglebuddy/issues/69); no alternate flow is approved or implemented.
 7. **Household membership:** parents in the same household have equal administrative permissions initially; no owner/admin hierarchy or granular caregiver roles in the first version. Guests are a separate future, view-only concept.
 8. **Session and device-link lifecycle (Q2, approved by Aaron, 2026-12-29):**
 
@@ -78,7 +78,7 @@ All decisions below are **design direction only**. They do not authorize impleme
 | Q1 — Device scope and pairing | **APPROVED** | Both shared family and child-owned devices; adult pairing and parent-controlled individual revocation. |
 | Q2 — Session/device duration | **APPROVED** | Policy targets and lifecycle behavior are defined in section 2.8. |
 | Q3 — Visitor flows | **APPROVED** | Explicit For Grown-Ups / Kid Mode entry split and deterministic server-resolved routing across all nine journeys; see sections 4 and 5. |
-| Q4 — Account/PIN recovery | **OPEN** | Magic-link email access/recovery, changed/lost email, adult verification, parent PIN reset, and protection against child-triggered recovery. |
+| Q4 — Account/PIN recovery | **APPROVED — PIN RETAINED** | Retain a separate parent PIN for the initial flow; server-verified PIN gate and adult-verified reset/recovery; email magic link alone cannot bypass PIN recovery verification; explicit session/device revocation for suspected compromise. |
 | Q5 — Privacy and consent | **OPEN — COUNSEL REQUIRED** | Cookie consent/notice, child privacy, parent notice/consent, retention, deletion, jurisdiction and vendor data-flow questions. |
 | Q6 — Supabase/Postgres configuration | **PARTIALLY DECIDED** | Supabase Auth + Postgres selected as provider direction. Project/environment setup, plan, region, schema, RLS policy matrix, backups, and operational configuration remain open. |
 | Q7 — Parent sign-in method | **APPROVED** | Emailed magic link for adult parent accounts. No child email or child-originated sign-in. |
@@ -109,10 +109,10 @@ The server must derive these states from authoritative credentials and records. 
 2. **First-visit unlinked child:** choose Kid Mode → server resolves `UNLINKED` → show “Ask a grown-up to set this up.” No child account, self-registration, or self-pairing.
 3. **Returning adult on a linked device:** choose For Grown-Ups → server validates adult session, household membership, and device context → enter parent dashboard only when adult authorization is valid; otherwise continue through adult magic-link authentication.
 4. **Returning child on a linked device:** choose Kid Mode → server validates device credential, expiry, revocation, and household status → enter restricted Kid Mode and child picker. A device link alone never grants parent privileges.
-5. **Expired/revoked session or device:** distinguish `SESSION_EXPIRED`, `DEVICE_EXPIRED`, and `DEVICE_REVOKED`. Require adult re-authentication and/or re-pairing as appropriate; never silently elevate access or treat a revoked credential as valid.
+5. **Expired/revoked session or device:** distinguish `SESSION_EXPIRED`, `DEVICE_EXPIRED`, `DEVICE_REVOKED`, and `SESSION_REVOKED`. Require adult re-authentication and/or re-pairing as appropriate; never silently elevate access or treat a revoked credential as valid.
 6. **Cleared cookies:** missing device credential resolves to `UNLINKED`; an adult must authenticate and pair again. Do not attempt to infer or restore a device identity from client storage.
 7. **Multi-child picker:** show only child profiles belonging to the validated household. Validate the selected child and household relationship server-side on every protected request; never trust a client-supplied child ID.
-8. **Kid-to-parent switch:** require adult authentication/re-authentication before parent capabilities are exposed. Kid Mode state or a device-link cookie cannot satisfy adult authorization. Exact PIN design remains Q9.
+8. **Kid-to-parent switch:** require adult authentication/re-authentication before parent capabilities are exposed. Kid Mode state or a device-link cookie cannot satisfy adult authorization. Require the retained, server-verified parent PIN as the additional gate; exact implementation remains Q9.
 9. **Sign-out/device removal:** current-device adult sign-out ends the adult session while the device link may remain valid for restricted Kid Mode. Removing/revoking a device invalidates that link server-side. Sign-out-everywhere revokes adult sessions and a device link must not restore adult access. Device removal and adult sign-out are distinct actions.
 
 ### Cross-journey requirements
@@ -128,4 +128,4 @@ The server must derive these states from authoritative credentials and records. 
 
 ## 6. Suggested next decisions
 
-Q4 → Q8 → Q9 → Q6 remaining configuration details → Q5 counsel review and launch requirements. Revisit dependencies as needed; do not treat this order as implementation authorization.
+Q8 → Q9 → Q6 remaining configuration details → Q5 counsel review and launch requirements. Future PIN-removal/alternative-flow research is tracked separately in Issue #69. Revisit dependencies as needed; do not treat this order as implementation authorization.
