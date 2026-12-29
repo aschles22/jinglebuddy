@@ -2,15 +2,18 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { display } from "@/components/fonts";
 import { useGame } from "@/components/game";
 import { NorthPoleMap } from "@/components/map";
+import { Frame, Room, Wordmark } from "@/components/room";
 import { DEFAULT_POINTS, totalPoints, type Mission } from "@/lib/mission-loop";
 import { clearPersisted } from "@/lib/persist";
 
 const TEMPLATES = ["Tidy your toys", "Set the table", "Do something kind", "Read a book together"];
 const field = "rounded border border-stone-400 bg-white px-2 py-2";
-const button = "bg-pine rounded-lg px-3 py-2 text-white";
-const quiet = "rounded-lg border border-stone-400 px-3 py-2";
+const button = "bg-landing-pine text-landing-cream rounded-lg px-3 py-2 font-semibold";
+const quiet = "border-landing-gold rounded-lg border-2 bg-white px-3 py-2";
+const heading = `${display.className} text-landing-pine mt-5 text-xl font-semibold`;
 
 export default function ParentDashboard() {
   const { state, today, setToday, run, error, setUnlocked, clearError } = useGame();
@@ -80,8 +83,10 @@ export default function ParentDashboard() {
   );
 
   return (
-    <main className="mx-auto max-w-2xl p-6 pb-48">
-      <h1 className="text-pine text-3xl font-bold">Parent Dashboard</h1>
+    <Room>
+      <Wordmark />
+      <Frame className="mt-3 max-w-3xl pb-4">
+      <h1 className={`${display.className} text-landing-pine text-3xl font-semibold`}>Parent Dashboard</h1>
       <p>Prototype with fictional data. Progress survives reloads on this device only.</p>
       <button
         className={`${quiet} mt-2`}
@@ -120,18 +125,19 @@ export default function ParentDashboard() {
         {childIds.length === 0 && <p className="w-full">Choose at least one child.</p>}
         <button className={`${button} disabled:opacity-50`} disabled={childIds.length === 0}>Add mission</button>
       </form>
-      <p role="alert" className="text-cranberry mt-2">{error}</p>
+      <p role="alert" className="text-landing-cranberry mt-2">{error}</p>
 
-      <h2 className="text-pine mt-4 text-xl font-bold">Waiting for you</h2>
+      <h2 className={heading}>Waiting for you</h2>
       {pending.length === 0 && <p>Nothing to check right now.</p>}
       <ul className="space-y-2">{pending.map(row)}</ul>
 
-      <h2 className="text-pine mt-4 text-xl font-bold">All missions</h2>
+      <h2 className={heading}>All missions</h2>
       {state.missions.length === 0 && <p>Add your first mission above.</p>}
       <ul className="space-y-2">{others.map(row)}</ul>
 
       <p className="mt-4">{state.children.map((c) => `${c.nickname}: ${totalPoints(state, c.id)}`).join(" · ")}</p>
       <NorthPoleMap />
-    </main>
+      </Frame>
+    </Room>
   );
 }

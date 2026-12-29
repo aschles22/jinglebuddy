@@ -1,9 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { display } from "@/components/fonts";
 import { useGame } from "@/components/game";
 import { NorthPoleMap } from "@/components/map";
+import { Frame, Room, Wordmark } from "@/components/room";
 
 export default function KidMode() {
   const { state, run, error, clearError } = useGame();
@@ -13,34 +16,48 @@ export default function KidMode() {
   const missions = state.missions.filter((m) => m.childId === childId && m.status !== "Approved");
 
   return (
-    <main className="mx-auto max-w-2xl p-6 pb-48 text-center">
-      <h1 className="text-cranberry text-3xl font-bold">Kid Mode</h1>
-      <p role="alert" className="text-cranberry">{error}</p>
-      <div role="group" aria-label="Who is playing?" className="mt-4">
-        <p className="text-xl">Who is playing?</p>
-        <div className="mt-2 flex flex-wrap justify-center gap-3">
-          {state.children.map((c) => (
-            <button
-              key={c.id}
-              aria-pressed={c.id === childId}
-              className={`border-pine rounded-xl border-2 px-6 py-3 text-xl ${c.id === childId ? "bg-pine text-white" : "bg-white"}`}
-              onClick={() => {
-                clearError();
-                setChildId(c.id);
-              }}
-            >
-              {c.nickname}
-            </button>
-          ))}
+    <Room>
+      <Wordmark />
+      <h1 className={`${display.className} bg-landing-cranberry text-landing-cream border-landing-gold relative z-10 mx-auto -mb-4 mt-2 w-fit rounded-lg border-2 px-10 py-1 text-2xl font-semibold uppercase tracking-wide shadow-lg`}>
+        ★ Kid Mode ★
+      </h1>
+      <Frame className="max-w-3xl text-center">
+      <p role="alert" className="text-landing-cranberry">{error}</p>
+      <div role="group" aria-label="Who is playing?">
+        <p className="text-lg font-semibold">Who is playing?</p>
+        <div className="mt-2 grid gap-3 sm:grid-cols-2">
+          {state.children.map((c) => {
+            const mine = state.missions.filter((m) => m.childId === c.id && m.status !== "Approved");
+            const waiting = mine.filter((m) => m.status === "Pending Approval").length;
+            const todo = mine.length - waiting;
+            const summary = [todo && `${todo} to do`, waiting && `${waiting} waiting for a grown-up`].filter(Boolean).join(" · ");
+            return (
+              <button
+                key={c.id}
+                aria-pressed={c.id === childId}
+                className={`flex items-center gap-4 rounded-xl border-2 p-3 text-left ${c.id === childId ? "border-landing-pine ring-landing-pine bg-white ring-4" : "border-landing-gold bg-white/60"}`}
+                onClick={() => {
+                  clearError();
+                  setChildId(c.id);
+                }}
+              >
+                <Image src={`/art/avatar-${c.avatar}.jpg`} alt="" width={95} height={95} className="border-landing-gold h-20 w-20 rounded-full border-2 object-cover" />
+                <span>
+                  <span className={`${display.className} text-landing-pine block text-2xl font-semibold`}>{c.nickname}</span>
+                  <span className="italic">{summary || "No missions right now"}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
       {child && (
         <section className="mt-6" aria-label={`${child.nickname}'s missions`}>
-          <h2 className="text-pine text-2xl font-bold">{child.nickname}</h2>
+          <h2 className={`${display.className} text-landing-pine text-2xl font-semibold`}>{child.nickname}&apos;s missions</h2>
           {missions.length === 0 && <p>No missions right now.</p>}
           <ul className="space-y-3">
             {missions.map((mission) => (
-              <li key={mission.id} className="border-pine rounded-2xl border-2 bg-white p-4 text-xl">
+              <li key={mission.id} className="border-landing-pine rounded-2xl border-2 bg-white p-4 text-xl">
                 <p>
                   {mission.title} · {mission.points} points
                 </p>
@@ -49,7 +66,7 @@ export default function KidMode() {
                 ) : (
                   <>
                     {mission.status === "Redo Requested" && <p>Give it one more try. You can do it!</p>}
-                    <button className="bg-cranberry mt-2 rounded-xl px-8 py-4 text-white" onClick={() => run({ type: "submit", id: mission.id, childId: child.id }, "kid_mode")}>
+                    <button className="bg-landing-cranberry mt-2 rounded-xl px-8 py-4 text-white" onClick={() => run({ type: "submit", id: mission.id, childId: child.id }, "kid_mode")}>
                       Done!
                     </button>
                   </>
@@ -60,7 +77,12 @@ export default function KidMode() {
         </section>
       )}
       <NorthPoleMap />
-      <Link className="mt-8 inline-block underline" href="/parent">Grown-ups</Link>
-    </main>
+      </Frame>
+      <div className="text-center">
+        <Link className="border-landing-ink text-landing-ink relative z-10 -mt-2 inline-block rounded-lg border-2 bg-[#d9a760] px-8 py-3 text-lg font-bold shadow-lg" href="/parent">
+          <span aria-hidden="true">🔑 </span>Grown-ups
+        </Link>
+      </div>
+    </Room>
   );
 }

@@ -18,7 +18,7 @@
 
 Sample fictional household for specification and test fixtures:
 - **Parent (18+ account owner):** `Jordan Demo` (`household_demo_01`, `mock_role: 'parent'`)
-- **Child profiles (no email, password, DOB, real name, photo, or voice):** `Sparkle Elf` (`child_demo_1`, avatar: `reindeer`) and `Dasher 1` (`child_demo_2`, avatar: `snowman`)
+- **Child profiles (no email, password, DOB, real name, photo, or voice):** `Sparkle Elf` (`child_demo_1`, avatar: `elf`) and `Dasher 1` (`child_demo_2`, avatar: `reindeer`)
 
 1. **Parent creates a mission:** As an authenticated parent, I can create a mission with a title, optional short note, and positive integer point value.
 2. **Parent assigns a mission to a child profile:** As an authenticated parent, I can assign a mission to a child profile in my household. Choosing several profiles creates a separate copy for each, with its own status and points.
