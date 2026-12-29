@@ -1,6 +1,6 @@
 # Supabase RLS and authorization design — proposal
 
-- **Status:** PROPOSED — founder review requested; documentation only.
+- **Status:** PROPOSED — founder decisions incorporated; final review requested; documentation only.
 - **Tracking:** [Issue #74](https://github.com/aschles22/jinglebuddy/issues/74)
 - **Related design:** [Initial Supabase schema proposal](initial-supabase-schema-proposal.md)
 - **Snapshot:** 2026-12-29
@@ -20,6 +20,9 @@ This proposal translates the approved Q8/Q9 baseline and the approved schema des
 7. Missing, expired, revoked, inconsistent, or unverifiable context fails closed.
 8. Parent PIN verification is only a parent step-up gate. It does not create a session, change a database role, establish membership, restore a revoked device, or bypass RLS.
 9. The MVP has equal parent permissions for active household members. No owner/admin hierarchy, caregiver role, guest, invitation, or wishlist-sharing access is included.
+10. Parent direct Data API access is read-only and limited to the seven approved household-scoped tables. All application writes use operation-specific server endpoints.
+11. Household membership revocation takes effect immediately. Server operations check authoritative current membership on every request; RLS design and tests must account for JWT freshness and must not rely solely on stale claims.
+12. Friends-and-family testers use the same adult authentication, household membership, device pairing, and authorization model intended for public launch. No temporary/test-only auth or authorization path is permitted.
 
 The future extended-family wishlist viewer concept remains outside this MVP. No guest identity, share token, viewer role, or access policy is designed or authorized here.
 
@@ -111,22 +114,22 @@ Legend:
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `households` | — | A (member households only) | S | S | S | — | S |
 | `household_members` | — | A (same active household; no unrelated users) | S | S | S | — | S |
-| `child_profiles` | — | A | A* | A* | A* | — | S |
+| `child_profiles` | — | A | S | S | S | — | S |
 | `household_devices` | — | S (via adult server endpoint only) | S | S | S | — | S |
-| `missions` | — | A | A* | A* | A* | — | S |
+| `missions` | — | A | S | S | S | — | S |
 | `mission_submissions` | — | A | S | S | S | — | S |
 | `points_ledger` | — | A | S | — | — | — | S (append-only award) |
 | `household_unlocks` | — | A | S | — | — | — | S (insert once) |
 
-This is the proposed direct-table baseline, not executable SQL. A future implementation may choose to route additional adult writes through server endpoints; it must not broaden access beyond this matrix without review.
+This is the founder-approved direct-table baseline, not executable SQL. Adult direct Data API access is read-only. All application writes—including child-profile and mission creation/editing/deletion—must use operation-specific server endpoints. Do not grant direct client write privileges as an implementation convenience.
 
 ### 3.3 Row and relationship conditions
 
 - **households:** adult SELECT only when an active membership exists for `auth.uid()`. No client INSERT/UPDATE/DELETE in this baseline; household creation and lifecycle are trusted server operations.
 - **household_members:** adult SELECT only for memberships in a household where the caller is an active member. Do not expose arbitrary user IDs or email addresses. Membership INSERT/UPDATE/DELETE is server-only; no client can self-enroll, change household, reactivate revoked membership, or grant another adult access.
-- **child_profiles:** parent CRUD only within an active member household. INSERT must bind household server-side or verify it is a household the adult belongs to. UPDATE must preserve household identity and child ID; enforce `USING` and `WITH CHECK`. DELETE must be blocked when dependent approved ledger history or other retention constraints require preservation.
+- **child_profiles:** adult SELECT only through direct Data API access, scoped to active member households. All create/update/delete operations use server endpoints that derive and validate household scope; deletion must respect dependent approved ledger history and retention constraints.
 - **household_devices:** no direct Data API access. Adult inventory/pair/revoke actions use server endpoints after adult session and active membership checks. Raw credentials are never selected or returned; only safe inventory fields are returned. Kid Mode uses its cookie only through server validation.
-- **missions:** parent SELECT/INSERT/UPDATE/DELETE only in active member households, with state rules. Assignment must reference a child in the same household. Approved missions are immutable and undeletable. Pending/redo transitions must follow the mission-loop rules; no client may set an arbitrary state because mission state is derived from submissions.
+- **missions:** adult SELECT only through direct Data API access, scoped to active member households. All create/update/delete and assignment operations use server endpoints. Assignment must reference a child in the same household. Approved missions are immutable and undeletable. Pending/redo transitions must follow the mission-loop rules; no client may set an arbitrary state because mission state is derived from submissions.
 - **mission_submissions:** adult SELECT only within active member households. Direct client INSERT/UPDATE/DELETE is denied in this baseline so cycle numbering, pending uniqueness, reviewer identity and state transitions remain atomic server operations. Kid Mode submission creation is only through a device-authorized server endpoint.
 - **points_ledger:** adult SELECT only within active member households. No client INSERT/UPDATE/DELETE. Award insertion is an atomic trusted server operation following verified adult approval; unique submission linkage prevents duplicate award. Ledger rows are immutable.
 - **household_unlocks:** adult SELECT only within active member households. No client INSERT/UPDATE/DELETE. Unlock creation occurs once in a trusted approval/progression transaction; uniqueness protects one-time unlocks.
@@ -260,12 +263,44 @@ The implementation must choose and test an authoritative freshness strategy for 
 
 This proposal intentionally does not write SQL. Before implementation, the following details must be settled in the scoped engineering work:
 
-1. **Direct adult Data API scope:** confirm which parent reads/writes truly need direct Data API access versus server endpoints. The matrix above is a conservative starting point, not a mandate to expose all listed operations.
-2. **Kid Mode database boundary:** retain the recommended server-only path for MVP, or separately design a constrained database role/JWT with proven device claim issuance and revocation. No device cookie is to be passed as a Supabase access token.
-3. **Privileged operation implementation:** select narrowly scoped server handlers and credentials; decide whether any database RPC is necessary. Avoid `SECURITY DEFINER` unless a documented need and review justify it.
-4. **Membership revocation freshness:** specify and test the exact immediate-revocation behavior for direct Data API requests as well as server requests.
-5. **Parent step-up binding:** specify how Q9 PIN verification is bound to adult, household, action and expiry without becoming an authorization credential.
-6. **Deletion and audit:** align access revocation, deletion, minimal audit events, backups and retention with the approved privacy baseline and qualified review where warranted.
-7. **Independent review:** founder decides whether independent qualified security review is required before the relevant implementation or exposure gate.
+1. **Direct adult Data API scope:** approved and fixed: SELECT only on `households`, `household_members`, `child_profiles`, `missions`, `mission_submissions`, `points_ledger`, and `household_unlocks`, with RLS and current membership isolation. `household_devices` remains server-only, including reads. All application writes use operation-specific server endpoints.
+2. **Kid Mode database boundary:** approved and fixed for MVP: server-only endpoints; no direct table or RPC access from Kid Mode. No device cookie is to be passed as a Supabase access token.
+3. **Privileged operation implementation:** select narrowly scoped server handlers and credentials; decide whether any database RPC is necessary. Avoid `SECURITY DEFINER` unless a documented need and separate review justify it.
+4. **Membership revocation freshness:** approved requirement: immediate revocation, including requests carrying otherwise-valid JWTs. Server operations check authoritative current membership; direct Data API RLS must consult current authoritative membership state rather than relying only on stale JWT claims. Prove and test the safe, non-recursive lookup strategy before implementation.
+5. **Parent step-up binding:** approved requirement: PIN verification is short-lived and bound to authenticated adult, household, and specific sensitive action or narrowly defined action category; invalidated on session or membership revocation. It is not a general authorization credential.
+6. **Deletion and audit:** approved direction: server-controlled household/account deletion and minimal security audit events. Explicitly define any retained audit/security data, purpose, access restrictions, and retention period before implementation.
+7. **Independent review:** strongly recommended and explicitly flagged in the overall pre-public-launch checklist, but not an unconditional hard gate for a limited friends-and-family phase. Complete an overall independent security review before public launch.
 
 No table should be exposed to clients until schema, grants, RLS policies, server paths and positive/negative tests are complete. No production deployment or real household/child data is authorized by this proposal.
+
+
+## 8. Friends-and-family rollout and public-launch review
+
+The founder approved a distinct, controlled friends-and-family phase. This is a rollout boundary, not a separate security architecture.
+
+- Testers must be explicitly approved; no public registration or discoverability.
+- Retain Cloudflare Access protections initially. Any change to that protection requires a separate explicit decision.
+- Define permitted tester data and the exact data-use boundaries before onboarding.
+- Provide a tested way to revoke tester access and delete test data.
+- Use the same adult magic-link authentication, household membership, device pairing, PIN step-up, and authorization model intended for public launch. No temporary/test-only authentication or authorization path.
+- This phase is not automatically authorized by this design approval. Real household data, external onboarding, and changes to access protections require separately scoped approval.
+
+Independent qualified security review is strongly recommended during development and must be explicitly tracked as a pre-public-launch checklist item. It is not an unconditional hard gate for every limited friends-and-family phase. Before public launch, the overall review should cover RLS and household isolation, adult authentication and immediate revocation, device pairing and Kid Mode, PIN verification/rate limiting, privileged server endpoints, deletion and audit behavior, and the negative authorization test suite.
+
+## 9. Consolidated founder decisions and approval boundary
+
+The following decisions have been approved for this design:
+
+1. Kid Mode has no direct Supabase table or RPC access; all capabilities are server-only and allowlisted.
+2. Parent direct Data API access is read-only and limited to the seven tables listed in Section 3.2. Device data remains server-only.
+3. All application writes—including ordinary parent writes—go through operation-specific server endpoints.
+4. Membership lookup must avoid naïve self-referential RLS recursion. Prefer a proven non-recursive invoker-safe approach; a `SECURITY DEFINER` helper requires separate review and strict controls.
+5. Household membership revocation is immediate, including for requests with otherwise-valid JWTs.
+6. PIN step-up is short-lived and bound to adult, household, and sensitive action; it cannot replace authentication or membership.
+7. Household and adult-account deletion are server-controlled; retention must be explicit.
+8. Audit logging is minimal and security-focused; never log PINs, device tokens, magic links, child-entered content, or unnecessary child data.
+9. Independent security review is strongly recommended and flagged before public launch, but is not an unconditional hard gate for a limited friends-and-family phase.
+10. Friends-and-family is a controlled rollout using approved testers, initial Cloudflare Access protection, defined data boundaries, revocation/deletion capability, and no public registration/discoverability.
+11. Friends-and-family uses the same real adult authentication and authorization model as public launch—not a throwaway path.
+
+**Approval boundary:** These are design approvals only. They do not authorize SQL, grants, RLS policies, functions, migrations, API implementation, Supabase settings changes, real household/child data, external onboarding, removal of Cloudflare Access, or production exposure. Those remain separately scoped decisions and implementation gates.
