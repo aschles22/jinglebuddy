@@ -19,6 +19,16 @@ This file is the shared, practical guide for coding assistants and contributors.
 - Do not introduce real authentication, persistence, payments, analytics, external AI processing, or sharing without an explicit product decision and appropriate security/privacy work.
 - Be encouraging, accessible, and non-coercive. Respect keyboard use and reduced-motion preferences.
 
+## Security and privacy reference documents
+
+Before proposing or implementing authentication, persistence, household membership, child data, device pairing, guest sharing, analytics, payments, or external data processing, review:
+
+- [Data inventory](docs/compliance/data-inventory.md) — actual prototype fields/storage and proposed future data/vendor flows.
+- [Authorization threat model](docs/compliance/authorization-threat-model.md) — current limitations, STRIDE threats and required server-side controls.
+- [Pre-launch privacy review checklist](docs/compliance/privacy-review-checklist.md) — counsel, security, deletion, vendor, accessibility and launch gates.
+
+These documents are planning artifacts, not legal advice or completed security certification. Keep them aligned with source and deployment configuration. Do not mark proposed controls as implemented without evidence. Do not introduce real household/child data or production credentials while any required gate remains unresolved.
+
 ## Engineering
 
 - Stack: Next.js App Router, React, TypeScript, and Tailwind CSS.
@@ -31,6 +41,13 @@ This file is the shared, practical guide for coding assistants and contributors.
 ## Working style
 
 Use a branch for changes and make a focused pull request when working through GitHub. Explain what changed, what was tested, and any remaining limitations. Routine work does not require simulated executive roles, handoff documents, or mandatory AI sign-offs.
+
+## Ideas versus current work
+
+- **"Log: …"** means record a GitHub issue and build nothing. Label it `idea` (someday) or `research` (needs investigating before a decision). Include the idea, why it matters, open questions and when to revisit it.
+- **"Build: …"** means implement it on a branch with a pull request.
+- If it is unclear which was meant, log it and ask.
+- Only Aaron moves an issue to `current-phase`. Do not build from an `idea` or `research` issue without his request. Research on it is fine when he asks.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
@@ -46,6 +63,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Next.js upgrade reminders
 
-Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+Upgrade reminders emitted by the project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->

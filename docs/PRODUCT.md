@@ -58,16 +58,16 @@ The wishlist, Santa tracker, offline sync, payments, relative sharing, and advan
 - Use non-identifying child nicknames, simple avatars, and points. Avoid child emails, passwords, real names, birth dates, photos, and voice recordings.
 - No child-facing ads, behavioral trackers, social feeds, chat, child-to-child discovery, or retail links.
 - Parent approval is required before points are credited.
-- A parent PIN is an interface gate only. Real authentication, server-side authorization, household isolation, and persistence do not exist in this prototype.
+- A parent PIN is an interface gate only. Real authentication, server-side authorization, household isolation, and server-side persistence do not exist in this prototype; local browser persistence is described below.
 - Do not add real child data or external processing of child-entered content.
 
 See the [data inventory](compliance/data-inventory.md), [authorization threat model](compliance/authorization-threat-model.md), and [privacy review checklist](compliance/privacy-review-checklist.md). These are planning documents, not legal opinions or completed security reviews.
 
 ## Current implementation boundaries
 
-The application uses Next.js App Router, React, TypeScript, and Tailwind CSS. The parent and kid experiences use fictional sample data. Mission rules are modeled in local TypeScript functions; state is in memory and resets on refresh.
+The application uses Next.js App Router, React, TypeScript, and Tailwind CSS. The parent and kid experiences use fictional seeded household/profile data. Mission rules are modeled in local TypeScript functions.
 
-There is no database, real sign-in, production authorization, payment flow, analytics, or public product launch. Do not imply otherwise.
+**Prototype progress is persisted in browser localStorage on the same device/browser profile** (see `lib/persist.ts`). It is not a server database, is not encrypted by the app, does not sync across devices, and is not production persistence. The app has no real sign-in, server-side authorization, payment flow, analytics, or approved public product launch. The prototype accepts mission text input; do not enter real family or child information.
 
 ## Future exploration
 

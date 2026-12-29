@@ -68,3 +68,17 @@ No environment variables are currently required. If local-only configuration bec
 - If Node or npm versions are unexpected, run `nvm use` from the repository root.
 - If Playwright cannot find Chromium, run `npx playwright install chromium`.
 - Run commands from the repository root so Next.js, TypeScript, and test configuration resolve correctly.
+
+## Deploying to Cloudflare Workers
+
+This repository uses the OpenNext Cloudflare adapter. **Cloudflare Workers Builds settings are stored in the Cloudflare dashboard, not in `wrangler.jsonc` or `package.json`.** Configure the Worker under **Workers & Pages → jinglebuddy → Settings → Build** with these commands:
+
+- **Build command:** `npm run cf:build` (runs `opennextjs-cloudflare build` and generates `.open-next/worker.js`).
+- **Deploy command (production branch `main`):** `npx opennextjs-cloudflare deploy`.
+- **Preview command (non-`main` branches, if Preview Builds are enabled):** `npx wrangler preview`.
+
+Do not use `npm run build` as the Workers Builds command: that runs the ordinary Next.js build and does not generate the OpenNext Worker bundle. Do not use `npx wrangler preview` as the production Deploy command. The Wrangler `previews: {}` block in `wrangler.jsonc` is required by the preview command; it does not replace the OpenNext build step.
+
+After saving the dashboard settings, the next build uses them. Verify a pull-request branch produces a Preview URL and that a push to `main` uses the OpenNext Deploy command. Keep the development Worker behind Cloudflare Access and use fictional/synthetic data only. Do not treat this development deployment as production.
+
+For local Worker-runtime testing, `npm run cf:preview` builds with OpenNext and runs the local preview. Keep the address behind Cloudflare Access until public launch is approved.
