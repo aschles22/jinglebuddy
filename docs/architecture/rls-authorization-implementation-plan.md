@@ -21,7 +21,7 @@ The implementation must preserve these approved boundaries:
 
 | Sequence | Workstream | Dependency / exit condition |
 |---|---|---|
-| 0 | Environment readiness — [#72](https://github.com/aschles22/jinglebuddy/issues/72) | Identify and explicitly approve a non-production target and environment strategy before applying migrations or changing database access. |
+| 0 | Development environment readiness — [#72](https://github.com/aschles22/jinglebuddy/issues/72) | Confirm the existing development-only environment and approve its bounded use for synthetic-data implementation/testing before applying migrations or changing database access. Production remains a separate future environment and requires its own cutover approval. |
 | 1 | Schema and migrations — [#73](https://github.com/aschles22/jinglebuddy/issues/73), based on merged [PR #81](https://github.com/aschles22/jinglebuddy/pull/81) | Approved schema proposal translated into version-controlled migrations and repeatable local/test database setup. |
 | 2 | RLS and authorization — [#74](https://github.com/aschles22/jinglebuddy/issues/74), based on merged [PR #82](https://github.com/aschles22/jinglebuddy/pull/82) | Grants, policies, helper strategy, and SQL/RLS tests are proven against the actual schema. No client exposure until this is complete. |
 | 3 | Adult auth and server session lifecycle — [#75](https://github.com/aschles22/jinglebuddy/issues/75) | Integrate magic-link adult identity, session lifecycle, device lifecycle, PIN step-up, and server-side authorization with the #74 boundaries. |
@@ -29,9 +29,21 @@ The implementation must preserve these approved boundaries:
 
 Workstreams 2 and 3 will need coordinated interface design, but the database schema must exist first. RLS policy and SQL-level tests can be developed before full auth UI integration using synthetic fixtures and representative database roles/JWT claims. Server-handler tests follow as the relevant #75 endpoints exist.
 
-### Environment prerequisite
+### Environment strategy (founder direction)
 
-The currently known Supabase state has one linked project and no established dev/staging/production separation. Do not assume it is safe to use as a migration target. Complete the #72 environment assessment and obtain explicit approval of the specific non-production target before applying any migration or changing grants, policies, functions, or Auth settings. SMTP/domain work remains deferred as already recorded in #80; it is not a reason to invent a test-only authentication path.
+Treat **everything currently deployed or configured as development-only**: the existing linked Supabase project, the Cloudflare Worker preview, development credentials/configuration, and all prototype data. The current Worker deployment is a verified development preview, not a production environment. Keep it on fictional/synthetic data only.
+
+The planned rollout has a deliberate environment transition **before friends-and-family beta**:
+
+- **Development (now):** continue implementation and verification against the existing development environment, using synthetic fixtures only. #72 must document its purpose, access boundaries, plan/region/limits, secrets, and safe migration workflow. Do not repurpose it as production.
+- **Production (establish before friends-and-family beta):** create a separate production Supabase project/database and production hosting/deployment configuration. The friends-and-family beta will run on this production-intended architecture and the same real adult authentication, membership, device, PIN-step-up, RLS, and server-authorization model intended for public launch, but with controlled access for explicitly approved testers. It is not a throwaway test-auth path and is not public launch.
+- **Staging:** defer a separate staging environment until release cadence, team size, or operational risk makes it worthwhile. It is not a prerequisite for the initial development phase or the planned production cutover.
+
+The production cutover is a separately approved milestone, not an automatic consequence of completing development. Before any real household data or tester onboarding, its readiness review should cover: separate clean Supabase project; production secrets and configuration; verified domain and SMTP (Issue #80); Auth callback/redirect URLs; reviewed schema migrations; RLS, grants, and server endpoints; backup/restore and monitoring; audit logging, deletion, and retention; Cloudflare Access and approved-tester restrictions; security and negative-test evidence; tester data boundaries and revocation/deletion procedures; and an explicit founder go/no-go.
+
+This direction does **not** authorize creating the production project, registering a domain, purchasing plans/services, enabling SMTP, migrating or deploying schema, changing current project settings, moving secrets, onboarding testers, removing Cloudflare Access, or storing real household/child data. Each requires its own scoped approval. SMTP/domain work remains deferred as recorded in #80; it must be completed as part of production readiness before external tester onboarding, not worked around with a test-only authentication path.
+
+For current development migrations, complete the #72 assessment and obtain explicit approval of the existing development project as the specific target before applying migrations or changing grants, policies, functions, or Auth settings.
 
 ## 3. Concrete implementation tasks
 
@@ -102,7 +114,8 @@ A passing API test does not prove RLS. A passing RLS test does not prove server-
 
 This plan does **not** authorize:
 - Applying migrations or changing grants, RLS, functions, Auth settings, or project configuration.
-- Using the currently linked Supabase project as a migration target before the #72 environment decision and separate founder approval.
+- Using the currently linked Supabase project as a migration target before the #72 development-environment assessment and separate founder approval.
+- Creating or configuring the separate production environment, or treating the current development project/Worker as production.
 - Deploying production schema/policies or exposing tables to clients.
 - Building or enabling live magic-link sign-in, real household accounts, or real household/child data.
 - External friends-and-family onboarding, removing Cloudflare Access, or public registration.
@@ -117,5 +130,7 @@ Before converting this plan into implementation tickets, settle:
 1. Whether #72's environment decision must create/use a dedicated non-production Supabase project rather than the currently linked project.
 2. Which issue owns the operation-specific mission/child/device server endpoints and domain transactions that sit between #74 RLS and #75 adult auth.
 3. Whether to create a separate small implementation issue for the membership-lookup proof-of-safety spike, or keep it as the first task inside #74.
+
+The high-level environment direction is settled for planning: current resources are development-only; establish a separate production environment before friends-and-family beta; defer staging unless later justified. The detailed production cutover checklist and each production change remain subject to separate founder approval.
 
 No implementation work should begin solely because this planning document is merged.
