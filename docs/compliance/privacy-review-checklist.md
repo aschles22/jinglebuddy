@@ -7,7 +7,9 @@
 
 ## How to use
 
-Keep each item **NOT STARTED**, **PENDING**, or **BLOCKED** until the required evidence exists. An AI-generated assessment is not independent security review or qualified legal advice. Do not launch or introduce real child data while required gates remain blocked.
+Keep each applicable item **NOT STARTED**, **PENDING**, or **BLOCKED** until the required evidence exists. Use **SOURCE-VERIFIED** only for a narrowly stated fact confirmed against a dated source snapshot; it does not mean a security, privacy, legal, or launch gate has passed. Any **VERIFIED** gate must have a dated evidence record identifying the reviewer, artifact/link, scope, and result. An AI-generated assessment is not independent security review or qualified legal advice. Do not launch or introduce real child data while required gates remain blocked.
+
+**Scope note:** the approved first slice is the mission loop. Guest wishlist sharing/share links, referrals, Santa tracking, offline sync, billing/payments, affiliate commerce, and analytics/tracking are outside that slice. Checklist items about those features are conditional: they apply only if the founder separately approves the relevant feature. They are not authorization to build those features or blanket blockers for the mission-loop documentation baseline.
 
 ## 1. Data inventory and governance
 
@@ -27,8 +29,8 @@ Keep each item **NOT STARTED**, **PENDING**, or **BLOCKED** until the required e
 - [ ] Determine lawful basis, controller/processor roles, data subject rights and international transfer requirements for each data category/vendor.
 - [ ] Review cookie/session behavior and any analytics, crash reporting, advertising or attribution before enabling them.
 - [ ] Confirm retention schedule, seasonal wipe, account deletion, legal holds, tax/payment records, support records, logs and backup lifecycle with counsel.
-- [ ] Review guest sharing disclosures and parent authorization for selected wishlist information to be seen by grandparents/other invitees.
-- [ ] Review affiliate program/retailer terms and clear commission disclosures if adult-facing affiliate links are ever approved; do not expose affiliate commerce to Kid Mode.
+- [ ] **CONDITIONAL — only if guest wishlist sharing is separately approved:** review disclosures and parent authorization for selected wishlist information to be seen by grandparents/other invitees.
+- [ ] **CONDITIONAL — only if adult-facing affiliate links are separately approved:** review affiliate program/retailer terms and clear commission disclosures; do not expose affiliate commerce to Kid Mode.
 - [ ] Do not publish legal/privacy claims or claim compliance until counsel approves the actual implementation and wording.
 
 ## 3. Child safety and data minimization
@@ -51,7 +53,7 @@ Keep each item **NOT STARTED**, **PENDING**, or **BLOCKED** until the required e
 - [ ] Define adult invitation, equal parent-admin, guest view-only, device pairing and revocation permissions separately.
 - [ ] Test Kid Mode restrictions server-side; client-side roles, PINs and hidden UI are not security controls.
 - [ ] Define session expiry, cookie attributes, rotation, logout, device removal, account recovery, re-authentication and compromised-account response.
-- [ ] Test share-token entropy, scope, expiry, revocation, forwarding, link previews/crawlers, referrer leakage, caching and access logging.
+- [ ] **CONDITIONAL — only if share links are separately approved:** test token entropy, scope, expiry, revocation, forwarding, link previews/crawlers, referrer leakage, caching and access logging.
 - [ ] Define secret storage, rotation, access audit, environment separation and incident-response procedures.
 - [ ] Complete abuse/rate-limit tests for authentication, recovery, invitations, share links and mission actions.
 - [ ] Complete independent threat-model review and resolve high-risk findings before gated work proceeds.
@@ -63,7 +65,7 @@ Keep each item **NOT STARTED**, **PENDING**, or **BLOCKED** until the required e
 - [ ] Verify deletion cascades across primary DB, auth provider, support systems, email provider, retailer/affiliate systems and other processors where applicable.
 - [ ] Document exceptions for legally required records and minimize retained data.
 - [ ] Test backup restore followed by reapplication of deletion requests; prove deleted data does not silently reappear.
-- [ ] Test expired session, device, invitation and guest-link cleanup.
+- [ ] Test expired session and device cleanup. **Conditional if invitations or guest links are separately approved:** test invitation and guest-link expiry/cleanup.
 - [ ] Verify logs and analytics do not retain deleted child content or unnecessary identifiers.
 
 ## 6. Vendors and third-party processing
@@ -91,16 +93,22 @@ Keep each item **NOT STARTED**, **PENDING**, or **BLOCKED** until the required e
 - [ ] Founder approves the specific release scope after required reviews.
 - [ ] Public launch readiness is not inferred from a working prototype or passing unit tests.
 
-## Current prototype evidence (limited)
+## Current prototype evidence (limited; not launch-gate completion)
 
-- [x] Reviewed source confirms fictional seeded household fixtures and no database or real authentication.
-- [x] Reviewed source confirms hardcoded client-side parent PIN; it is explicitly not security.
-- [x] Reviewed source confirms mission state is persisted in browser localStorage on the same device; it is not encrypted or synchronized.
-- [ ] Verify deployment configuration, build logs, hosting request logs and any production third-party scripts before making a deployment-wide data-flow claim.
+The following are narrow source-snapshot observations, not completed privacy/security gates:
+
+| Status | Date | Reviewer / method | Evidence | Scope and limitation |
+| --- | --- | --- | --- | --- |
+| SOURCE-VERIFIED | 2026-12-29 | Source review | `main` snapshot, commit `852d33b`; `lib/mock-household.ts` | Fictional seeded household/profile fixtures were present in the reviewed source. This does not prove that visitors cannot type real information. |
+| SOURCE-VERIFIED | 2026-12-29 | Source review | `main` snapshot, commit `852d33b`; `components/parent-gate.tsx` | Parent PIN is hardcoded client-side and is not security. |
+| SOURCE-VERIFIED | 2026-12-29 | Source review | `main` snapshot, commit `852d33b`; `lib/persist.ts`, `components/game.tsx` | Mission state is persisted in browser `localStorage` on the same browser profile; it is not encrypted by the app or synchronized. The saved shape includes `note` (not collected by the visible UI), `unlocked[]`, and `unlockedGate` (written but not restored as active gate state). |
+| PENDING | — | Not yet verified | Deployment configuration, build logs, hosting request logs, deployed scripts and provider settings | Must be inspected before making a deployment-wide data-flow or vendor-processing claim. |
+
+Do not convert these source observations into a claim that the deployment, security controls, or launch gates have been independently verified.
 
 ## Review history
 
 | Date | Reviewer | Outcome | Evidence |
 | --- | --- | --- | --- |
 | 2026-12-28 | Project planning | Initial checklist created; gates pending/blocked | Issue #44 |
-| 2026-12-29 | Source review | Corrected prototype persistence and client-side security assumptions; gates remain open | SEC-001 documentation PR |
+| 2026-12-29 | Source review | Corrected prototype persistence and client-side security assumptions; gates remain open | `main` source snapshot `852d33b`; SEC-001 documentation PR |
