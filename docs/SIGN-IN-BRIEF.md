@@ -71,6 +71,17 @@ All decisions below are **design direction only**. They do not authorize impleme
 - Children's privacy law, consent, notice, retention, and cookie requirements need qualified legal advice before launch.
 - Review `docs/compliance/data-inventory.md`, `authorization-threat-model.md`, and `privacy-review-checklist.md` before any production implementation.
 
+### 3.1 Q5 — Approved strict-minimization and counsel-gated baseline
+
+The founder approved this documentation/design baseline on 2026-12-29. It is not a legal determination, compliance certification, completed privacy review, or authorization to introduce production data.
+
+- **Data minimization:** collect only data demonstrated to be necessary for the approved first product slice. Continue using non-identifying child nicknames and simple avatars; do not introduce child-facing advertising, behavioral tracking, social features, chat, or retail links.
+- **Cookie categories:** distinguish strictly necessary cookies from optional categories in documentation and any future notice. Strictly necessary cookies may support authenticated adult sessions, the separately scoped household-device link, and security protections where genuinely required. No advertising, cross-site tracking, or non-essential analytics cookies. Optional categories remain absent/off by default unless separately reviewed and approved; do not imply that a consent banner alone makes a processing activity appropriate.
+- **Processor and data-flow inventory:** before real data is introduced, map the data handled by Supabase Auth/Postgres and its backups/logs; the adult magic-link email/SMTP delivery path; hosting/platform services and their operational/security logs; and every future processor/subprocessor. Record data categories, purpose, location/region, access, subprocessors, retention, deletion mechanism, and relevant transfer boundaries. Verify actual vendor behavior and contract terms against current official documentation rather than assuming defaults.
+- **Retention and deletion:** define a purpose-based retention schedule for each data category and processor before production use. Document deletion from primary records, derived records, email systems where applicable, operational/security logs, and backups separately. State which copies can be deleted immediately, which persist until a documented backup/log expiry, who can initiate deletion, and how completion is verified. Do not promise immediate erasure from immutable or rotating backups without evidence.
+- **Counsel-gated legal questions:** qualified external counsel must assess applicability and requirements under COPPA, GDPR, UK children's privacy requirements, and Australian child-privacy requirements, including age scope, parental notice/consent and verifiable consent where applicable, children's notices, lawful basis, data-subject rights, cookies/analytics, retention, processors, international transfers, and launch geography. Do not self-certify compliance or infer that every regime applies in every market.
+- **Launch boundary:** no production tracking, cookie-consent implementation, real child/household data, processor configuration, retention/deletion implementation, or launch approval follows from this design decision. Legal review and separately scoped implementation approval remain required.
+
 ## 4. Decision status and unresolved questions
 
 | ID | Status | Decision / remaining work |
@@ -79,7 +90,7 @@ All decisions below are **design direction only**. They do not authorize impleme
 | Q2 — Session/device duration | **APPROVED** | Policy targets and lifecycle behavior are defined in section 2.8. |
 | Q3 — Visitor flows | **APPROVED** | Explicit For Grown-Ups / Kid Mode entry split and deterministic server-resolved routing across all nine journeys; see sections 4 and 5. |
 | Q4 — Account/PIN recovery | **APPROVED — PIN RETAINED** | Retain a separate parent PIN for the initial flow; server-verified PIN gate and adult-verified reset/recovery; email magic link alone cannot bypass PIN recovery verification; explicit session/device revocation for suspected compromise. |
-| Q5 — Privacy and consent | **OPEN — COUNSEL REQUIRED** | Cookie consent/notice, child privacy, parent notice/consent, retention, deletion, jurisdiction and vendor data-flow questions. |
+| Q5 — Privacy and consent | **BASELINE APPROVED — COUNSEL REVIEW OPEN** | Strict-minimization and counsel-gated baseline recorded in section 3.1. Jurisdiction-specific legal conclusions, applicability, consent/notice obligations, and final retention/processor requirements require qualified counsel. |
 | Q6 — Supabase/Postgres configuration | **PARTIALLY DECIDED** | Supabase Auth + Postgres selected as provider direction. Project/environment setup, plan, region, schema, RLS policy matrix, backups, and operational configuration remain open. |
 | Q7 — Parent sign-in method | **APPROVED** | Emailed magic link for adult parent accounts. No child email or child-originated sign-in. |
 | Q8 — Kid Mode session restriction | **OPEN** | Define the exact server-side authorization model and how the restricted device credential/mode prevents parent access, including direct API requests and session isolation. |
@@ -128,4 +139,4 @@ The server must derive these states from authoritative credentials and records. 
 
 ## 6. Suggested next decisions
 
-Q8 → Q9 → Q6 remaining configuration details → Q5 counsel review and launch requirements. Future PIN-removal/alternative-flow research is tracked separately in Issue #69. Revisit dependencies as needed; do not treat this order as implementation authorization.
+Q8 → Q9 → Q6 remaining configuration details. Q5's documentation baseline is approved; obtain qualified counsel review of jurisdictional applicability and launch requirements before production data processing. Future PIN-removal/alternative-flow research is tracked separately in Issue #69. Revisit dependencies as needed; do not treat this order as implementation authorization.
