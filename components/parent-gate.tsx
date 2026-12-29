@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { display } from "./fonts";
 import { useGame } from "./game";
+import { Frame, Room } from "./room";
 
 // Screen gate for the prototype only. The PIN is visible on purpose and protects nothing.
 const PIN = "1234";
@@ -32,15 +34,31 @@ export function ParentGate({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <main className="mx-auto max-w-sm p-8 text-center">
-      <h1 className="text-pine text-2xl font-bold">Grown-ups only</h1>
-      <p>Prototype PIN: 1234 (not real security)</p>
-      <form onSubmit={submit} className="mt-4 flex justify-center gap-2">
-        <input aria-label="Parent PIN" type="password" inputMode="numeric" maxLength={4} className="w-28 rounded border bg-white p-2" value={entry} onChange={(e) => setEntry(e.target.value)} />
-        <button className="bg-pine rounded-lg px-4 text-white">Unlock</button>
-      </form>
-      <Link className="underline" href="/">Home</Link>
-      <p role="alert">{wait ? "Too many tries. Wait 30 seconds." : tries > 0 ? "That PIN did not match." : ""}</p>
-    </main>
+    <Room>
+      <Frame className="mt-[8vh] max-w-lg text-center">
+        <p className={`${display.className} text-landing-pine text-4xl font-semibold`}>JingleBuddy</p>
+        <hr className="border-landing-gold mx-auto my-4 w-32" />
+        <h1 className={`${display.className} text-landing-pine text-3xl font-semibold`}>Grown-ups only</h1>
+        <p className="mt-1 text-lg">Enter parent PIN to access the dashboard</p>
+        <form onSubmit={submit} className="mt-5 flex flex-col items-center gap-3">
+          {/* One real input sits invisibly over the four boxes. */}
+          <div className="group relative flex gap-2">
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i} aria-hidden="true" className={`border-landing-ink flex h-14 w-12 items-center justify-center rounded-xl border-2 text-3xl ${i === Math.min(entry.length, 3) ? "group-focus-within:outline-landing-gold group-focus-within:outline-4" : ""}`}>
+                {entry[i] ? "•" : ""}
+              </span>
+            ))}
+            <input aria-label="Parent PIN" type="password" inputMode="numeric" autoComplete="off" maxLength={4} autoFocus className="absolute inset-0 w-full cursor-pointer opacity-0" value={entry} onChange={(e) => setEntry(e.target.value.replace(/\D/g, ""))} />
+          </div>
+          <p className="text-sm italic">Prototype PIN: 1234 (not real security)</p>
+          <button className="bg-landing-pine border-landing-gold text-landing-cream w-56 rounded-xl border-4 py-3 text-xl font-bold">Unlock</button>
+        </form>
+        <p role="alert" className="text-landing-cranberry mt-2">{wait ? "Too many tries. Wait 30 seconds." : tries > 0 ? "That PIN did not match." : ""}</p>
+        <Link className="underline" href="/">← Back to Home</Link>
+      </Frame>
+      <p className="bg-landing-cream/95 mx-auto mt-6 w-fit rounded-xl px-4 py-2 text-center text-sm">
+        Early prototype with sample data. No real sign-in. Progress is saved on this device only.
+      </p>
+    </Room>
   );
 }

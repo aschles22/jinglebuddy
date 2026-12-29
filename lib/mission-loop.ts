@@ -14,7 +14,7 @@ export type Mission = {
   updatedByParent: boolean;
 };
 
-export type Child = { id: string; nickname: string };
+export type Child = { id: string; nickname: string; avatar?: string };
 export type Grant = { missionId: string; childId: string; points: number; date: string };
 export type ZoneId = "reindeer" | "toys" | "sleigh";
 
