@@ -45,7 +45,7 @@ Source: `lib/persist.ts`; read/written by `components/game.tsx`.
 
 ### A3. Transient client-side state and user inputs
 
-These values are held in React/component memory and are not intentionally written to localStorage unless they become part of mission state:
+These values are held in React/component memory and are not intentionally written to localStorage unless they become part of mission state. The current parent UI collects mission titles and points; the persisted mission schema also has a `note` field, but the visible create/edit UI does not currently expose a note input and create actions leave it blank. Do not describe notes as visitor-entered content unless a collection path is added.
 
 | Field/category | Source | Purpose | Storage / exposure | Retention |
 | --- | --- | --- | --- | --- |
@@ -57,14 +57,14 @@ These values are held in React/component memory and are not intentionally writte
 | Selected child profile | `app/kid/page.tsx` | Chooses which demo missions to display | Browser memory | Until component/page lifecycle ends |
 | Confirmation/input values | Parent and kid components | UI interaction | Browser memory | Until component/page lifecycle ends |
 
-Browser APIs used include localStorage, `crypto.randomUUID()` for client-side demo mission IDs, `Date` for save timestamps, `window.confirm()`, and a 30-second UI timeout. No app server, database, account system, or production authorization currently exists.
+Browser APIs used include localStorage, `crypto.randomUUID()` for client-side demo mission IDs, `Date` for save timestamps, `window.confirm()`, and a 30-second UI timeout. `savePersisted()` catches storage write errors without surfacing them to the UI; the app can therefore appear to continue normally even when a save fails, and progress may be lost on reload. No app server, database, account system, or production authorization currently exists.
 
 ## B. Current vendor and external data-flow inventory
 
 | Provider / dependency | Current role | Data or access | Current status / review |
 | --- | --- | --- | --- |
 | GitHub (`aschles22/jinglebuddy`) | Public source repository, issue/PR collaboration | Public source, documentation, issue content, contributor account metadata | In use; repository is public. Never commit secrets or real family/child data. |
-| Google Fonts build source via `next/font/google` (Fraunces) | Build-time font retrieval; Next.js self-hosts generated font assets with the app | Build environment makes a request to Google Fonts during build; visitor runtime font delivery is from the app's generated assets | Present in `components/fonts.ts`; confirm build/deployment data flow and applicable terms before selecting production hosting. No Google Analytics implied. |
+| Google Fonts build source via `next/font/google` (Fraunces) | Build-time font retrieval; Next.js self-hosts generated font assets with the app | Build environment makes a request to Google Fonts during build; visitor runtime font delivery is from the app's generated assets | Imported in both `components/fonts.ts` and `components/landing-splash.tsx`; confirm build/deployment data flow and applicable terms before selecting production hosting. No Google Analytics implied. |
 | Next.js / React / npm dependencies | App framework and build tooling | App code and build inputs; no separate product account data flow identified in current source | In use; dependency inventory and updates managed through package files. |
 | Production hosting / CDN | Would serve app and may produce request/security logs | Visitor IP, request metadata, user agent, timestamps may be processed depending on provider/configuration | Provider not selected/verified in this inventory. |
 | Supabase | Proposed database and adult authentication provider | Future adult account identifiers, household/profile/mission data, sessions/auth metadata, logs | Expected direction only; not configured or approved for implementation. Vendor terms/DPA/security settings not reviewed here. |
