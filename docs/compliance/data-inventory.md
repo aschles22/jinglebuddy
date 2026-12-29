@@ -15,6 +15,8 @@ Only adults are intended to own accounts and settings. Child profiles should rem
 
 ## A. Current prototype data and runtime state
 
+**Persistence distinction:** the application has transient React/component state, but mission progress is not merely in-memory. `lib/persist.ts` reads and writes the `jinglebuddy.prototype.v1` browser `localStorage` record. The persisted shape includes `missions[]`, `ledger[]`, `unlocked[]`, `unlockedGate`, and `savedAt`. The `missions[]` schema includes `note`, but the visible parent create/edit UI does not collect it and current create actions leave it blank. `unlocked[]` stores North Pole zone identifiers; `unlockedGate` is written but is not restored as the active parent-gate state. These distinctions describe the reviewed prototype only, not production security or persistence.
+
 ### A1. Seeded fixture data
 
 | Field | Source | Purpose | Location / exposure | Current retention | Deletion path |
@@ -76,7 +78,9 @@ No runtime analytics, payment, authentication, database, external AI, or retaile
 
 ## C. Future data categories — PROPOSED, not approved
 
-All retention periods below are **questions/proposals only**, not policy. Decide necessity, lawful basis, notices, vendor terms, and deletion behavior with qualified counsel and security review before implementation.
+**First-slice scope boundary:** the approved first product slice is the parent-assigned mission → child submission → parent approval → points → North Pole progression loop. Wishlist content, guest/view-only sharing, share links, referrals, Santa tracking, offline sync, billing/payments, affiliate commerce, analytics/tracking, and other advanced seasonal features are outside that first slice. Rows below are an inventory of possible future data only; they do not approve those features, make them launch prerequisites for the mission-loop slice, or authorize implementation. Revisit each category only if the founder separately approves the corresponding feature.
+
+All retention periods below are **questions/proposals only**, not policy. Several rows concern features outside the approved first slice. They are conditional planning scenarios, not commitments or current launch gates. Decide necessity, lawful basis, notices, vendor terms, and deletion behavior with qualified counsel and security review only if a feature is separately approved.
 
 | Category / fields | Purpose | Candidate storage / recipient | Retention proposal | Legal/privacy question for counsel | Deletion path to design |
 | --- | --- | --- | --- | --- | --- |
