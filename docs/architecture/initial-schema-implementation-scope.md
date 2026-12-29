@@ -24,7 +24,7 @@ It does **not** own:
 - Operation-specific household/mission/device endpoints and domain transactions — #85.
 - Operational backups, monitoring, incident response, and retention runbooks — #76.
 - Production project provisioning, production region selection, hosted migrations, or real data.
-- Final product definition or redesign of achievements, points-based progression, North Pole locations, unlock criteria, or their presentation. These are explicitly deferred to [the pre-beta achievement/progression product review](../product/achievement-and-progression-redesign.md) (tracking issue to be added).
+- Final product definition or redesign of achievements, points-based progression, North Pole locations, unlock criteria, or their presentation. These are explicitly deferred to [the pre-beta achievement/progression product review](https://github.com/aschles22/jinglebuddy/issues/88).
 
 ## 2. Proposed schema inventory
 
