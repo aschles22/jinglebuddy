@@ -41,15 +41,17 @@ Source: `lib/persist.ts`; read/written by `components/game.tsx`.
 
 **Security and privacy properties:** localStorage is device/browser-profile scoped, not encrypted by this application, not synchronized, and readable by same-origin JavaScript. Anyone with access to the same browser profile may be able to view or alter it. It must not be treated as a secure store for credentials, real child data, or production household records. The application validates only that the three collection fields are arrays before loading; it does not deeply validate each stored object.
 
+**Retention proposal for the prototype (PROPOSED):** retain only fictional demo progress on the same browser profile until the user selects “Start over” or clears browser/site data; do not add a remote copy or account linkage. There is currently no automatic expiry, so the prototype must continue to display its local-only/demo warning. Before production, replace this with a field-specific retention and deletion schedule approved through counsel and security review; do not carry the prototype's indefinite localStorage behavior into production by default.
+
 ### A3. Transient client-side state and user inputs
 
 These values are held in React/component memory and are not intentionally written to localStorage unless they become part of mission state:
 
 | Field/category | Source | Purpose | Storage / exposure | Retention |
 | --- | --- | --- | --- | --- |
-| Current test date (`today`) | `components/game.tsx` | Demo seasonal map calculations | Browser memory | Until page reload/navigation lifecycle ends |
-| Parent gate entry, failed-attempt count, wait flag | `components/parent-gate.tsx` | Prototype PIN interaction | Browser memory; timeout for temporary wait | Component/page lifetime; wait timer is 30 seconds |
-| Parent gate unlocked state | `components/game.tsx` | Controls prototype dashboard display | Browser memory; reset on app start | Until page reload or state reset |
+| Current test date (`today`) | `components/game.tsx` | Demo seasonal map calculations | Browser memory | Current: page/app state only. **Proposal: do not persist; discard at page lifecycle end.** |
+| Parent gate entry, failed-attempt count, wait flag | `components/parent-gate.tsx` | Prototype PIN interaction | Browser memory; timeout for temporary wait | Current: component/page lifetime; wait timer is 30 seconds. **Proposal: discard immediately on completion/navigation; never persist entered PIN.** |
+| Parent gate unlocked state | `components/game.tsx` | Controls prototype dashboard display | Browser memory; reset on app start | Current: until page reload or state reset. **Proposal: keep transient only; production re-auth/session design must be reviewed separately.** |
 | Error text and celebration zone IDs | `components/game.tsx` | UI feedback | Browser memory | Until cleared or page lifecycle ends |
 | Mission form/edit values and selected child IDs | `app/parent/page.tsx` | Create/edit/assign demo missions | Browser memory; successful mission records are subsequently persisted | Form lifetime; mission values persist via A2 |
 | Selected child profile | `app/kid/page.tsx` | Chooses which demo missions to display | Browser memory | Until component/page lifecycle ends |
