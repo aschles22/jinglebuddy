@@ -20,6 +20,8 @@
 
 ### Proposed production actors and boundaries (not implemented)
 
+The table includes possible future actors for architecture completeness. View-only guests and share-link access are not part of the approved first mission-loop slice and are not authorized for implementation. They must not be interpreted as current product requirements or a prerequisite to the first-slice security baseline.
+
 | Actor / component | Intended access | Trust boundary / concern |
 | --- | --- | --- |
 | Parent account | Adult authentication; household administration | Authenticated adult identity must be established server-side |
@@ -88,12 +90,12 @@ Security objectives: confidentiality between households; least privilege within 
 - Device session must not silently become an adult session; child actions must be limited server-side to assigned mission submission.
 - Switching child profiles must not expose another household or adult settings.
 
-### D. Guest wishlist access and referrals (future, separately scoped)
+### D. Guest wishlist access and referrals (future, separately scoped; outside the approved first slice)
 
 - Guest access is view-only and limited to explicitly shared wishlist resources; no mission administration, child profile management, household membership, or broad household discovery.
 - Compare authenticated invitee accounts with high-entropy, short-lived, revocable links. Evaluate forwarding, link scanners/previews, browser history, referrer leakage, cache headers, device changes, and revocation.
 - Parent-to-parent discovery referrals remain separate from household invitations and authentication.
-- No guest access or referral tracking is implemented or authorized by this threat model.
+- No guest access, share-link flow, wishlist sharing, or referral tracking is implemented or authorized by this threat model. These scenarios are retained only as conditional future threat-model notes; they are not current mission-loop launch gates.
 
 ### E. Future wishlist matching and affiliate commerce (research only)
 
@@ -125,6 +127,6 @@ Security objectives: confidentiality between households; least privilege within 
 - Household RLS policy matrix: **NOT STARTED**.
 - Server-side authorization design and API/action inventory: **NOT STARTED**.
 - Session/device lifecycle: **OPEN**, tracked with [Issue #52](https://github.com/aschles22/jinglebuddy/issues/52) and [Issue #59](https://github.com/aschles22/jinglebuddy/issues/59).
-- Household parent/guest permission matrix: **OPEN**, tracked with [Issue #58](https://github.com/aschles22/jinglebuddy/issues/58) and [Issue #62](https://github.com/aschles22/jinglebuddy/issues/62).
+- Household parent/guest permission matrix: **FUTURE / OUT OF FIRST-SLICE SCOPE**, tracked with [Issue #58](https://github.com/aschles22/jinglebuddy/issues/58) and [Issue #62](https://github.com/aschles22/jinglebuddy/issues/62); no guest feature implementation is authorized.
 - Independent security review: **PENDING**.
 - Founder implementation approval: **NOT REQUESTED**.
