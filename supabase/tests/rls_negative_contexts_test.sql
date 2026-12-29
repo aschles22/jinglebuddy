@@ -1,6 +1,6 @@
 -- Issue #74: independent database-level negative tests. No HTTP/API assertions.
 BEGIN;
-SELECT plan(24);
+SELECT plan(23);
 
 -- Synthetic data only, rolled back after assertions.
 INSERT INTO auth.users (id, aud, role, email) VALUES
