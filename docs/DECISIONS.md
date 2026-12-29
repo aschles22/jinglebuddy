@@ -26,8 +26,6 @@ This is a short record of durable decisions that affect current work. GitHub iss
 - **Equal parent administration and separate view-only guests** (approved by Aaron, 2026-12-29; design direction only): adults who are parents in the same household have equal administrative permissions initially. Do not introduce granular caregiver roles or an owner/admin hierarchy in the first version. Grandparents and other trusted adults who only need wishlist access are a separate view-only guest concept for future research, not household administrators; see [Issue #58](https://github.com/aschles22/jinglebuddy/issues/58) and [Issue #62](https://github.com/aschles22/jinglebuddy/issues/62).
 - **Family referrals separate from sign-in** (confirmed by Aaron, 2026-12-29; backlog exploration only): parent-to-parent referrals help another family discover JingleBuddy and remain separate from authentication-provider selection and invitations to join an existing household. A shared discovery link does not create an account, link a device, or grant household access. See [Issue #61](https://github.com/aschles22/jinglebuddy/issues/61).
 
-- **Cloudflare Workers preview hosting** (approved by Aaron, 2026-12-29): deploy the fictional-data prototype with the OpenNext adapter and Wrangler. This is not approval for public launch. Cache Components stays off until the adapter supports it.
-
 ## Authorized exploration, not implementation
 
 - **Issue #28 and related Issues #31–#33** (approved by Aaron, 2026-12-27): discovery of possible public information architecture, adult login journey, and referral hypotheses only. No routes, authentication, referrals, tracking, data collection, or production changes are authorized by that discovery decision.
@@ -48,7 +46,7 @@ Standard GitHub MCP “read-only” toolsets can still return full issue and pul
 ## Not decided
 
 - The JingleBuddy name has not received legal/trademark clearance.
-- Pricing, paid entitlements, launch timing, production hosting for launch, and analytics choices are not finalized.
+- Pricing, paid entitlements, launch timing, production hosting, and analytics choices are not finalized.
 - Remaining sign-in architecture questions include Supabase project/RLS configuration details (Q6), Kid Mode session restriction implementation (Q8), and PIN storage/re-authentication/rate limits (Q9). Q5's privacy-minimization documentation direction is approved; jurisdiction-specific legal conclusions and counsel review remain outstanding. See [SIGN-IN-BRIEF.md](SIGN-IN-BRIEF.md) and [Issue #52](https://github.com/aschles22/jinglebuddy/issues/52).
 - The prototype is not approved for public product launch.
 
