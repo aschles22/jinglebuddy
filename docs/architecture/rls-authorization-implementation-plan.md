@@ -24,8 +24,9 @@ The implementation must preserve these approved boundaries:
 | 0 | Development environment readiness — [#72](https://github.com/aschles22/jinglebuddy/issues/72) | Confirm the existing development-only environment and approve its bounded use for synthetic-data implementation/testing before applying migrations or changing database access. Production remains a separate future environment and requires its own cutover approval. |
 | 1 | Schema and migrations — [#73](https://github.com/aschles22/jinglebuddy/issues/73), based on merged [PR #81](https://github.com/aschles22/jinglebuddy/pull/81) | Approved schema proposal translated into version-controlled migrations and repeatable local/test database setup. |
 | 2 | RLS and authorization — [#74](https://github.com/aschles22/jinglebuddy/issues/74), based on merged [PR #82](https://github.com/aschles22/jinglebuddy/pull/82) | Grants, policies, helper strategy, and SQL/RLS tests are proven against the actual schema. No client exposure until this is complete. |
-| 3 | Adult auth and server session lifecycle — [#75](https://github.com/aschles22/jinglebuddy/issues/75) | Integrate magic-link adult identity, session lifecycle, device lifecycle, PIN step-up, and server-side authorization with the #74 boundaries. |
-| 4 | Operations and recovery — [#76](https://github.com/aschles22/jinglebuddy/issues/76) | Backup/recovery, monitoring, incident response, secrets/access controls, and data/processor retention details are ready before real data. |
+| 3 | Adult auth and server session lifecycle — [#75](https://github.com/aschles22/jinglebuddy/issues/75) | Implement adult magic-link identity, session lifecycle, device credential validation/lifecycle primitives, and PIN verification/recovery. |
+| 4 | Operation-specific household and mission endpoints — [#85](https://github.com/aschles22/jinglebuddy/issues/85) | Implement household/child/mission/device business operations and domain transactions using the #74 and #75 contracts; no generic database proxy. |
+| 5 | Operations and recovery — [#76](https://github.com/aschles22/jinglebuddy/issues/76) | Backup/recovery, monitoring, incident response, secrets/access controls, and data/processor retention details are ready before real data. |
 
 Workstreams 2 and 3 will need coordinated interface design, but the database schema must exist first. RLS policy and SQL-level tests can be developed before full auth UI integration using synthetic fixtures and representative database roles/JWT claims. Server-handler tests follow as the relevant #75 endpoints exist.
 
@@ -37,9 +38,10 @@ The planned rollout has a deliberate environment transition **before friends-and
 
 - **Development (now):** continue implementation and verification against the existing development environment, using synthetic fixtures only. #72 must document its purpose, access boundaries, plan/region/limits, secrets, and safe migration workflow. Do not repurpose it as production.
 - **Production (establish before friends-and-family beta):** create a separate production Supabase project/database and production hosting/deployment configuration. The friends-and-family beta will run on this production-intended architecture and the same real adult authentication, membership, device, PIN-step-up, RLS, and server-authorization model intended for public launch, but with controlled access for explicitly approved testers. It is not a throwaway test-auth path and is not public launch.
+- **Production region selection (future decision gate):** before provisioning the production Supabase project and before applying any production migrations, explicitly choose and document its region. Evaluate expected user/tester geography and latency, applicable data-residency/privacy/legal constraints, required Supabase capabilities and availability, and cost/operational considerations. Supabase project region cannot be changed in place; a later move requires a new project and data migration. Therefore, do not carry the current development project's `us-east-1` region forward by default or create the production project until the region decision is made and approved.
 - **Staging:** defer a separate staging environment until release cadence, team size, or operational risk makes it worthwhile. It is not a prerequisite for the initial development phase or the planned production cutover.
 
-The production cutover is a separately approved milestone, not an automatic consequence of completing development. Before any real household data or tester onboarding, its readiness review should cover: separate clean Supabase project; production secrets and configuration; verified domain and SMTP (Issue #80); Auth callback/redirect URLs; reviewed schema migrations; RLS, grants, and server endpoints; backup/restore and monitoring; audit logging, deletion, and retention; Cloudflare Access and approved-tester restrictions; security and negative-test evidence; tester data boundaries and revocation/deletion procedures; and an explicit founder go/no-go.
+The production cutover is a separately approved milestone, not an automatic consequence of completing development. Before provisioning the production Supabase project, make and record the region-selection decision described above. Before any real household data or tester onboarding, its readiness review should cover: separate clean Supabase project in the explicitly selected region; production secrets and configuration; verified domain and SMTP (Issue #80); Auth callback/redirect URLs; reviewed schema migrations; RLS, grants, and server endpoints; backup/restore and monitoring; audit logging, deletion, and retention; Cloudflare Access and approved-tester restrictions; security and negative-test evidence; tester data boundaries and revocation/deletion procedures; and an explicit founder go/no-go.
 
 This direction does **not** authorize creating the production project, registering a domain, purchasing plans/services, enabling SMTP, migrating or deploying schema, changing current project settings, moving secrets, onboarding testers, removing Cloudflare Access, or storing real household/child data. Each requires its own scoped approval. SMTP/domain work remains deferred as recorded in #80; it must be completed as part of production readiness before external tester onboarding, not worked around with a test-only authentication path.
 
@@ -72,7 +74,7 @@ For current development migrations, complete the #72 assessment and obtain expli
 
 **Exit evidence:** migration/policy/grant review; automated SQL/RLS tests pass under representative roles and claims; actual privilege inventory matches the intended matrix; revocation and recursion tests pass.
 
-### C. Server authorization and endpoint integration — coordinate #74 and #75
+### C. Server authorization and endpoint integration — coordinate #74, #75, and #85
 
 1. Define a shared server-side authorization-context contract: verified adult session, current membership, household/resource relationship, device state where applicable, Kid Mode capability, and optional narrowly bound PIN step-up.
 2. Inventory each operation-specific server endpoint and classify its trust context, required authorization, data access, side effects, audit event, and negative tests.
@@ -85,7 +87,7 @@ For current development migrations, complete the #72 assessment and obtain expli
 9. Apply PIN step-up only after adult session and membership validation; bind it to adult, household, action/category, and short expiry; invalidate on session or membership revocation.
 10. Add minimal security audit events without PINs, tokens, magic links, child-entered content, or unnecessary child data.
 
-**Ownership boundary to resolve before creating implementation tickets:** #74 owns the database privilege/RLS contract and its SQL tests; #75 owns adult authentication/session/device/PIN lifecycle. The current issue descriptions do not unambiguously assign every mission/child/device server endpoint and domain transaction. Decide whether to extend #75 or create a separate, tightly scoped server-operations issue before implementation. Do not let this gap turn into an untracked generic service-role layer.
+**Ownership boundary:** #74 owns the database privilege/RLS contract and its SQL tests; #75 owns adult authentication/session lifecycle, device credential validation/lifecycle primitives, and PIN verification/recovery; #85 owns operation-specific household/child/mission/device business endpoints and domain transactions. Device pairing/revocation workflows consume #75's primitives without redefining them. Do not let this split turn into an untracked generic service-role layer.
 
 **Exit evidence:** endpoint inventory and contracts; HTTP-level positive/negative tests; no Kid Mode parent-action path; no forged-context access; atomic approval/ledger tests; RLS tests remain independently green.
 
@@ -128,8 +130,9 @@ Each implementation phase requires a separately scoped founder approval identify
 Before converting this plan into implementation tickets, settle:
 
 1. Whether #72's environment decision must create/use a dedicated non-production Supabase project rather than the currently linked project.
-2. Which issue owns the operation-specific mission/child/device server endpoints and domain transactions that sit between #74 RLS and #75 adult auth.
+2. Confirm the #75/#85 interface contract for device credential validation versus device pairing/revocation business workflows before implementation.
 3. Whether to create a separate small implementation issue for the membership-lookup proof-of-safety spike, or keep it as the first task inside #74.
+4. Before production project provisioning or any production migration, select and document the production Supabase region using expected user geography/latency, data-residency and legal constraints, required capabilities/availability, and cost. The region is not changeable in place; moving later requires a new project and migration.
 
 The high-level environment direction is settled for planning: current resources are development-only; establish a separate production environment before friends-and-family beta; defer staging unless later justified. The detailed production cutover checklist and each production change remain subject to separate founder approval.
 
