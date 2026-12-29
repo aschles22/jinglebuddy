@@ -9,13 +9,18 @@ This is a short record of durable decisions that affect current work. GitHub iss
 - **Fictional-data prototype.** Current parent and kid routes are demonstrations. There is no real sign-in, database, or server-side authorization. Progress is saved only in the browser on one device. The visible parent PIN and client-side role checks are not production security.
 - **Parent-first privacy.** Adults control accounts and settings. Child profiles should avoid directly identifying information; no child-facing ads, trackers, social features, chat, or retail links.
 - **Repository visibility** (approved by Aaron, 2026-12-28). The GitHub repository is public. Never commit credentials, secrets, real household data, or private child information.
-
 - **Help & FAQ page** (requested by Aaron, 2026-12-28): a parent-facing page at `/faq`, linked from the grown-up screens only. The two-gift homepage is unchanged.
 
-- **Sign-in direction** (approved by Aaron, 2026-12-29; design direction only, no implementation authorized): cookie-based sign-in tying a device to the parent's household; adult accounts only, with Kid Mode as a restricted mode; an unlinked device asks for a grown-up; a linked device opens Kid Mode to the child picker; the PIN and Kid Mode limits are enforced by the server; Supabase is the expected database and authentication provider. Open questions are in [SIGN-IN-BRIEF.md](SIGN-IN-BRIEF.md) and [Issue #52](https://github.com/aschles22/jinglebuddy/issues/52).
-
+- **Parent authentication and provider direction** (approved by Aaron, 2026-12-29; design decision only): adult-only accounts; Supabase Auth with Postgres as the expected authentication/database platform; parent sign-in by emailed magic link. Children do not have accounts and do not initiate sign-in. This does not mean a Supabase project, provider settings, email delivery, schema, or application auth has been configured or approved for implementation.
+- **Household device model** (approved by Aaron, 2026-12-29; design decision only): support both shared family devices and child-owned devices. An adult must authenticate and pair each device to the household. Children cannot independently create accounts or link devices. Parents can view and revoke linked devices. See [Issue #52](https://github.com/aschles22/jinglebuddy/issues/52) and [Issue #59](https://github.com/aschles22/jinglebuddy/issues/59).
+- **Adult session and device-link lifecycle** (approved by Aaron, 2026-12-29; design decision only):
+  - Adult session: short-lived access token (target one-hour access-token lifetime), rotating refresh/session credentials, 12-hour inactivity limit, and seven-day absolute maximum lifetime.
+  - Household-device link: separate opaque, server-validated device credential in a secure, server-set cookie; 30-day rolling expiry and 90-day absolute maximum lifetime before adult re-pairing.
+  - Revocation: parents can revoke an individual linked device immediately; current-device sign-out ends adult access while the device link may remain until its own expiry or revocation; sign-out-everywhere revokes all adult sessions and does not silently restore adult access from a device link.
+  - Cookie clearing: the browser loses the device credential and is treated as unlinked; an adult must authenticate and pair it again.
+  - The device credential is not a copy of the parent's Supabase refresh token and does not itself grant adult privileges. Server-side validation and authorization are mandatory. Exact implementation, token storage, rotation mechanics, and Kid Mode enforcement remain subject to the Q8/Q9 design and security review.
+  - These are product policy targets, not evidence that Supabase defaults enforce them or that any production controls are implemented.
 - **Equal parent administration and separate view-only guests** (approved by Aaron, 2026-12-29; design direction only): adults who are parents in the same household have equal administrative permissions initially. Do not introduce granular caregiver roles or an owner/admin hierarchy in the first version. Grandparents and other trusted adults who only need wishlist access are a separate view-only guest concept for future research, not household administrators; see [Issue #58](https://github.com/aschles22/jinglebuddy/issues/58) and [Issue #62](https://github.com/aschles22/jinglebuddy/issues/62).
-
 - **Family referrals separate from sign-in** (confirmed by Aaron, 2026-12-29; backlog exploration only): parent-to-parent referrals help another family discover JingleBuddy and remain separate from authentication-provider selection and invitations to join an existing household. A shared discovery link does not create an account, link a device, or grant household access. See [Issue #61](https://github.com/aschles22/jinglebuddy/issues/61).
 
 ## Authorized exploration, not implementation
@@ -39,7 +44,7 @@ Standard GitHub MCP “read-only” toolsets can still return full issue and pul
 
 - The JingleBuddy name has not received legal/trademark clearance.
 - Pricing, paid entitlements, launch timing, production hosting, and analytics choices are not finalized.
-- Sign-in details remain open, including shared versus child-owned devices and Supabase configuration (see the sign-in brief).
+- Remaining sign-in architecture questions include visitor flows (Q3), recovery (Q4), privacy/legal requirements (Q5), Supabase project/RLS configuration details (Q6), Kid Mode session restriction implementation (Q8), and PIN storage/re-authentication/rate limits (Q9). See [SIGN-IN-BRIEF.md](SIGN-IN-BRIEF.md) and [Issue #52](https://github.com/aschles22/jinglebuddy/issues/52).
 - The prototype is not approved for public product launch.
 
 When a new durable product decision is made, add a short entry here and link to its relevant issue or pull request. Do not create a separate approval workflow for routine code changes.
