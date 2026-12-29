@@ -8,6 +8,7 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -18,5 +19,22 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - name: Initialize local Supabase config when absent
+        run: |
+          if [ ! -f supabase/config.toml ] && [ ! -f supabase/config.json ] && [ ! -f supabase/config.jsonc ]; then
+            npx supabase init
+          fi
+      - name: Start isolated local Supabase stack
+        run: npx supabase start
+      - name: Apply all migrations to a clean local database
+        run: npx supabase db reset --no-seed
+      - name: Lint local database schema
+        run: npx supabase db lint --schema public,private --fail-on error
+      - name: Run pgTAP database tests
+        run: npx supabase test db --jobs 1
+      - name: Stop local Supabase stack
+        if: always()
+        run: npx supabase stop --no-backup
+        continue-on-error: true
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
