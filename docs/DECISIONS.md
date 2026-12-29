@@ -14,6 +14,10 @@ This is a short record of durable decisions that affect current work. GitHub iss
 
 - **Sign-in direction** (approved by Aaron, 2026-12-29; design direction only, no implementation authorized): cookie-based sign-in tying a device to the parent's household; adult accounts only, with Kid Mode as a restricted mode; an unlinked device asks for a grown-up; a linked device opens Kid Mode to the child picker; the PIN and Kid Mode limits are enforced by the server; Supabase is the expected database and authentication provider. Open questions are in [SIGN-IN-BRIEF.md](SIGN-IN-BRIEF.md) and [Issue #52](https://github.com/aschles22/jinglebuddy/issues/52).
 
+- **Equal parent administration and separate view-only guests** (approved by Aaron, 2026-12-29; design direction only): adults who are parents in the same household have equal administrative permissions initially. Do not introduce granular caregiver roles or an owner/admin hierarchy in the first version. Grandparents and other trusted adults who only need wishlist access are a separate view-only guest concept for future research, not household administrators; see [Issue #58](https://github.com/aschles22/jinglebuddy/issues/58) and [Issue #62](https://github.com/aschles22/jinglebuddy/issues/62).
+
+- **Family referrals separate from sign-in** (confirmed by Aaron, 2026-12-29; backlog exploration only): parent-to-parent referrals help another family discover JingleBuddy and remain separate from authentication-provider selection and invitations to join an existing household. A shared discovery link does not create an account, link a device, or grant household access. See [Issue #61](https://github.com/aschles22/jinglebuddy/issues/61).
+
 ## Authorized exploration, not implementation
 
 - **Issue #28 and related Issues #31–#33** (approved by Aaron, 2026-12-27): discovery of possible public information architecture, adult login journey, and referral hypotheses only. No routes, authentication, referrals, tracking, data collection, or production changes are authorized by that discovery decision.
