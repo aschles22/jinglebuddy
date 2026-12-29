@@ -1,57 +1,106 @@
 # JingleBuddy Pre-Launch Privacy, Safety & Quality Review Checklist
 
-- Status: **PROPOSED** — SEC-001 kickoff (Issue #44). This checklist tracks gates; it does not claim any gate is passed.
-- Date: 2026-12-28
-- Legal determinations require qualified counsel. Security-sensitive implementation requires an independent review.
-- Use this checklist as a planning aid; it does not claim any gate has passed.
+- Status: **PROPOSED / IN PROGRESS** — SEC-001, [Issue #44](https://github.com/aschles22/jinglebuddy/issues/44).
+- Snapshot reviewed: `main`, 2026-12-29.
+- This is a planning checklist, not a legal opinion, certification, audit, or statement that any launch gate has passed.
+- A box may be marked DONE only with dated evidence and an accountable reviewer.
 
 ## How to use
 
-Mark a gate DONE only when there is dated evidence (test results, independent review, or qualified legal advice). An AI-generated assessment alone is not evidence. Resolve blocked items before the associated work proceeds.
+Keep each item **NOT STARTED**, **PENDING**, or **BLOCKED** until the required evidence exists. An AI-generated assessment is not independent security review or qualified legal advice. Do not launch or introduce real child data while required gates remain blocked.
 
-## 1. Legal & privacy (qualified counsel required)
+## 1. Data inventory and governance
 
-- [ ] COPPA applicability opinion (adult-only registration; non-identifying child profiles) — ⛔ BLOCKED pending counsel
-- [ ] GDPR-K / UK / Australian child-protection obligations for child profile category — ⛔ BLOCKED pending counsel
-- [ ] Parent-facing privacy notice and consent flow reviewed — PENDING
-- [ ] Relative share-link disclosure question answered (third-party disclosure?) — PENDING
-- [ ] Retention/wipe policy confirmed: 60-day post-Christmas wipe vs statutory/tax/payment retention vs backups vs logs — PENDING
-- [ ] Data-processing agreements for all vendors (hosting, DB, payments, email/support) completed — ⛔ BLOCKED pending vendor selection (see `data-inventory.md` vendor table)
-- [ ] Deletion path end-to-end tested: account deletion cascades to child profiles, missions, ledger, share links; backups purge verified by restore test — NOT STARTED
+- [ ] Inventory every field in current code, browser storage, logs and deployment configuration; reconcile changes before each release.
+- [ ] Record purpose, necessity, source, storage, access, recipient/vendor, retention proposal, legal question and deletion path for every field.
+- [ ] Document each processor/subprocessor, hosting region, data access, DPA/terms, security posture and deletion support.
+- [ ] Maintain a data-flow diagram including browser, app server, database, auth, email, analytics, payments, support, guest links, retailers and backups as applicable.
+- [ ] Confirm no secrets, real household data or identifying child data exist in source, fixtures, issues, logs, test output or public repository history.
+- [ ] Confirm no field is collected merely because it may be useful later; document minimization and purpose limitation.
 
-## 2. Child safety & data minimization
+## 2. Legal and privacy review — qualified counsel required
 
-- [ ] Enforced schema rule: no child email, password, real name, birth date, photo, or voice field exists — NOT STARTED
-- [ ] Kid Mode contains no ads, trackers, external embeds, or child-to-child social features — VERIFIED for prototype (no third-party scripts); re-verify at each architecture change
-- [ ] Kid Mode is read-only except parent-approved mission submission; no point transfer between children — modeled in `lib/mission-loop.ts`, unit-tested; server enforcement PENDING
-- [ ] Parent PIN never treated as server-side authorization in any design document or code comment — VERIFIED for prototype; enforce in review checklist for every future PR
+- [ ] Obtain counsel's written assessment of COPPA applicability and obligations for adult-owned accounts, child-facing Kid Mode and child-entered content.
+- [ ] Obtain jurisdiction-specific review for GDPR and child-specific rules, UK requirements and Australian requirements in intended launch markets.
+- [ ] Determine age/market boundaries and any age assurance, parental notice, verifiable parental consent, consent-record or parental-rights workflows required.
+- [ ] Review privacy notice, terms, consent and withdrawal flows before publication; make notices understandable to adults and age-appropriate where required.
+- [ ] Determine lawful basis, controller/processor roles, data subject rights and international transfer requirements for each data category/vendor.
+- [ ] Review cookie/session behavior and any analytics, crash reporting, advertising or attribution before enabling them.
+- [ ] Confirm retention schedule, seasonal wipe, account deletion, legal holds, tax/payment records, support records, logs and backup lifecycle with counsel.
+- [ ] Review guest sharing disclosures and parent authorization for selected wishlist information to be seen by grandparents/other invitees.
+- [ ] Review affiliate program/retailer terms and clear commission disclosures if adult-facing affiliate links are ever approved; do not expose affiliate commerce to Kid Mode.
+- [ ] Do not publish legal/privacy claims or claim compliance until counsel approves the actual implementation and wording.
 
-## 3. Security review gates
+## 3. Child safety and data minimization
 
-- [ ] Independent risk/security review of auth + household isolation (RLS) completed — ⛔ BLOCKED: required before real persistence
-- [ ] Threat model completed with mitigations accepted — IN PROGRESS (`authorization-threat-model.md` skeleton exists)
-- [ ] Secret handling plan approved (no production secrets in repo; rotation procedure) — PENDING
-- [ ] Product scope and security risks reviewed before implementation — PENDING
+- [ ] Confirm child profiles use only approved non-identifying data; no child email, password, real name, birth date, photo, voice recording, location or contact details unless separately justified, reviewed and explicitly approved.
+- [ ] Ensure free-text mission/wishlist fields warn against entering sensitive or identifying information and have appropriate moderation/retention controls.
+- [ ] Keep child-authored wishes separate from adult-curated product suggestions and affiliate URLs.
+- [ ] Ensure no child-facing ads, behavioral trackers, social feeds, chat, child-to-child discovery, retailer links, sponsored ranking or purchase prompts.
+- [ ] Do not send child identity, household/profile identifiers, or raw child content to third parties by default.
+- [ ] Verify parent controls all account, household, sharing, settings and billing actions.
+- [ ] Ensure parent approval is required before mission points are awarded.
+- [ ] Confirm children cannot transfer points, administer household settings, approve missions or act as a parent/guest.
+- [ ] Test child profile switching and shared-device behavior for accidental disclosure.
 
-## 4. Accessibility
+## 4. Authentication, authorization and security — independent review required
 
-- [ ] WCAG 2.2 AA audit of parent and kid routes — NOT STARTED (landing page has focus-visible styles and keyboard-order e2e tests; full audit pending)
-- [ ] Reduced-motion review for ambient/animation effects — NOT STARTED
-- [ ] Kid Mode font size and contrast verified with target-age users — NOT STARTED
+- [ ] Complete server-side authentication and authorization design before real persistence or child data.
+- [ ] Test household isolation with negative tests for every table, server action, API route, file, export and background job.
+- [ ] Verify RLS policies under actual user sessions; test bypass attempts and ensure service-role credentials are server-only.
+- [ ] Define adult invitation, equal parent-admin, guest view-only, device pairing and revocation permissions separately.
+- [ ] Test Kid Mode restrictions server-side; client-side roles, PINs and hidden UI are not security controls.
+- [ ] Define session expiry, cookie attributes, rotation, logout, device removal, account recovery, re-authentication and compromised-account response.
+- [ ] Test share-token entropy, scope, expiry, revocation, forwarding, link previews/crawlers, referrer leakage, caching and access logging.
+- [ ] Define secret storage, rotation, access audit, environment separation and incident-response procedures.
+- [ ] Complete abuse/rate-limit tests for authentication, recovery, invitations, share links and mission actions.
+- [ ] Complete independent threat-model review and resolve high-risk findings before gated work proceeds.
 
-## 5. Performance & abuse (launch gate)
+## 5. Retention, deletion and backup verification
 
-- [ ] Load test for December 24 tracker traffic (static/client-side route assumption) — NOT STARTED
-- [ ] Abuse testing: share-link brute force, auth rate limiting, kid-mode fuzzing of action endpoints — NOT STARTED
-- [ ] Error handling without leaking household data — NOT STARTED
+- [ ] Approve field-level retention schedule with counsel and document owner.
+- [ ] Implement parent-initiated deletion for accounts, household membership, child profiles, missions, point ledger, guest links and related metadata.
+- [ ] Verify deletion cascades across primary DB, auth provider, support systems, email provider, retailer/affiliate systems and other processors where applicable.
+- [ ] Document exceptions for legally required records and minimize retained data.
+- [ ] Test backup restore followed by reapplication of deletion requests; prove deleted data does not silently reappear.
+- [ ] Test expired session, device, invitation and guest-link cleanup.
+- [ ] Verify logs and analytics do not retain deleted child content or unnecessary identifiers.
 
-## 6. Evidence and change history
+## 6. Vendors and third-party processing
 
-- [ ] Each blocked item has a named owner, evidence, and a documented resolution before the gated work starts
-- [ ] Automated or AI-generated assessments are not substitutes for independent security review or qualified legal advice
+- [ ] Complete vendor/subprocessor inventory and security/privacy review before enabling each service.
+- [ ] Review DPAs, privacy terms, subprocessors, data residency, transfer mechanisms, breach notice, deletion and support access.
+- [ ] Verify no production data is sent to development tools, external AI systems, analytics, font/CDN providers or error trackers without review.
+- [ ] Confirm retailer/affiliate programs permit the proposed adult-facing use and that terms do not require prohibited child-directed communications or tracking.
+- [ ] Record the precise data shared with each provider and disable optional collection not required for service operation.
+
+## 7. Accessibility, quality and performance
+
+- [ ] Complete WCAG 2.2 AA review of parent and kid journeys, including keyboard, focus, contrast, zoom and screen-reader behavior.
+- [ ] Review reduced-motion, audio opt-in, sensory sensitivity and pause/stop controls for any animation or ambience.
+- [ ] Test age-appropriate readability and interaction with representative adults and children only under an approved research/consent protocol.
+- [ ] Load-test seasonal peak traffic and define capacity, caching, rate-limit and graceful-degradation expectations.
+- [ ] Test errors and logs for accidental household or child data disclosure.
+- [ ] Complete functional, authorization, abuse, recovery, deletion and backup-restore test suites before launch.
+
+## 8. Evidence and sign-off
+
+- [ ] Every gate has an owner, date, evidence link and outcome.
+- [ ] Independent security review is completed by a reviewer independent of the implementation.
+- [ ] Qualified counsel has reviewed actual product flows, data map, vendors, notices and retention.
+- [ ] Founder approves the specific release scope after required reviews.
+- [ ] Public launch readiness is not inferred from a working prototype or passing unit tests.
+
+## Current prototype evidence (limited)
+
+- [x] Reviewed source confirms fictional seeded household fixtures and no database or real authentication.
+- [x] Reviewed source confirms hardcoded client-side parent PIN; it is explicitly not security.
+- [x] Reviewed source confirms mission state is persisted in browser localStorage on the same device; it is not encrypted or synchronized.
+- [ ] Verify deployment configuration, build logs, hosting request logs and any production third-party scripts before making a deployment-wide data-flow claim.
 
 ## Review history
 
-| Date | Reviewer | Outcome | Artifact |
+| Date | Reviewer | Outcome | Evidence |
 | --- | --- | --- | --- |
-| 2026-12-28 | Project planning | Checklist created; all gates PENDING/NOT STARTED/BLOCKED as marked | Issue #44 |
+| 2026-12-28 | Project planning | Initial checklist created; gates pending/blocked | Issue #44 |
+| 2026-12-29 | Source review | Corrected prototype persistence and client-side security assumptions; gates remain open | SEC-001 documentation PR |
