@@ -1,0 +1,136 @@
+# RLS and Authorization Implementation Plan (Proposal)
+
+**Status: planning proposal only.** This document decomposes the founder-approved design in [Issue #74](https://github.com/aschles22/jinglebuddy/issues/74) and [PR #82](https://github.com/aschles22/jinglebuddy/pull/82) into an implementation sequence. It does not authorize schema changes, migrations, RLS/grant changes, functions, application endpoints, Supabase configuration changes, deployment, real household/child data, or external onboarding.
+
+## 1. Governing decisions
+
+The implementation must preserve these approved boundaries:
+
+- Parent browser Data API access is **SELECT-only** on `households`, `household_members`, `child_profiles`, `missions`, `mission_submissions`, `points_ledger`, and `household_unlocks`.
+- `household_devices` is server-only, including reads.
+- Kid Mode has no direct Supabase table, Data API, or RPC access. Its allowlisted capabilities use server endpoints.
+- All application writes, including ordinary parent writes, use operation-specific server endpoints.
+- Membership revocation is immediate. Direct Data API RLS must consult current authoritative membership rows, not stale JWT membership claims.
+- Device trust is separate from adult identity and membership. PIN step-up never creates or elevates authorization.
+- RLS and server authorization are independent controls and require separate tests.
+- Avoid recursive membership policies. Prefer a proven non-recursive invoker-safe lookup. Any necessary `SECURITY DEFINER` helper is a separately reviewed privileged boundary.
+- No generic arbitrary-table/query proxy; no service-role credential in browser code.
+- Friends-and-family uses the same authentication and authorization model as public launch. Independent security review is flagged before public launch, not an unconditional friends-and-family gate.
+
+## 2. Dependency map and recommended order
+
+| Sequence | Workstream | Dependency / exit condition |
+|---|---|---|
+| 0 | Development environment readiness — [#72](https://github.com/aschles22/jinglebuddy/issues/72) | Confirm the existing development-only environment and approve its bounded use for synthetic-data implementation/testing before applying migrations or changing database access. Production remains a separate future environment and requires its own cutover approval. |
+| 1 | Schema and migrations — [#73](https://github.com/aschles22/jinglebuddy/issues/73), based on merged [PR #81](https://github.com/aschles22/jinglebuddy/pull/81) | Approved schema proposal translated into version-controlled migrations and repeatable local/test database setup. |
+| 2 | RLS and authorization — [#74](https://github.com/aschles22/jinglebuddy/issues/74), based on merged [PR #82](https://github.com/aschles22/jinglebuddy/pull/82) | Grants, policies, helper strategy, and SQL/RLS tests are proven against the actual schema. No client exposure until this is complete. |
+| 3 | Adult auth and server session lifecycle — [#75](https://github.com/aschles22/jinglebuddy/issues/75) | Integrate magic-link adult identity, session lifecycle, device lifecycle, PIN step-up, and server-side authorization with the #74 boundaries. |
+| 4 | Operations and recovery — [#76](https://github.com/aschles22/jinglebuddy/issues/76) | Backup/recovery, monitoring, incident response, secrets/access controls, and data/processor retention details are ready before real data. |
+
+Workstreams 2 and 3 will need coordinated interface design, but the database schema must exist first. RLS policy and SQL-level tests can be developed before full auth UI integration using synthetic fixtures and representative database roles/JWT claims. Server-handler tests follow as the relevant #75 endpoints exist.
+
+### Environment strategy (founder direction)
+
+Treat **everything currently deployed or configured as development-only**: the existing linked Supabase project, the Cloudflare Worker preview, development credentials/configuration, and all prototype data. The current Worker deployment is a verified development preview, not a production environment. Keep it on fictional/synthetic data only.
+
+The planned rollout has a deliberate environment transition **before friends-and-family beta**:
+
+- **Development (now):** continue implementation and verification against the existing development environment, using synthetic fixtures only. #72 must document its purpose, access boundaries, plan/region/limits, secrets, and safe migration workflow. Do not repurpose it as production.
+- **Production (establish before friends-and-family beta):** create a separate production Supabase project/database and production hosting/deployment configuration. The friends-and-family beta will run on this production-intended architecture and the same real adult authentication, membership, device, PIN-step-up, RLS, and server-authorization model intended for public launch, but with controlled access for explicitly approved testers. It is not a throwaway test-auth path and is not public launch.
+- **Staging:** defer a separate staging environment until release cadence, team size, or operational risk makes it worthwhile. It is not a prerequisite for the initial development phase or the planned production cutover.
+
+The production cutover is a separately approved milestone, not an automatic consequence of completing development. Before any real household data or tester onboarding, its readiness review should cover: separate clean Supabase project; production secrets and configuration; verified domain and SMTP (Issue #80); Auth callback/redirect URLs; reviewed schema migrations; RLS, grants, and server endpoints; backup/restore and monitoring; audit logging, deletion, and retention; Cloudflare Access and approved-tester restrictions; security and negative-test evidence; tester data boundaries and revocation/deletion procedures; and an explicit founder go/no-go.
+
+This direction does **not** authorize creating the production project, registering a domain, purchasing plans/services, enabling SMTP, migrating or deploying schema, changing current project settings, moving secrets, onboarding testers, removing Cloudflare Access, or storing real household/child data. Each requires its own scoped approval. SMTP/domain work remains deferred as recorded in #80; it must be completed as part of production readiness before external tester onboarding, not worked around with a test-only authentication path.
+
+For current development migrations, complete the #72 assessment and obtain explicit approval of the existing development project as the specific target before applying migrations or changing grants, policies, functions, or Auth settings.
+
+## 3. Concrete implementation tasks
+
+### A. Schema prerequisite — Issue #73
+
+1. Reconcile the migration DDL against the merged schema proposal and the approved RLS matrix.
+2. Implement only the eight proposed application tables, keys, foreign keys, uniqueness rules, check constraints, and required indexes; do not add deferred viewer/sharing roles or PIN verifier fields outside the approved scope.
+3. Confirm the `mission_submissions` cycle model, one-pending-submission invariant, immutable `points_ledger`, one-time `household_unlocks`, and household IANA timezone.
+4. Add schema-level tests for invalid relationships, cross-household references, duplicate cycles/awards/unlocks, and concurrent state transitions where constraints or transactions are responsible.
+5. Verify migrations apply from an empty local/test database and document reset/recovery steps.
+6. Review deletion behavior and retention implications against the Q5 minimization baseline.
+
+**Exit evidence:** clean fresh-database migration; schema/constraint tests; migration inventory; no real data; no production deployment.
+
+### B. RLS and database privilege implementation — Issue #74
+
+1. **Privilege inventory:** enumerate every table, view, sequence, function, role, grant, and exposed Data API surface. Treat grants and RLS as separate controls.
+2. **Role contract:** anonymous clients receive no application household-table access. Authenticated adult clients receive only the approved SELECT grants on the seven tables. No browser role receives application INSERT/UPDATE/DELETE privileges. Kid Mode receives no direct Data API table or RPC privileges. `household_devices` receives no client grants.
+3. **Membership lookup spike:** implement and prove a safe, current-row, non-recursive membership lookup for policies on both ordinary tables and `household_members` itself. Test recursion, revocation freshness, and fail-closed behavior. Do not merge an unproven workaround into a migration.
+4. **Privileged helper review (only if needed):** document why an invoker-safe approach is insufficient; isolate any `SECURITY DEFINER` helper in a non-exposed schema, fix `search_path`, validate caller/context, revoke unintended PUBLIC execution, grant least privilege, and add dedicated negative tests.
+5. **Policy implementation:** enable RLS before any client exposure; add explicit SELECT policies for the seven approved tables scoped to current active household membership. Add no client write policies. Keep device data server-only.
+6. **Views/functions/API surface:** ensure views preserve invoker RLS semantics or are inaccessible; revoke unintended function execution; verify no unapproved RPC can be called by anon/authenticated clients.
+7. **RLS test fixtures:** create synthetic Household A/B, multiple active parents, unrelated adult, children, missions, submissions, ledger/unlock rows, and active/revoked/expired memberships. Never use real household or child data.
+8. **SQL-level positive and negative tests:** test same-household reads; cross-household denial; revoked membership denial with an otherwise-valid JWT; forged IDs/metadata denial; anon denial; no direct writes; no device-table access; no Kid Mode direct table/RPC access; function/view privilege boundaries.
+9. **Database review:** inspect actual grants and policies from the target database, not just migration text; verify every application table has RLS enabled and no unintended permissive policy widens access.
+
+**Exit evidence:** migration/policy/grant review; automated SQL/RLS tests pass under representative roles and claims; actual privilege inventory matches the intended matrix; revocation and recursion tests pass.
+
+### C. Server authorization and endpoint integration — coordinate #74 and #75
+
+1. Define a shared server-side authorization-context contract: verified adult session, current membership, household/resource relationship, device state where applicable, Kid Mode capability, and optional narrowly bound PIN step-up.
+2. Inventory each operation-specific server endpoint and classify its trust context, required authorization, data access, side effects, audit event, and negative tests.
+3. Ensure every server operation derives actor, household, child, and device context from verified server-side state; client-supplied identifiers are selectors to validate, never authority.
+4. Implement Kid Mode allowlisted reads/submission through server endpoints only; reject parent-only actions even when called directly.
+5. Implement parent writes through operation-specific endpoints; do not add direct Data API write privileges.
+6. Keep service-role use server-only, minimal, and explicit. Every RLS-bypassing path performs equivalent authorization and has its own negative tests. No generic query proxy.
+7. Make mission approval/redo and points award atomic and concurrency-safe; ensure one successful approval creates exactly one ledger award.
+8. Enforce immediate membership/device/session revocation and fail closed on missing, expired, revoked, inconsistent, or unverifiable context.
+9. Apply PIN step-up only after adult session and membership validation; bind it to adult, household, action/category, and short expiry; invalidate on session or membership revocation.
+10. Add minimal security audit events without PINs, tokens, magic links, child-entered content, or unnecessary child data.
+
+**Ownership boundary to resolve before creating implementation tickets:** #74 owns the database privilege/RLS contract and its SQL tests; #75 owns adult authentication/session/device/PIN lifecycle. The current issue descriptions do not unambiguously assign every mission/child/device server endpoint and domain transaction. Decide whether to extend #75 or create a separate, tightly scoped server-operations issue before implementation. Do not let this gap turn into an untracked generic service-role layer.
+
+**Exit evidence:** endpoint inventory and contracts; HTTP-level positive/negative tests; no Kid Mode parent-action path; no forged-context access; atomic approval/ledger tests; RLS tests remain independently green.
+
+### D. Operations prerequisite — Issue #76
+
+1. Document plan-dependent backup/restore capability and limits for the approved environment.
+2. Define retention, recovery objectives, restore testing, and tested non-production recovery procedure.
+3. Define access controls, secret storage/rotation, monitoring, abuse alerts, incident response, and minimal logs.
+4. Map deletion and retention across primary data, backups, Auth/email, hosting, logs, and processors.
+5. Keep counsel-gated privacy questions and qualified review explicit; do not claim legal compliance.
+
+**Exit evidence:** reviewed operations/runbook, tested non-production recovery, documented retention and access controls.
+
+## 4. Required test matrix
+
+At minimum, maintain separate suites for:
+
+- **SQL/RLS:** same-household SELECT allowed; unrelated/cross-household SELECT denied; revoked membership denied despite an otherwise-valid JWT; anon denied; all direct client writes denied; `household_devices` denied; Kid Mode direct table/RPC denied; helper/function/view grants fail closed.
+- **Server/API:** adult session and current membership required; forged household/child/actor IDs rejected; device credential cannot authorize parent operations; revoked/expired device denied; Kid Mode can perform only its allowlist; direct parent-only Kid Mode calls denied; PIN success cannot bypass session, membership, household, action binding, or RLS; service-role paths independently authorize.
+- **Concurrency/integrity:** duplicate pending submissions prevented; concurrent approvals produce one approval and one points award; cross-household submission/child references rejected; unlocks are one-time.
+- **Lifecycle:** session expiry/rotation/revocation; device expiry/revocation; sign-out and sign-out-everywhere; membership revocation; deletion and audit-retention behavior.
+
+A passing API test does not prove RLS. A passing RLS test does not prove server-handler authorization. Report both independently.
+
+## 5. Explicit approval gates and non-goals
+
+This plan does **not** authorize:
+- Applying migrations or changing grants, RLS, functions, Auth settings, or project configuration.
+- Using the currently linked Supabase project as a migration target before the #72 development-environment assessment and separate founder approval.
+- Creating or configuring the separate production environment, or treating the current development project/Worker as production.
+- Deploying production schema/policies or exposing tables to clients.
+- Building or enabling live magic-link sign-in, real household accounts, or real household/child data.
+- External friends-and-family onboarding, removing Cloudflare Access, or public registration.
+- Purchasing a domain, enabling paid services, or ending the SMTP deferral.
+
+Each implementation phase requires a separately scoped founder approval identifying the target environment, exact change set, test evidence, and rollback/recovery plan. Friends-and-family must use the same eventual product security model; it is not a temporary test-auth exception. Overall independent security review remains a pre-public-launch checklist item, not an unconditional friends-and-family gate.
+
+## 6. Proposed next planning decisions
+
+Before converting this plan into implementation tickets, settle:
+
+1. Whether #72's environment decision must create/use a dedicated non-production Supabase project rather than the currently linked project.
+2. Which issue owns the operation-specific mission/child/device server endpoints and domain transactions that sit between #74 RLS and #75 adult auth.
+3. Whether to create a separate small implementation issue for the membership-lookup proof-of-safety spike, or keep it as the first task inside #74.
+
+The high-level environment direction is settled for planning: current resources are development-only; establish a separate production environment before friends-and-family beta; defer staging unless later justified. The detailed production cutover checklist and each production change remain subject to separate founder approval.
+
+No implementation work should begin solely because this planning document is merged.
