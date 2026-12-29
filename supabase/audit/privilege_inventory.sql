@@ -3,8 +3,8 @@
 -- Example:
 --   docker exec -i supabase_db_jinglebuddy psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/audit/privilege_inventory.sql
 
-\\pset pager off
-\\echo 'JingleBuddy Supabase privilege inventory (read-only)'
+\pset pager off
+\echo 'JingleBuddy Supabase privilege inventory (read-only)'
 
 SELECT jsonb_pretty(jsonb_build_object(
   'generated_at', transaction_timestamp(),
