@@ -2,16 +2,19 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { display } from "@/components/fonts";
 import { useGame } from "@/components/game";
 import { NorthPoleMap } from "@/components/map";
 import { Frame, Room, Wordmark } from "@/components/room";
 
 export default function KidMode() {
-  const { state, run, error, clearError } = useGame();
+  const { state, run, error, clearError, setUnlocked } = useGame();
+  const heading = useRef<HTMLHeadingElement>(null);
   const [childId, setChildId] = useState("");
   useEffect(() => clearError(), [clearError]);
+  // Entering Kid Mode always locks the grown-up screens.
+  useEffect(() => setUnlocked(false), [setUnlocked]);
   const child = state.children.find((c) => c.id === childId);
   const missions = state.missions.filter((m) => m.childId === childId && m.status !== "Approved");
 
@@ -53,7 +56,7 @@ export default function KidMode() {
       </div>
       {child && (
         <section className="mt-6" aria-label={`${child.nickname}'s missions`}>
-          <h2 className={`${display.className} text-landing-pine text-2xl font-semibold`}>{child.nickname}&apos;s missions</h2>
+          <h2 ref={heading} tabIndex={-1} className={`${display.className} text-landing-pine text-2xl font-semibold`}>{child.nickname}&apos;s missions</h2>
           {missions.length === 0 && <p>No missions right now.</p>}
           <ul className="space-y-3">
             {missions.map((mission) => (
@@ -66,7 +69,7 @@ export default function KidMode() {
                 ) : (
                   <>
                     {mission.status === "Redo Requested" && <p>Give it one more try. You can do it!</p>}
-                    <button className="bg-landing-cranberry mt-2 rounded-xl px-8 py-4 text-white" onClick={() => run({ type: "submit", id: mission.id, childId: child.id }, "kid_mode")}>
+                    <button className="bg-landing-cranberry mt-2 rounded-xl px-8 py-4 text-white" onClick={() => run({ type: "submit", id: mission.id, childId: child.id }, "kid_mode") && heading.current?.focus()}>
                       Done!
                     </button>
                   </>
