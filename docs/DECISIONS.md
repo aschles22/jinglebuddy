@@ -23,6 +23,10 @@ This is a short record of durable decisions that affect current work. GitHub iss
 - **Issue #28 and related Issues #31–#33** (approved by Aaron, 2026-12-27): discovery of possible public information architecture, adult login journey, and referral hypotheses only. No routes, authentication, referrals, tracking, data collection, or production changes are authorized by that discovery decision.
 - **Issue #35:** subtle fireplace animation and optional crackling ambience are proposed for future exploration only. No implementation is implied.
 
+## Security and privacy work — proposed only
+
+- **SEC-001 / Issue #44 kickoff** (2026-12-29): maintain a field-level data inventory, STRIDE authorization threat model, and pre-launch privacy review checklist before real persistence, authentication, child data, guest sharing, or third-party processing is introduced. The three documents under [docs/compliance/](compliance/) are **PROPOSED / IN PROGRESS**. They do not constitute legal advice, completed security review, production authorization, or approval to collect real household/child data. Current source review confirms that prototype progress is stored in browser localStorage on one device; it is not a server database or secure store. See [Issue #44](https://github.com/aschles22/jinglebuddy/issues/44).
+
 ## Repository settings
 
 - **Branch protection on `main`** (applied 2026-12-28): the `checks` CI job must pass.

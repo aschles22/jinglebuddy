@@ -41,7 +41,7 @@ Snapshot date: 2026-12-29 · Code at `main` commit `852d33b` · Tracking issue: 
 
 **Related issues:** #52 (this topic), #44 (data inventory and threat model, priority P0), #32 (adult login journey discovery), #28 (information architecture and referral exploration).
 
-**Related documents:** `docs/compliance/authorization-threat-model.md`, `data-inventory.md`, `privacy-review-checklist.md`. These are drafts. The data inventory describes state as in-memory only and predates `localStorage` persistence.
+**Related documents:** `docs/compliance/authorization-threat-model.md`, `data-inventory.md`, `privacy-review-checklist.md`. These are working drafts. The data inventory records prototype progress in browser `localStorage`; it is not server-side persistence or a secure store.
 
 ## 2. Approved direction (Aaron, 2026-12-29)
 
@@ -65,7 +65,7 @@ Direction for design. It does not authorize implementation.
 
 ## 4. Open questions
 
-All are **unanswered**. Q1-Q6 come from issue #52. Q7-Q9 were added by the CTO review.
+All are **unanswered**. Q1-Q6 come from issue #52. Q7-Q9 were added during a prior architecture review.
 
 | ID | Question | Why it matters | Options or notes |
 | --- | --- | --- | --- |

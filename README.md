@@ -5,10 +5,11 @@ JingleBuddy is a parent-first Christmas family adventure for households with chi
 ## Current prototype
 
 - The homepage is the approved two-gift entry page: **For Grown-Ups** and **Kid Mode**.
-- The parent and kid routes use fictional sample data.
-- Mission state is in memory and resets on refresh.
-- There is no real sign-in, database, persistence, analytics, or production authorization.
+- The parent and kid routes use fictional seeded household/profile data.
+- Mission progress is saved in browser localStorage on the same device/browser profile. It survives reloads but does not sync to another device.
+- There is no real sign-in, server database, server-side authorization, analytics, or production account system.
 - The visible parent PIN is a prototype interface gate only, not security.
+- The prototype accepts mission text input. Do not enter real household or child information, credentials, or sensitive content.
 
 ## Run locally
 
@@ -38,6 +39,8 @@ npm run build
 - [Key decisions](docs/DECISIONS.md)
 - [Development guide](docs/DEVELOPMENT.md)
 - [Mission-loop specification](product/requirements/mission-loop-mvp.md)
-- [Privacy and security documents](docs/compliance/)
+- [Data inventory](docs/compliance/data-inventory.md)
+- [Authorization threat model](docs/compliance/authorization-threat-model.md)
+- [Pre-launch privacy checklist](docs/compliance/privacy-review-checklist.md)
 
 See [AGENTS.md](AGENTS.md) for concise instructions for coding assistants.
