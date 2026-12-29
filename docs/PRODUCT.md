@@ -58,7 +58,7 @@ The wishlist, Santa tracker, offline sync, payments, relative sharing, and advan
 - Use non-identifying child nicknames, simple avatars, and points. Avoid child emails, passwords, real names, birth dates, photos, and voice recordings.
 - No child-facing ads, behavioral trackers, social feeds, chat, child-to-child discovery, or retail links.
 - Parent approval is required before points are credited.
-- A parent PIN is an interface gate only. Real authentication, server-side authorization, household isolation, and persistence do not exist in this prototype.
+- A parent PIN is an interface gate only. Real authentication, server-side authorization, household isolation, and server-side persistence do not exist in this prototype; local browser persistence is described below.
 - Do not add real child data or external processing of child-entered content.
 
 See the [data inventory](compliance/data-inventory.md), [authorization threat model](compliance/authorization-threat-model.md), and [privacy review checklist](compliance/privacy-review-checklist.md). These are planning documents, not legal opinions or completed security reviews.
