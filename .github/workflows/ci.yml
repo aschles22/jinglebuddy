@@ -30,6 +30,18 @@ jobs:
         run: npx supabase db reset --no-seed
       - name: Lint local database schema
         run: npx supabase db lint --schema public,private --fail-on error
+      - name: Generate read-only privilege inventory
+        run: |
+          mkdir -p "$RUNNER_TEMP/jinglebuddy-audit"
+          docker exec -i supabase_db_jinglebuddy psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/audit/privilege_inventory.sql > "$RUNNER_TEMP/jinglebuddy-audit/privilege-inventory.json"
+      - name: Upload privilege inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-privilege-inventory
+          path: ${{ runner.temp }}/jinglebuddy-audit/privilege-inventory.json
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Run pgTAP database tests
         run: npx supabase test db --jobs 1
       - name: Stop local Supabase stack
