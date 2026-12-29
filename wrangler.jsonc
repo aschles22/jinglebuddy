@@ -6,5 +6,8 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // Required by Wrangler's Worker Preview command used for non-main branches
+  // in Cloudflare Workers Builds. This does not change production bindings.
+  "previews": {},
   "observability": { "enabled": true }
 }
