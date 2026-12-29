@@ -56,10 +56,11 @@ Do not add extra tables for PINs, invitations, guests, wishlist, analytics, paym
 - No generic `updated_at` trigger/function unless a concrete need is demonstrated and the function receives separate security review. Prefer explicit server-maintained updates for mutable records.
 
 ### 3.2 Household and membership
-- `households.time_zone` is required and represents an IANA timezone; exact database-side validation strategy remains open below.
+- `households.time_zone` is required and represents a valid IANA timezone. Reject invalid values at the database write boundary (proposed: a narrowly scoped invoker-rights validation trigger checking PostgreSQL's supported timezone catalog); do not add a separate table solely for this check. Test both valid and invalid values.
 - `household_members` references `auth.users(id)`, has only `active`/`revoked` status, and records `revoked_at`.
-- Enforce no duplicate active membership for the same user/household.
-- Membership creation, revocation, reactivation, and account deletion are not schema-side authorization flows; they are server operations.
+- Enforce no duplicate active membership for the same user/household, while allowing a new membership episode after revocation.
+- A returning parent is treated as a new household member: create a fresh membership row rather than reactivating the revoked row. Do not restore prior household membership state, sessions, device trust, or privileges; the new active membership receives the same current parent permissions and household-data access as every other active parent. Keep the old revoked row as minimal membership history, subject to retention policy.
+- Membership creation, revocation, fresh rejoining, and account deletion are server operations, not client-controlled schema flows.
 - No owner/admin/role column, invitations, pending membership, or guest membership.
 
 ### 3.3 Child profiles and devices
@@ -76,20 +77,21 @@ Do not add extra tables for PINs, invitations, guests, wishlist, analytics, paym
 - Enforce positive cycle numbers and unique `(mission_id, cycle_number)`.
 - Enforce no more than one pending submission per mission with a partial unique index or an equivalent reviewed database constraint.
 - Review actor/time fields must be consistent with status: pending has no reviewer/review time; reviewed cycles have both. The exact check expression must be tested against all allowed transitions.
-- Approved missions are terminal. Non-approved mission deletion may remove submission history only if no points award exists. Approved mission/submission/ledger history must not be accidentally cascade-deleted.
-- Server transaction logic for submission creation, approval, redo, and mission edit/delete serialization belongs to #85, not this migration.
+- Approved missions are terminal during normal operation. A parent-authorized child deletion is an explicit data-deletion workflow: delete that child's profile, missions, submission history, and associated points-ledger awards, without affecting another child's records. Household-level durable unlock events are not child-owned and remain in place under the current progression design. This explicit deletion path is distinct from ordinary mission deletion.
+- Non-approved mission deletion may remove its submission history only if no points award exists. Approved mission/submission/ledger history must not be accidentally cascade-deleted by ordinary mission operations.
+- Server transaction logic for submission creation, approval, redo, child deletion, and mission edit/delete serialization belongs to #85, not this migration.
 
 ### 3.5 Points and progression
-- `points_ledger` is append-only during normal application operation. Unique `submission_id` prevents duplicate awards.
+- `points_ledger` is append-only during normal operation. Unique `submission_id` prevents duplicate awards. The explicit parent-authorized deletion of one child is an approved exception that removes only that child's associated ledger entries and history; other children's records remain untouched.
 - Use composite relationships or equivalent constraints so ledger household, child, and submission all refer to the same household and the submission's assigned child.
 - Do not store mutable balances. Derive totals from the ledger.
 - `household_unlocks` stores durable unlock events with unique `(household_id, location_key)`; location keys are limited to the three approved bundled locations.
-- Unlock thresholds, seasonal calculation, approval-date treatment, and household-timezone business logic remain in tested server logic. This schema stores unlock snapshots only.
+- Unlock thresholds, seasonal calculation, approval-date treatment, and household-timezone business logic remain in tested server logic. This schema stores unlock snapshots only. Unlock records are household-level durable events and are retained when an individual child is deleted; a full household deletion removes them.
 
 ## 4. Proposed index set
 
 Create only indexes justified by FK enforcement, uniqueness, or expected query paths:
-- `household_members(user_id, household_id)` plus unique active household/user membership enforcement.
+- `household_members(user_id, household_id)` plus a partial unique index enforcing at most one active membership for a household/user pair. Do not impose permanent uniqueness that prevents a fresh membership episode after a revoked row.
 - `child_profiles(household_id)`.
 - `household_devices(household_id)` and unique credential hash.
 - `missions(household_id, assigned_child_id)`.
@@ -115,23 +117,27 @@ Review the actual query patterns before adding speculative indexes. Confirm all 
 
 The schema migration should enable RLS on every new table in the exposed `public` schema, but it should not create client policies or grants. With no policies and no client grants, the new tables remain unavailable to browser roles. #74 separately owns the reviewed grants and policies. Confirm the actual Data API exposure configuration before any later client access is considered.
 
-## 6. Decisions required before SQL is drafted
+## 6. Founder decisions captured; implementation details to carry forward
 
-The merged schema proposal establishes the table inventory, but these details need explicit resolution before a safe DDL implementation can be finalized. Recommended defaults are proposals, not approved decisions.
+The following product/data-lifecycle decisions are now settled for the schema and server-operation designs. They do not authorize implementation.
 
-| Decision | Why it matters | Recommended direction for founder review |
+| Topic | Founder decision | Required implementation consequence |
 |---|---|---|
-| Adult deletion and actor references | Missions, reviews, awards, and device records reference `auth.users`. Cascading account deletion could erase audit/award history; restrictive FKs could prevent account deletion when another parent remains. | Preserve household business records when one adult account is deleted. Consider nullable actor references with `ON DELETE SET NULL` for creator/reviewer/approver/pairing attribution, subject to Q5 retention review. Never cascade-delete ledger awards solely because an adult account is deleted. |
-| Child deletion with mission/award history | Child rows are referenced by missions and ledger; deleting a child must not erase earned points or historical integrity. | Restrict ordinary child deletion while approved ledger history exists. Define a separate household-deletion path for full cascade. |
-| Household deletion | The proposal expects household-owned data to be removed, but exact cascade graph must not accidentally conflict with immutable ledger history or actor FKs. | Household deletion is a separately authorized server workflow; cascade household-owned records only within that explicit transaction/process. |
-| Membership uniqueness/reactivation | “Unique active membership” needs a clear rule for a previously revoked parent returning. | Prefer one durable row per household/user pair and explicit reactivation of that row, unless audit requirements call for separate membership episodes. |
-| Timezone validation | A plain text field does not guarantee a valid IANA timezone. A subquery against `pg_timezone_names` cannot simply be used as a normal CHECK constraint. | Validate through a server-side allowlist/source of supported IANA names and test invalid values; decide whether a database-maintained reference table is warranted. |
-| Mission points bound | The design says positive integer, with 1–100 discussed but not approved as final product policy. | Keep positivity in SQL; add an upper bound only after founder confirms the product limit. |
-| Mission deletion and history | The proposal permits deleting non-approved missions and their submission history, but approved missions are terminal and ledger awards must persist. | Make FK actions prevent accidental award/history deletion; implement allowed deletion as a server-checked operation. |
-| Review-field constraints | Status and reviewer/timestamp fields must remain consistent under every transition. | Add explicit check constraints for pending vs reviewed states and test each legal state. |
-| Updated timestamps | The proposal calls for server-maintained `updated_at`, but a trigger adds a database function/security surface. | Prefer server-supplied updates; add a narrowly scoped trigger only if tests show a reliable need. |
+| Adult account deletion while another parent remains | Preserve household historical information if at least one other active parent remains. | Remove/revoke the deleting adult's membership and access. Preserve household, child, mission, submission, points, and progression data. Actor references to the deleted `auth.users` row must not block deletion or cascade-delete household history; use nullable attribution FKs with `ON DELETE SET NULL` where appropriate. |
+| Last/only adult account deletion | If both parents delete their accounts, or the household has only one parent and that parent deletes, all household data may be safely deleted. | Treat deletion of the last active parent as an explicit household teardown: remove all household-owned data, including children, missions, submissions, ledger, unlocks, and device records. The server operation must determine this transactionally from current active membership, not from stale client state. |
+| Individual child deletion | With an active parent and multiple children, deleting one child removes all data associated with that child only, including points and historical records. Other children and their data remain. | Implement an explicit child-deletion transaction that deletes the child's missions, submissions, and points-ledger entries as well as the profile. Household-level durable unlock events remain because they are household-owned, not attributable to one child. This is a deliberate deletion exception to normal append-only ledger behavior. |
+| Returning revoked parent | Treat the person as a completely new parent; do not restore the old membership. They receive parity with the other current parent. | Create a new membership episode/row after revocation rather than reactivating the old row. Do not restore previous sessions or device trust. Once active, the parent has the same current household permissions and access as other active parents. Retain only the minimum revoked-membership record needed for security/audit, subject to retention policy. |
+| Household timezone | Validate that the stored value is a valid IANA timezone; this is a minor but agreed requirement. | Enforce validation at the database write boundary and test rejection of invalid timezone strings. Prefer a small validation mechanism over an additional table. |
+| Mission points maximum | Maximum remains TBD. | Keep the database rule to a positive integer; do not encode a 100-point or other upper bound in SQL. Keep the maximum in the versioned/configurable content or rules configuration so it can be updated without a schema migration. The server must validate against the active configuration; clients cannot set or override the limit. |
 
-Do not silently choose among these decisions during SQL authoring. Resolve them with the founder and record any approved changes in the schema design proposal before migration creation.
+### Remaining schema design details (not product-policy blockers)
+
+- **Mission deletion:** ordinary deletion of an individual mission must not erase an approved award. The explicit child-deletion and last-parent household-teardown workflows above are the only currently approved broader deletion paths. Final FK actions must support these workflows without making accidental cascades possible.
+- **Review-field constraints:** status and reviewer/timestamp fields must remain consistent under every transition. Add explicit checks and test each legal state.
+- **Updated timestamps:** prefer server-supplied updates; add a narrowly scoped trigger only if a demonstrated need remains.
+- **Actor attribution:** nullable references preserve household history after an individual parent account deletion, but the attribution may become unknown. Keep only what is necessary under the counsel-gated retention policy.
+
+Record these decisions in the schema design proposal and coordinate the related transaction semantics with #85 before drafting executable SQL.
 
 ## 7. Acceptance evidence for #73
 
@@ -140,7 +146,11 @@ Do not silently choose among these decisions during SQL authoring. Resolve them 
 - [ ] Every PK, FK, unique/check constraint, and index has a documented purpose.
 - [ ] Household consistency is enforced with composite FKs, not application checks alone.
 - [ ] Invalid submission states and duplicate pending cycles are rejected by the database.
-- [ ] Ledger awards cannot be duplicated or accidentally removed by ordinary mission/child/account deletion.
+- [ ] Ledger awards cannot be duplicated or accidentally removed by ordinary mission operations; explicit child deletion removes only that child's associated awards/history, and last-parent household teardown removes all household data.
+- [ ] Deleting one parent preserves household history only while another active parent remains; deleting the last/only parent tears down all household data.
+- [ ] A returning revoked parent receives a fresh membership episode with equal current parent permissions, without restoring old membership/device/session trust.
+- [ ] Invalid IANA timezone values are rejected at the database write boundary.
+- [ ] Mission points maximum remains configurable content/rules data, not a hard-coded SQL upper bound.
 - [ ] Fresh local database migration and reset/re-application pass using synthetic fixtures.
 - [ ] Schema migration enables RLS and leaves client grants/policies unconfigured for #74.
 - [ ] No hosted Supabase project, Auth setting, Cloudflare deployment, or production resource is changed.
