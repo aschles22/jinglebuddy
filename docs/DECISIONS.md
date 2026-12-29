@@ -10,6 +10,8 @@ This is a short record of durable decisions that affect current work. GitHub iss
 - **Parent-first privacy.** Adults control accounts and settings. Child profiles should avoid directly identifying information; no child-facing ads, trackers, social features, chat, or retail links.
 - **Repository visibility** (approved by Aaron, 2026-12-28). The GitHub repository is public. Never commit credentials, secrets, real household data, or private child information.
 
+- **Help & FAQ page** (requested by Aaron, 2026-12-28): a parent-facing page at `/faq`, linked from the grown-up screens only. The two-gift homepage is unchanged.
+
 ## Authorized exploration, not implementation
 
 - **Issue #28 and related Issues #31–#33** (approved by Aaron, 2026-12-27): discovery of possible public information architecture, adult login journey, and referral hypotheses only. No routes, authentication, referrals, tracking, data collection, or production changes are authorized by that discovery decision.

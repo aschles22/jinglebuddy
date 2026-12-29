@@ -55,6 +55,8 @@ export function ParentGate({ children }: { children: React.ReactNode }) {
         </form>
         <p role="alert" className="text-landing-cranberry mt-2">{wait ? "Too many tries. Wait 30 seconds." : tries > 0 ? "That PIN did not match." : ""}</p>
         <Link className="underline" href="/">← Back to Home</Link>
+        <span aria-hidden="true"> · </span>
+        <Link className="underline" href="/faq">Help &amp; FAQ</Link>
       </Frame>
       <p className="bg-landing-cream/95 mx-auto mt-6 w-fit rounded-xl px-4 py-2 text-center text-sm">
         Early prototype with sample data. No real sign-in. Progress is saved on this device only.
