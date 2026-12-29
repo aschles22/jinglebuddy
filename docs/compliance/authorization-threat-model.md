@@ -13,7 +13,7 @@
 - Fictional household/profile fixtures are bundled with the app.
 - Mission rules are pure client-side TypeScript functions. Their `Actor` checks model intended business rules; they do not establish identity or protect a server.
 - The parent gate uses a hardcoded, visible `1234` PIN in client code.
-- Mission state, point ledger, unlocked zones, and save timestamp are stored in browser localStorage under `jinglebuddy.prototype.v1`.
+- Mission state, point ledger, unlocked zones, and save timestamp are stored in browser localStorage under `jinglebuddy.prototype.v1`. The saved shape includes `missions[]` (with a `note` schema field that the visible UI does not collect and current create actions leave blank), `ledger[]`, `unlocked[]`, `unlockedGate`, and `savedAt`. `unlockedGate` is written but is not restored as the active gate state. `loadPersisted()` checks that the three collection fields are arrays, not the shape of every record; write errors are caught silently, so a save may fail without a visible error.
 - There is no database, real authentication, server-side authorization, household isolation, production session, or share-link implementation.
 
 **Current risk posture:** the prototype is a demonstration only. A user can inspect/modify client code and localStorage, bypass the PIN, impersonate either modeled role, and alter local mission state. Do not put real household or child data into it.
