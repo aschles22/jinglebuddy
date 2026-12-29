@@ -68,3 +68,12 @@ No environment variables are currently required. If local-only configuration bec
 - If Node or npm versions are unexpected, run `nvm use` from the repository root.
 - If Playwright cannot find Chromium, run `npx playwright install chromium`.
 - Run commands from the repository root so Next.js, TypeScript, and test configuration resolve correctly.
+
+## Deploying to Cloudflare Workers
+
+Cloudflare builds and deploys from `main`. In the Worker's build settings:
+
+- Build command: `npx opennextjs-cloudflare build`
+- Deploy command: `npx opennextjs-cloudflare deploy`
+
+`npm run cf:preview` runs the Cloudflare version on your computer. Keep the address behind Cloudflare Access until public launch is approved.
