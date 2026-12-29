@@ -32,6 +32,13 @@ This file is the shared, practical guide for coding assistants and contributors.
 
 Use a branch for changes and make a focused pull request when working through GitHub. Explain what changed, what was tested, and any remaining limitations. Routine work does not require simulated executive roles, handoff documents, or mandatory AI sign-offs.
 
+## Ideas versus current work
+
+- **"Log: …"** means record a GitHub issue and build nothing. Label it `idea` (someday) or `research` (needs investigating before a decision). Include the idea, why it matters, open questions and when to revisit it.
+- **"Build: …"** means implement it on a branch with a pull request.
+- If it is unclear which was meant, log it and ask.
+- Only Aaron moves an issue to `current-phase`. Do not build from an `idea` or `research` issue without his request. Research on it is fine when he asks.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
