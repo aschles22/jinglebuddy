@@ -31,7 +31,7 @@ export type Actor = { role: "parent" | "kid_mode"; householdId: string } | null;
 export type Action =
   | { type: "create"; id: string; title: string; note?: string; points: number }
   | { type: "assign"; id: string; childId: string }
-  | { type: "submit"; id: string }
+  | { type: "submit"; id: string; childId: string }
   | { type: "approve"; id: string }
   | { type: "redo"; id: string }
   | { type: "edit"; id: string; title: string; note: string; points: number }
@@ -106,6 +106,7 @@ export function apply(state: State, action: Action, actor: Actor, today: string)
       if (!state.children.some((c) => c.id === action.childId)) return fail(400, "Pick a child.");
       return { ok: true, state: update({ status: "Assigned", childId: action.childId }) };
     case "submit":
+      if (mission.childId !== action.childId) return fail(403, "That mission belongs to someone else.");
       if (mission.status !== "Assigned" && mission.status !== "Redo Requested") return wrongStep;
       return { ok: true, state: update({ status: "Pending Approval", attempts: mission.attempts + 1 }) };
     case "redo":

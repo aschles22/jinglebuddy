@@ -21,7 +21,7 @@ Sample fictional household for specification and test fixtures:
 - **Child profiles (no email, password, DOB, real name, photo, or voice):** `Sparkle Elf` (`child_demo_1`, avatar: `reindeer`) and `Dasher 1` (`child_demo_2`, avatar: `snowman`)
 
 1. **Parent creates a mission:** As an authenticated parent, I can create a mission with a title, optional short note, and positive integer point value.
-2. **Parent assigns a mission to a child profile:** As an authenticated parent, I can assign a mission to a child profile in my household.
+2. **Parent assigns a mission to a child profile:** As an authenticated parent, I can assign a mission to a child profile in my household. Choosing several profiles creates a separate copy for each, with its own status and points.
 3. **Child views assigned missions:** In Kid Mode, a child can view their `Assigned` and `Redo Requested` missions with point values and clear status labels.
 4. **Child marks a mission complete:** In Kid Mode, a child can submit a mission for review, moving it to `Pending Approval` without awarding points.
 5. **Parent reviews pending missions:** As an authenticated parent, I can view all `Pending Approval` submissions with the child code name, mission title, and point value.

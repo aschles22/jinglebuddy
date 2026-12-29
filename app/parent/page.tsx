@@ -16,7 +16,7 @@ export default function ParentDashboard() {
   const { state, today, setToday, run, error, setUnlocked, clearError } = useGame();
   const [title, setTitle] = useState("");
   const [points, setPoints] = useState(DEFAULT_POINTS);
-  const [childId, setChildId] = useState(state.children[0].id);
+  const [childIds, setChildIds] = useState<string[]>([state.children[0].id]);
   const [editing, setEditing] = useState<Mission | null>(null);
   const pending = state.missions.filter((m) => m.status === "Pending Approval");
   const others = state.missions.filter((m) => m.status !== "Pending Approval");
@@ -26,12 +26,16 @@ export default function ParentDashboard() {
 
   function create(event: React.FormEvent) {
     event.preventDefault();
-    const id = crypto.randomUUID();
-    const steps = [
-      { type: "create", id, title, points },
-      { type: "assign", id, childId },
-    ] as const;
-    if (run([...steps], "parent")) setTitle("");
+    if (childIds.length === 0) return;
+    // Each child gets their own copy, so completion and approval stay separate.
+    const steps = childIds.flatMap((childId) => {
+      const id = crypto.randomUUID();
+      return [
+        { type: "create", id, title, points },
+        { type: "assign", id, childId },
+      ] as const;
+    });
+    if (run(steps, "parent")) setTitle("");
   }
 
   function save(event: React.FormEvent) {
@@ -100,10 +104,21 @@ export default function ParentDashboard() {
         <input aria-label="Mission name" list="templates" placeholder="Mission name" className={`${field} grow`} value={title} onChange={(e) => setTitle(e.target.value)} />
         <datalist id="templates">{TEMPLATES.map((t) => <option key={t} value={t} />)}</datalist>
         <input aria-label="Points" type="number" className={`${field} w-24`} value={points} onChange={(e) => setPoints(Number(e.target.value))} />
-        <select aria-label="Child" className={field} value={childId} onChange={(e) => setChildId(e.target.value)}>
-          {state.children.map((c) => <option key={c.id} value={c.id}>{c.nickname}</option>)}
-        </select>
-        <button className={button}>Add mission</button>
+        <fieldset className="flex w-full flex-wrap gap-4">
+          <legend>Assign to</legend>
+          {state.children.map((c) => (
+            <label key={c.id} className="flex items-center gap-2 py-1">
+              <input
+                type="checkbox"
+                checked={childIds.includes(c.id)}
+                onChange={(e) => setChildIds(e.target.checked ? [...childIds, c.id] : childIds.filter((id) => id !== c.id))}
+              />
+              {c.nickname}
+            </label>
+          ))}
+        </fieldset>
+        {childIds.length === 0 && <p className="w-full">Choose at least one child.</p>}
+        <button className={`${button} disabled:opacity-50`} disabled={childIds.length === 0}>Add mission</button>
       </form>
       <p role="alert" className="text-cranberry mt-2">{error}</p>
 

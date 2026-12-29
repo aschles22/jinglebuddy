@@ -18,7 +18,7 @@ function must(state: State, action: Action, actor: Actor = parent, date = "2027-
 function pending(state: State = start(), id = "m", points = 15, date?: string) {
   state = must(state, { type: "create", id, title: "Tidy", points }, parent, date);
   state = must(state, { type: "assign", id, childId: "a" }, parent, date);
-  return must(state, { type: "submit", id }, kid, date);
+  return must(state, { type: "submit", id, childId: "a" }, kid, date);
 }
 
 const approve = (state: State, id = "m", date?: string) => must(state, { type: "approve", id }, parent, date);
@@ -36,10 +36,23 @@ describe("mission loop", () => {
     expect(status(done, { type: "approve", id: "m" }, parent)).toBe(409);
   });
 
+  it("keeps each child's copy of a mission separate", () => {
+    let state = start();
+    for (const [id, childId] of [["m-a", "a"], ["m-b", "b"]]) {
+      state = must(state, { type: "create", id, title: "Tidy", points: 15 });
+      state = must(state, { type: "assign", id, childId });
+    }
+    expect(status(state, { type: "submit", id: "m-a", childId: "b" }, kid)).toBe(403);
+    state = must(state, { type: "submit", id: "m-a", childId: "a" }, kid);
+    expect(state.missions.map((m) => m.status)).toEqual(["Pending Approval", "Assigned"]);
+    state = approve(state, "m-a");
+    expect([totalPoints(state, "a"), totalPoints(state, "b")]).toEqual([15, 0]);
+  });
+
   it("lets a redo be resubmitted", () => {
     let state = must(pending(), { type: "redo", id: "m" });
     expect(state.missions[0].status).toBe("Redo Requested");
-    state = must(state, { type: "submit", id: "m" }, kid);
+    state = must(state, { type: "submit", id: "m", childId: "a" }, kid);
     expect(state.missions[0]).toMatchObject({ status: "Pending Approval", attempts: 2 });
   });
 
