@@ -98,7 +98,8 @@ export default function ParentDashboard() {
         Start over
       </button>{" "}
       <button className={`${quiet}`} onClick={() => setUnlocked(false)}>Lock</button>{" "}
-      <Link className="underline" href="/kid">Kid Mode</Link>
+      <Link className="underline" href="/kid">Kid Mode</Link>{" "}
+      <Link className="underline" href="/faq">Help &amp; FAQ</Link>
 
       <label className="mt-4 block">
         Test date{" "}
