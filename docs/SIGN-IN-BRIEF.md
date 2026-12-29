@@ -77,7 +77,7 @@ All decisions below are **design direction only**. They do not authorize impleme
 | --- | --- | --- |
 | Q1 — Device scope and pairing | **APPROVED** | Both shared family and child-owned devices; adult pairing and parent-controlled individual revocation. |
 | Q2 — Session/device duration | **APPROVED** | Policy targets and lifecycle behavior are defined in section 2.8. |
-| Q3 — Visitor flows | **OPEN** | Define first-time, returning, expired, signed-out, unlinked, linked, and recovery entry flows for parents and children. |
+| Q3 — Visitor flows | **APPROVED** | Explicit For Grown-Ups / Kid Mode entry split and deterministic server-resolved routing across all nine journeys; see sections 4 and 5. |
 | Q4 — Account/PIN recovery | **OPEN** | Magic-link email access/recovery, changed/lost email, adult verification, parent PIN reset, and protection against child-triggered recovery. |
 | Q5 — Privacy and consent | **OPEN — COUNSEL REQUIRED** | Cookie consent/notice, child privacy, parent notice/consent, retention, deletion, jurisdiction and vendor data-flow questions. |
 | Q6 — Supabase/Postgres configuration | **PARTIALLY DECIDED** | Supabase Auth + Postgres selected as provider direction. Project/environment setup, plan, region, schema, RLS policy matrix, backups, and operational configuration remain open. |
@@ -85,16 +85,47 @@ All decisions below are **design direction only**. They do not authorize impleme
 | Q8 — Kid Mode session restriction | **OPEN** | Define the exact server-side authorization model and how the restricted device credential/mode prevents parent access, including direct API requests and session isolation. |
 | Q9 — Parent PIN design | **OPEN** | Server-side hash/storage, rate limits, lockout/abuse controls, re-authentication frequency, reset/recovery, and audit requirements. |
 
-## 5. Visitor-flow outline (approved portions only)
+## 5. Q3 — Approved entry split and server-driven visitor journeys
 
-- **First-time parent, unlinked device:** parent chooses For Grown-Ups → requests a magic link to the adult email → completes adult authentication → completes adult-controlled device pairing → enters parent experience. Exact screens, callback handling, and edge cases remain part of Q3 and implementation design.
-- **First-time child / unlinked device:** taps Kid Mode → sees “Ask a grown-up to set this up” → cannot self-register or self-pair.
-- **Returning child / linked device:** taps Kid Mode → server validates the household-device link and its expiry/revocation → opens child picker in restricted Kid Mode. The server must reject parent-only operations.
-- **Returning parent:** requests/completes adult magic-link authentication as needed; adult session is subject to the 12-hour inactivity and seven-day absolute limits. Exact returning-session UX is part of Q3.
-- **Cleared cookie / expired or revoked device:** device is treated as unlinked → adult authentication and pairing required before Kid Mode can be used.
-- **Lost device:** parent revokes that individual device from another authorized adult session; server rejects the revoked credential.
-- **Parent sign-out:** current adult session ends; device link may remain. Sign-out-everywhere revokes all adult sessions and does not silently restore them from the device link.
+The homepage retains the approved two-gift entry points: **For Grown-Ups** and **Kid Mode**. The entry choice expresses intent; it is not proof of authorization. The server resolves authoritative adult-session and household-device state before granting protected access.
+
+### Conceptual server-resolved states
+
+These are application-level routing states, not Supabase session types:
+
+- `UNLINKED`: no valid household-device credential is presented.
+- `DEVICE_LINKED_ADULT_SIGNED_OUT`: device link is valid, but no valid adult session is present.
+- `ADULT_AUTHENTICATED`: adult identity/session is valid and authorized for the household.
+- `KID_MODE`: valid linked device is operating within restricted child-facing capabilities.
+- `DEVICE_EXPIRED`: device-link lifetime has elapsed.
+- `DEVICE_REVOKED`: device link has been explicitly revoked.
+- `SESSION_EXPIRED`: adult session is expired, inactive beyond policy, or otherwise invalid.
+
+The server must derive these states from authoritative credentials and records. Client flags, URL parameters, cached UI state, and browser history cannot grant access. If authorization cannot be verified (including service/network failure), protected access fails closed.
+
+### Nine required journeys
+
+1. **First-visit parent:** choose For Grown-Ups → request adult magic link → complete adult authentication → create/join household as applicable → explicitly pair the device → enter parent experience. Pairing is an adult action.
+2. **First-visit unlinked child:** choose Kid Mode → server resolves `UNLINKED` → show “Ask a grown-up to set this up.” No child account, self-registration, or self-pairing.
+3. **Returning adult on a linked device:** choose For Grown-Ups → server validates adult session, household membership, and device context → enter parent dashboard only when adult authorization is valid; otherwise continue through adult magic-link authentication.
+4. **Returning child on a linked device:** choose Kid Mode → server validates device credential, expiry, revocation, and household status → enter restricted Kid Mode and child picker. A device link alone never grants parent privileges.
+5. **Expired/revoked session or device:** distinguish `SESSION_EXPIRED`, `DEVICE_EXPIRED`, and `DEVICE_REVOKED`. Require adult re-authentication and/or re-pairing as appropriate; never silently elevate access or treat a revoked credential as valid.
+6. **Cleared cookies:** missing device credential resolves to `UNLINKED`; an adult must authenticate and pair again. Do not attempt to infer or restore a device identity from client storage.
+7. **Multi-child picker:** show only child profiles belonging to the validated household. Validate the selected child and household relationship server-side on every protected request; never trust a client-supplied child ID.
+8. **Kid-to-parent switch:** require adult authentication/re-authentication before parent capabilities are exposed. Kid Mode state or a device-link cookie cannot satisfy adult authorization. Exact PIN design remains Q9.
+9. **Sign-out/device removal:** current-device adult sign-out ends the adult session while the device link may remain valid for restricted Kid Mode. Removing/revoking a device invalidates that link server-side. Sign-out-everywhere revokes adult sessions and a device link must not restore adult access. Device removal and adult sign-out are distinct actions.
+
+### Cross-journey requirements
+
+- Server-side authorization on every protected route and operation, including direct API requests.
+- No trust in client-supplied role, household, child, or permission claims.
+- No redirect loops for missing, invalid, expired, or revoked credentials.
+- Authorization failures and unavailable verification fail closed.
+- Browser back/forward navigation and cached pages must not restore access after sign-out or revocation; sensitive responses must be handled with appropriate cache controls.
+- Keep adult-session expiry distinct from device-link expiry and revocation.
+- State transitions must preserve the Q1 adult-pairing and Q2 session/device-link lifecycle decisions.
+- This is approved routing and UX architecture only; implementation details, server authorization design, and security validation remain separate work.
 
 ## 6. Suggested next decisions
 
-Q3 → Q4 → Q8 → Q9 → Q6 remaining configuration details → Q5 counsel review and launch requirements. Revisit dependencies as needed; do not treat this order as implementation authorization.
+Q4 → Q8 → Q9 → Q6 remaining configuration details → Q5 counsel review and launch requirements. Revisit dependencies as needed; do not treat this order as implementation authorization.
