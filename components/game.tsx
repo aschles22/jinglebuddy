@@ -22,17 +22,8 @@ const Context = createContext<Game | null>(null);
 export const useGame = () => useContext(Context)!;
 
 export function GameProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState(() => {
-    const fresh = initialState(household.id, household.children);
-    const saved = loadPersisted();
-    if (!saved) return fresh;
-    return {
-      ...fresh,
-      missions: saved.missions as State["missions"],
-      ledger: saved.ledger as State["ledger"],
-      unlocked: saved.unlocked as State["unlocked"],
-    };
-  });
+  const [state, setState] = useState(() => initialState(household.id, household.children));
+  const [loaded, setLoaded] = useState(false);
   // Test date: the map is closed after December 23, so the prototype lets you choose "today".
   const [today, setToday] = useState("2027-12-01");
   const [error, setError] = useState("");
@@ -40,10 +31,19 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   // The PIN gate always starts locked; unlockedGate is persisted for the dashboard-only convenience state.
   const [unlocked, setUnlocked] = useState(false);
 
-  // ENG-004: persist prototype progress on this device only.
+  // ENG-004: saved progress is read after the first render, so it matches the server's HTML.
   useEffect(() => {
+    const saved = loadPersisted();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of browser-only storage
+    if (saved) setState((fresh) => ({ ...fresh, missions: saved.missions as State["missions"], ledger: saved.ledger as State["ledger"], unlocked: saved.unlocked as State["unlocked"] }));
+    setLoaded(true);
+  }, []);
+
+  // Never save before loading, or the empty start state would overwrite saved progress.
+  useEffect(() => {
+    if (!loaded) return;
     savePersisted({ missions: state.missions, ledger: state.ledger, unlocked: state.unlocked, unlockedGate: unlocked, savedAt: new Date().toISOString() });
-  }, [state.missions, state.ledger, state.unlocked, unlocked]);
+  }, [loaded, state.missions, state.ledger, state.unlocked, unlocked]);
 
   function run(action: Action | Action[], role: "parent" | "kid_mode") {
     let next = state;
