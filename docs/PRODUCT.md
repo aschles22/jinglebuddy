@@ -65,9 +65,9 @@ See the [data inventory](compliance/data-inventory.md), [authorization threat mo
 
 ## Current implementation boundaries
 
-The application uses Next.js App Router, React, TypeScript, and Tailwind CSS. The parent and kid experiences use fictional sample data. Mission rules are modeled in local TypeScript functions; state is in memory and resets on refresh.
+The application uses Next.js App Router, React, TypeScript, and Tailwind CSS. The parent and kid experiences use fictional seeded household/profile data. Mission rules are modeled in local TypeScript functions.
 
-There is no database, real sign-in, production authorization, payment flow, analytics, or public product launch. Do not imply otherwise.
+**Prototype progress is persisted in browser localStorage on the same device/browser profile** (see `lib/persist.ts`). It is not a server database, is not encrypted by the app, does not sync across devices, and is not production persistence. The app has no real sign-in, server-side authorization, payment flow, analytics, or approved public product launch. The prototype accepts mission text input; do not enter real family or child information.
 
 ## Future exploration
 
