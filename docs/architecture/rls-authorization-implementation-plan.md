@@ -137,3 +137,39 @@ Before converting this plan into implementation tickets, settle:
 The high-level environment direction is settled for planning: current resources are development-only; establish a separate production environment before friends-and-family beta; defer staging unless later justified. The detailed production cutover checklist and each production change remain subject to separate founder approval.
 
 No implementation work should begin solely because this planning document is merged.
+
+
+## 7. Local RLS membership-lookup spot-check evidence (2026-12-29)
+
+A focused proof-of-safety exercise was completed against the local Supabase stack only (Postgres 17.12 at 127.0.0.1:54322), using synthetic identities and household records. No hosted project was accessed or changed.
+
+### Environment and schema observations
+
+- All eight application tables have RLS enabled; `FORCE ROW LEVEL SECURITY` is not enabled.
+- The initial schema has no application RLS policies and no table privileges granted to `anon`, `authenticated`, or `service_role`.
+- The `private` schema is not exposed to client roles. The three existing trigger functions are `SECURITY INVOKER` with a fixed `search_path=pg_catalog`; no membership helper exists.
+- `household_members` has a partial unique index on `(household_id, user_id)` for active episodes and an index on `user_id`.
+- The local `auth.uid()` reads the request JWT subject claim. The `anon` and `authenticated` roles do not have RLS bypass; `service_role` does and must remain server-only.
+
+### Focused test performed
+
+A transaction created two synthetic adults, two households, and active/revoked membership episodes. Temporary test-only grants and policies were applied and evaluated under `SET LOCAL ROLE authenticated` with synthetic JWT subject claims. The test demonstrated:
+
+- Each adult could see only their own active membership row.
+- Each adult could see only the household with their active membership.
+- A revoked membership did not grant household access.
+- The membership subquery evaluated without recursive-policy errors.
+
+A second transaction repeated the pattern for `child_profiles`: adult A saw exactly the child profile in household A and did not see the profile in household B.
+
+Both transactions ended in `ROLLBACK`. A follow-up check confirmed zero synthetic auth users, zero synthetic households, and zero temporary `rls_spike_%` policies remained. A separate grant inventory returned zero rows for `anon`, `authenticated`, and `service_role` across the public application tables.
+
+### Result and limits
+
+This is evidence that a self-only active-membership SELECT policy on `household_members`, combined with an `EXISTS` check against that table on a household-scoped table, is a viable **non-recursive, invoker-safe policy pattern** on the current local schema. It supports continuing without a `SECURITY DEFINER` membership helper for this pattern.
+
+This was a focused manual spot check, not a complete RLS implementation, automated regression suite, full CRUD matrix, server/API authorization test, or independent security review. It did not test every application table, forged identifiers, anonymous requests, direct writes under a future grant set, Kid Mode endpoints/RPCs, views/functions, or service-role handler authorization. No policies or grants were retained. The seven-table SELECT grant/policy design and server-only treatment of `household_devices` remain to be implemented and verified under the separately approved scope. No hosted or production change is authorized by this evidence.
+
+### Updated next step
+
+Use this proven pattern as the starting point for the #74 policy implementation design. Keep the remaining verification proportionate: add targeted negative checks for anonymous access, direct writes, and one additional representative household-scoped table as needed; do not treat this spot check as satisfying the full #74 acceptance criteria.
