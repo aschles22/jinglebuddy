@@ -24,6 +24,7 @@ It does **not** own:
 - Operation-specific household/mission/device endpoints and domain transactions — #85.
 - Operational backups, monitoring, incident response, and retention runbooks — #76.
 - Production project provisioning, production region selection, hosted migrations, or real data.
+- Final product definition or redesign of achievements, points-based progression, North Pole locations, unlock criteria, or their presentation. These are explicitly deferred to [the pre-beta achievement/progression product review](../product/achievement-and-progression-redesign.md) (tracking issue to be added).
 
 ## 2. Proposed schema inventory
 
@@ -38,7 +39,7 @@ The implementation should create only these eight tables in `public`:
 | `missions` | One parent-authored mission per child assignment | Household FK; creator reference; composite FK to child in same household; positive points; no mutable status column |
 | `mission_submissions` | One row per submission cycle | Composite household/mission relationship; positive cycle; constrained status/review fields; one pending cycle per mission |
 | `points_ledger` | Immutable approved points awards | One unique award per submission; household/child/submission consistency; positive points |
-| `household_unlocks` | Durable one-time North Pole location unlocks | Unique household/location; allowlisted location key; non-negative qualifying points and positive threshold |
+| `household_unlocks` | Provisional record of household-level achievement/unlock events | Unique household/location; allowlisted location key; non-negative qualifying points and positive threshold; subject to pre-beta product redesign |
 
 `auth.users` remains Supabase-managed and is not created or modified by this schema migration.
 
@@ -77,7 +78,7 @@ Do not add extra tables for PINs, invitations, guests, wishlist, analytics, paym
 - Enforce positive cycle numbers and unique `(mission_id, cycle_number)`.
 - Enforce no more than one pending submission per mission with a partial unique index or an equivalent reviewed database constraint.
 - Review actor/time fields must be consistent with status: pending has no reviewer/review time; reviewed cycles have both. The exact check expression must be tested against all allowed transitions.
-- Approved missions are terminal during normal operation. A parent-authorized child deletion is an explicit data-deletion workflow: delete that child's profile, missions, submission history, and associated points-ledger awards, without affecting another child's records. Household-level durable unlock events are not child-owned and remain in place under the current progression design. This explicit deletion path is distinct from ordinary mission deletion.
+- Approved missions are terminal during normal operation. A parent-authorized child deletion is an explicit data-deletion workflow: delete that child's profile, missions, submission history, and associated points-ledger awards, without affecting another child's records. Household-level achievement/unlock records are not child-owned; the current planning assumption is to retain them when one child is deleted. The full achievement/progression model and its rules remain provisional and must be redesigned before beta. See the pre-beta product item.
 - Non-approved mission deletion may remove its submission history only if no points award exists. Approved mission/submission/ledger history must not be accidentally cascade-deleted by ordinary mission operations.
 - Server transaction logic for submission creation, approval, redo, child deletion, and mission edit/delete serialization belongs to #85, not this migration.
 
@@ -85,8 +86,10 @@ Do not add extra tables for PINs, invitations, guests, wishlist, analytics, paym
 - `points_ledger` is append-only during normal operation. Unique `submission_id` prevents duplicate awards. The explicit parent-authorized deletion of one child is an approved exception that removes only that child's associated ledger entries and history; other children's records remain untouched.
 - Use composite relationships or equivalent constraints so ledger household, child, and submission all refer to the same household and the submission's assigned child.
 - Do not store mutable balances. Derive totals from the ledger.
-- `household_unlocks` stores durable unlock events with unique `(household_id, location_key)`; location keys are limited to the three approved bundled locations.
-- Unlock thresholds, seasonal calculation, approval-date treatment, and household-timezone business logic remain in tested server logic. This schema stores unlock snapshots only. Unlock records are household-level durable events and are retained when an individual child is deleted; a full household deletion removes them.
+- `household_unlocks` is currently envisioned as a record of household-level durable achievement/unlock events, unique by `(household_id, location_key)`; location keys are limited to the three currently bundled locations only as a provisional implementation assumption.
+- The founder confirms that achievements should be treated as household achievements for the current design: deleting one child does not erase already-earned household achievements, even if removing that child's points would put the household below the original threshold. However, the entire achievement/progression experience—including what achievements mean, how points contribute, thresholds, location unlocks, seasonal rules, and presentation—is a future product-design workstream and will be reworked before beta. Do not treat the current implementation as the final beta product design.
+- Until that pre-beta product review is complete, any schema or server implementation involving `household_unlocks`, threshold snapshots, seasonal calculations, or progression semantics must be treated as provisional and must not make future redesign unnecessarily difficult.
+- Unlock thresholds, seasonal calculation, approval-date treatment, and household-timezone business logic remain outside the final product decision. This schema stores only the currently proposed provisional snapshot shape. Revisit it against the approved pre-beta design before beta implementation.
 
 ## 4. Proposed index set
 
@@ -125,10 +128,11 @@ The following product/data-lifecycle decisions are now settled for the schema an
 |---|---|---|
 | Adult account deletion while another parent remains | Preserve household historical information if at least one other active parent remains. | Remove/revoke the deleting adult's membership and access. Preserve household, child, mission, submission, points, and progression data. Actor references to the deleted `auth.users` row must not block deletion or cascade-delete household history; use nullable attribution FKs with `ON DELETE SET NULL` where appropriate. |
 | Last/only adult account deletion | If both parents delete their accounts, or the household has only one parent and that parent deletes, all household data may be safely deleted. | Treat deletion of the last active parent as an explicit household teardown: remove all household-owned data, including children, missions, submissions, ledger, unlocks, and device records. The server operation must determine this transactionally from current active membership, not from stale client state. |
-| Individual child deletion | With an active parent and multiple children, deleting one child removes all data associated with that child only, including points and historical records. Other children and their data remain. | Implement an explicit child-deletion transaction that deletes the child's missions, submissions, and points-ledger entries as well as the profile. **Open detail:** household-level durable unlock events are not child-attributed; the current proposal retains them, consistent with the durable-unlock design, unless the founder wants child deletion to trigger a household progression recalculation or reset. This is a deliberate deletion exception to normal append-only ledger behavior. |
+| Individual child deletion | With an active parent and multiple children, deleting one child removes all data associated with that child only, including points and historical records. Other children and their data remain. | Implement an explicit child-deletion transaction that deletes the child's missions, submissions, and points-ledger entries as well as the profile. Household-level achievement/unlock records remain; this is an approved household-achievement rule for the current design. The overall achievement/progression design remains provisional and must be reworked before beta. |
 | Returning revoked parent | Treat the person as a completely new parent; do not restore the old membership. They receive parity with the other current parent. | Create a new membership episode/row after revocation rather than reactivating the old row. Do not restore previous sessions or device trust. Once active, the parent has the same current household permissions and access as other active parents. Retain only the minimum revoked-membership record needed for security/audit, subject to retention policy. |
 | Household timezone | Validate that the stored value is a valid IANA timezone; this is a minor but agreed requirement. | Enforce validation at the database write boundary and test rejection of invalid timezone strings. Prefer a small validation mechanism over an additional table. |
 | Mission points maximum | Maximum remains TBD. | Keep the database rule to a positive integer; do not encode a 100-point or other upper bound in SQL. Keep the maximum in the versioned/configurable content or rules configuration so it can be updated without a schema migration. The server must validate against the active configuration; clients cannot set or override the limit. |
+| Household achievements and progression | For the current design, achievements/unlocks are household-level durable achievements. Deleting one child does not revoke an already-earned achievement, even if the remaining points would fall below the original threshold. This is not approval of the current achievement model as the final beta design. | Retain household-level achievements when an individual child is deleted. Track a separate pre-beta product-design/rework item covering the full achievement/progression experience; revisit the schema and server behavior against that approved design before beta. |
 
 ### Remaining schema design details (not product-policy blockers)
 
@@ -137,7 +141,7 @@ The following product/data-lifecycle decisions are now settled for the schema an
 - **Updated timestamps:** prefer server-supplied updates; add a narrowly scoped trigger only if a demonstrated need remains.
 - **Actor attribution:** nullable references preserve household history after an individual parent account deletion, but the attribution may become unknown. Keep only what is necessary under the counsel-gated retention policy.
 
-Record these decisions in the schema design proposal and coordinate the related transaction semantics with #85 before drafting executable SQL.
+Record these decisions in the schema design proposal and coordinate the related transaction semantics with #85 before drafting executable SQL. The achievement/progression tables and business rules must also be revisited against the pre-beta product item before beta.
 
 ## 7. Acceptance evidence for #73
 
@@ -151,6 +155,7 @@ Record these decisions in the schema design proposal and coordinate the related 
 - [ ] A returning revoked parent receives a fresh membership episode with equal current parent permissions, without restoring old membership/device/session trust.
 - [ ] Invalid IANA timezone values are rejected at the database write boundary.
 - [ ] Mission points maximum remains configurable content/rules data, not a hard-coded SQL upper bound.
+- [ ] Household achievements remain after individual child deletion under the current provisional design; achievement/progression semantics are revisited before beta.
 - [ ] Fresh local database migration and reset/re-application pass using synthetic fixtures.
 - [ ] Schema migration enables RLS and leaves client grants/policies unconfigured for #74.
 - [ ] No hosted Supabase project, Auth setting, Cloudflare deployment, or production resource is changed.
@@ -167,4 +172,4 @@ This proposal is for planning and founder review only. It does not authorize:
 - Creating or provisioning production resources, selecting the production region, or applying production migrations.
 - Real household/child data, tester onboarding, or removing Cloudflare Access.
 
-The next step after this planning proposal is to resolve the decisions in Section 6, then produce a concrete migration/DDL review for explicit founder approval. Only after that approval should local migration implementation begin.
+The next step after this planning proposal is to resolve the remaining schema details, then produce a concrete migration/DDL review for explicit founder approval. Only after that approval should local migration implementation begin. The achievement/progression design is a separate pre-beta product gate and must be revisited before beta.
