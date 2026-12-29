@@ -36,8 +36,8 @@ Keep each applicable item **NOT STARTED**, **PENDING**, or **BLOCKED** until the
 ## 3. Child safety and data minimization
 
 - [ ] Confirm child profiles use only approved non-identifying data; no child email, password, real name, birth date, photo, voice recording, location or contact details unless separately justified, reviewed and explicitly approved.
-- [ ] Ensure free-text mission/wishlist fields warn against entering sensitive or identifying information and have appropriate moderation/retention controls.
-- [ ] Keep child-authored wishes separate from adult-curated product suggestions and affiliate URLs.
+- [ ] Ensure free-text mission fields warn against entering sensitive or identifying information and have appropriate moderation/retention controls. **Conditional if wishlist functionality is separately approved:** apply an equivalent review to wish fields.
+- [ ] **Conditional — only if wishlist/product matching is separately approved:** keep child-authored wishes separate from adult-curated product suggestions and affiliate URLs.
 - [ ] Ensure no child-facing ads, behavioral trackers, social feeds, chat, child-to-child discovery, retailer links, sponsored ranking or purchase prompts.
 - [ ] Do not send child identity, household/profile identifiers, or raw child content to third parties by default.
 - [ ] Verify parent controls all account, household, sharing, settings and billing actions.
@@ -50,19 +50,19 @@ Keep each applicable item **NOT STARTED**, **PENDING**, or **BLOCKED** until the
 - [ ] Complete server-side authentication and authorization design before real persistence or child data.
 - [ ] Test household isolation with negative tests for every table, server action, API route, file, export and background job.
 - [ ] Verify RLS policies under actual user sessions; test bypass attempts and ensure service-role credentials are server-only.
-- [ ] Define adult invitation, equal parent-admin, guest view-only, device pairing and revocation permissions separately.
+- [ ] Define equal parent-admin, device pairing and revocation permissions for the approved sign-in/device scope. **Conditional if household invitations or guest sharing are separately approved:** define invitation and guest view-only permissions separately.
 - [ ] Test Kid Mode restrictions server-side; client-side roles, PINs and hidden UI are not security controls.
 - [ ] Define session expiry, cookie attributes, rotation, logout, device removal, account recovery, re-authentication and compromised-account response.
 - [ ] **CONDITIONAL — only if share links are separately approved:** test token entropy, scope, expiry, revocation, forwarding, link previews/crawlers, referrer leakage, caching and access logging.
 - [ ] Define secret storage, rotation, access audit, environment separation and incident-response procedures.
-- [ ] Complete abuse/rate-limit tests for authentication, recovery, invitations, share links and mission actions.
+- [ ] Complete abuse/rate-limit tests for authentication, recovery and mission actions. **Conditional if invitations or share links are separately approved:** test those endpoints too.
 - [ ] Complete independent threat-model review and resolve high-risk findings before gated work proceeds.
 
 ## 5. Retention, deletion and backup verification
 
 - [ ] Approve field-level retention schedule with counsel and document owner.
-- [ ] Implement parent-initiated deletion for accounts, household membership, child profiles, missions, point ledger, guest links and related metadata.
-- [ ] Verify deletion cascades across primary DB, auth provider, support systems, email provider, retailer/affiliate systems and other processors where applicable.
+- [ ] Implement parent-initiated deletion for accounts, household membership, child profiles, missions, point ledger and related metadata. **Conditional if guest links are separately approved:** include guest-link records and access metadata.
+- [ ] Verify deletion cascades across the primary DB, auth provider and any selected support/email processors. **Conditional if retailer/affiliate integrations are separately approved:** include those processors and attribution records.
 - [ ] Document exceptions for legally required records and minimize retained data.
 - [ ] Test backup restore followed by reapplication of deletion requests; prove deleted data does not silently reappear.
 - [ ] Test expired session and device cleanup. **Conditional if invitations or guest links are separately approved:** test invitation and guest-link expiry/cleanup.
@@ -72,8 +72,8 @@ Keep each applicable item **NOT STARTED**, **PENDING**, or **BLOCKED** until the
 
 - [ ] Complete vendor/subprocessor inventory and security/privacy review before enabling each service.
 - [ ] Review DPAs, privacy terms, subprocessors, data residency, transfer mechanisms, breach notice, deletion and support access.
-- [ ] Verify no production data is sent to development tools, external AI systems, analytics, font/CDN providers or error trackers without review.
-- [ ] Confirm retailer/affiliate programs permit the proposed adult-facing use and that terms do not require prohibited child-directed communications or tracking.
+- [ ] Verify no production data is sent to development tools, external AI systems, analytics, font/CDN providers or error trackers without review. Analytics/tracking remains unapproved and outside the first slice.
+- [ ] **Conditional — only if adult-facing affiliate commerce is separately approved:** confirm retailer/affiliate programs permit the proposed use and do not require prohibited child-directed communications or tracking.
 - [ ] Record the precise data shared with each provider and disable optional collection not required for service operation.
 
 ## 7. Accessibility, quality and performance
