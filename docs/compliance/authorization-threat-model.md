@@ -57,9 +57,9 @@ Security objectives: confidentiality between households; least privilege within 
 
 | STRIDE | Threat scenarios | Current posture / planned controls | Required validation |
 | --- | --- | --- | --- |
-| Spoofing | Attacker claims parent role; child device impersonates a parent; stolen/replayed session; guest pretends to be another invitee | Prototype role is caller-supplied and PIN is hardcoded/client-side. Future adult authentication, secure HttpOnly cookies, session rotation/revocation, re-auth for sensitive actions, and a clearly defined guest identity/link model are proposals only. | CTO to define authentication/session lifecycle, recovery, MFA/re-auth options and guest assurance; test stolen/replayed/expired sessions. |
+| Spoofing | Attacker claims parent role; child device impersonates a parent; stolen/replayed session; guest pretends to be another invitee | Prototype role is caller-supplied and PIN is hardcoded/client-side. Future adult authentication, secure HttpOnly cookies, session rotation/revocation, re-auth for sensitive actions, and a clearly defined guest identity/link model are proposals only. | Define the authentication/session lifecycle, recovery, re-authentication options and guest assurance; validate stolen, replayed and expired-session scenarios. |
 | Tampering | Client edits localStorage, mission points/status, child IDs, household IDs, or submits forged actions; link scope/token is altered | All prototype data is client-controlled. Future server validates every action and transition; use database constraints and narrowly scoped RLS as defense in depth. Never trust client role/household/child identifiers. | Negative tests for forged payloads, duplicate approvals, point manipulation, cross-child assignment, cross-household IDs, and RLS bypass/service-role exposure. |
-| Repudiation | Adult disputes an approval, invitation, revocation, device removal, or guest share; attacker denies a sensitive action | Prototype has no trustworthy actor identity or audit log. Future minimal audit events may record actor, action, target, timestamp and outcome without copying child content into logs. | Define proportionate audit events, tamper resistance, access, retention and deletion with CTO and counsel. |
+| Repudiation | Adult disputes an approval, invitation, revocation, device removal, or guest share; attacker denies a sensitive action | Prototype has no trustworthy actor identity or audit log. Future minimal audit events may record actor, action, target, timestamp and outcome without copying child content into logs. | Define proportionate audit events, tamper resistance, access, retention and deletion; obtain qualified counsel input where legal or regulatory questions arise. |
 | Information disclosure | Shared browser exposes localStorage; XSS reads same-origin data; IDOR/cross-household query; logs leak content; guest link forwarded or preview crawler consumes it; wish text sent to third-party search/retailer | Current localStorage is unencrypted and accessible to same-origin JS and anyone using the same browser profile. Future household-scoped authorization, least-data responses, output/log minimization, short-lived scoped guest links, no child data in URLs, and sanitized adult-initiated product searches are proposals. | Test cross-household access, shared-device behavior, token leakage/referrer/logs, crawler previews, cache behavior, third-party data flows and XSS impact. |
 | Denial of service | Login/session endpoints, invitation/share tokens or seasonal traffic are brute-forced or flooded; resource exhaustion | No production endpoints exist. Future rate limits, abuse detection, bounded request sizes, caching, alerting and capacity planning require design. | Threat-model peak seasonal traffic; load/abuse test auth, share lookup, mission submissions and recovery. |
 | Elevation of privilege | Kid Mode approves/deletes/edits parent-only actions; guest becomes parent; one household accesses another; parent PIN bypass; service role bypasses RLS | Prototype UI gate and client-side `Actor` checks provide no security. Future authorization must run on server for every operation; guest permission is read-only and resource-scoped; RLS is tested as defense in depth. | Test every role/action combination and direct API path; verify no client can choose its own role; verify service-role key is server-only and narrowly used. |
@@ -102,7 +102,7 @@ Security objectives: confidentiality between households; least privilege within 
 - Any adult-initiated external query requires data minimization, clear disclosure, vendor review and explicit product approval.
 - No child-facing shopping catalog, affiliate link, sponsored ranking, or purchase prompt is authorized.
 
-## 5. Required CTO security review questions
+## 5. Technical review questions
 
 1. What are the authoritative server-side identity and authorization checks for every read/write operation?
 2. What exact RLS policies and negative tests enforce household isolation? How are privileged service credentials kept out of client code?
@@ -115,9 +115,9 @@ Security objectives: confidentiality between households; least privilege within 
 
 ## 6. Required gates and approval boundary
 
-- Independent CTO/security review of the threat model and proposed architecture before implementing real authentication, persistence, household membership, child data, guest sharing, or production secrets.
+- Complete a technical review of the threat model and proposed architecture before implementing real authentication, persistence, household membership, child data, guest sharing, or production secrets. The founder decides whether an independent qualified security professional is needed for the scope and risk.
 - Qualified counsel review for privacy, child-protection, consent, retention, international transfer and disclosure determinations.
-- Explicit founder approval for the exact implementation scope after reviews. This document and any AI-generated review do not constitute approval.
+- Explicit founder approval for the exact implementation scope after reviews. This document or an AI-generated analysis does not constitute approval.
 - Keep all tests and examples fictional. Never add real family data, credentials, secrets, or production tokens to the public repository.
 
 ## 7. Open status
