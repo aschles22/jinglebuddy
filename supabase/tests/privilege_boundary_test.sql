@@ -1,5 +1,4 @@
 -- Issue #74 + #75: pgTAP assertions for application privilege boundaries.
--- Run on local disposable Supabase stack. No production changes.
 BEGIN;
 SELECT plan(18);
 
@@ -17,9 +16,9 @@ SELECT ok(NOT has_schema_privilege('anon','private','USAGE') AND NOT has_schema_
 SELECT is((SELECT count(*)::integer FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ('households','household_members','child_profiles','household_devices','missions','mission_submissions','points_ledger','household_unlocks') AND (has_table_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,DELETE') OR has_table_privilege('authenticated',c.oid,'INSERT,UPDATE,DELETE'))),0,'no anonymous CRUD or authenticated writes');
 SELECT ok(NOT has_table_privilege('authenticated','public.household_devices','SELECT'),'device table remains server-only');
 SELECT ok(NOT has_function_privilege('anon','public.validate_device_credential(bytea)','EXECUTE'),'device validation RPC is not granted to anon');
-SELECT ok(NOT has_function_privilege('anon','public.issue_household_device(uuid,bytea,bytea)','EXECUTE') AND NOT has_function_privilege('authenticated','public.register_adult_session(uuid,bytea)','EXECUTE'),'issue not granted to anon; register not granted to authenticated');
+SELECT ok(NOT has_function_privilege('authenticated','public.register_adult_session(uuid,bytea)','EXECUTE') AND NOT has_function_privilege('authenticated','public.issue_household_device(uuid,uuid,bytea,bytea)','EXECUTE') AND NOT has_function_privilege('authenticated','public.revoke_household_device(uuid,uuid,bytea)','EXECUTE') AND NOT has_function_privilege('authenticated','public.revoke_all_household_devices_for_caller(uuid,bytea)','EXECUTE'),'register and device mutation RPCs are not granted to authenticated');
 SELECT ok(NOT has_function_privilege('anon','public.validate_device_credential_server(bytea)','EXECUTE') AND NOT has_function_privilege('authenticated','public.validate_device_credential_server(bytea)','EXECUTE'),'Kid Mode validation RPC is service_role only');
-SELECT ok(has_function_privilege('service_role','public.register_adult_session(uuid,bytea)','EXECUTE') AND has_function_privilege('service_role','public.validate_device_credential_server(bytea)','EXECUTE'),'service_role can execute trusted registration and Kid Mode validation');
-SELECT ok(has_function_privilege('authenticated','public.revoke_all_household_devices_for_caller(bytea)','EXECUTE'),'authenticated can revoke all household devices on sign-out-everywhere');
+SELECT ok(has_function_privilege('service_role','public.register_adult_session(uuid,bytea)','EXECUTE') AND has_function_privilege('service_role','public.validate_device_credential_server(bytea)','EXECUTE') AND has_function_privilege('service_role','public.issue_household_device(uuid,uuid,bytea,bytea)','EXECUTE') AND has_function_privilege('service_role','public.revoke_all_household_devices_for_caller(uuid,bytea)','EXECUTE'),'service_role can execute trusted registration, Kid Mode validation, and device mutations');
+SELECT ok(has_function_privilege('authenticated','public.validate_adult_session(bytea,boolean)','EXECUTE') AND has_function_privilege('authenticated','public.validate_device_credential(bytea)','EXECUTE'),'authenticated retains session validate and adult device validate');
 SELECT * FROM finish();
 ROLLBACK;
