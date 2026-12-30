@@ -76,12 +76,12 @@ describe("GET /api/parent/household-context", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(resolveActiveAdultHouseholdContext).toHaveBeenCalledExactlyOnceWith(
-      {},
-      householdId,
-    );
-    expect(await response.json()).toEqual({ authorized: true, householdId });
-    expect(JSON.stringify(await response.clone().json())).not.toContain("attacker");
+    expect(resolveActiveAdultHouseholdContext).toHaveBeenCalledOnce();
+    expect(resolveActiveAdultHouseholdContext).toHaveBeenCalledWith({}, householdId);
+    const body = await response.json();
+    expect(body).toEqual({ authorized: true, householdId });
+    expect(body).not.toHaveProperty("userId");
+    expect(body).not.toHaveProperty("role");
   });
 
   it("fails closed for a malformed household selector", async () => {
@@ -92,10 +92,8 @@ describe("GET /api/parent/household-context", () => {
     );
 
     expect(response.status).toBe(403);
-    expect(resolveActiveAdultHouseholdContext).toHaveBeenCalledExactlyOnceWith(
-      {},
-      "not-a-uuid",
-    );
+    expect(resolveActiveAdultHouseholdContext).toHaveBeenCalledOnce();
+    expect(resolveActiveAdultHouseholdContext).toHaveBeenCalledWith({}, "not-a-uuid");
     expect(await response.json()).toEqual({
       error: "Active household access could not be verified.",
     });
