@@ -7,7 +7,7 @@
 The parent PIN is a secondary step-up gate, not a login credential. It is layered on top of, and never substitutes for:
 
 1. Supabase adult identity verified with auth.getUser().
-2. A valid server-managed adult application session (jb_as) within inactivity and absolute lifetime. Adults may hold multiple independently revocable sessions (up to ten active sessions) across trusted devices; one device's fresh sign-in does not revoke another device's session.
+2. A valid server-managed adult application session (jb_as) within inactivity and absolute lifetime. Adults may hold multiple independently revocable sessions (up to ten active sessions) across trusted devices; one device's fresh sign-in does not revoke another device's session. Each session is bound to exactly one parent-mode device on first use of the parent PIN/recovery context; a second device must complete a fresh magic-link sign-in and receive its own application session.
 3. Current active membership in the selected household.
 4. A valid, unexpired, unrevoked household-linked device credential (jb_device).
 5. The short-lived PIN step-up record when an operation requires it.
