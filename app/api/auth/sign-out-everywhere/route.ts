@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  createSupabaseServerClient,
+  createSupabaseServiceRoleClient,
+} from "@/lib/supabase/server";
 import { getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
 import {
   clearAdultSessionCookie,
@@ -15,13 +18,11 @@ import {
 export const dynamic = "force-dynamic";
 
 /**
- * Sign-out-everywhere: revoke every application session and every household
- * device credential for households the adult belongs to, clear cookies, and
- * attempt a global Supabase Auth sign-out.
+ * Sign-out-everywhere: revoke every application session and every device
+ * credential paired by this adult, clear cookies, global Auth sign-out.
  *
- * Limitations: already-issued access JWTs may remain valid until natural expiry
- * (~1 hour). Application registry and device credential checks fail closed
- * immediately after revocation.
+ * Fails closed if the application session cookie is missing.
+ * Device scope: paired_by_user_id = this adult only (not household-wide).
  */
 export async function POST(request: Request) {
   let siteUrl: URL;
@@ -50,23 +51,28 @@ export async function POST(request: Request) {
     }
 
     const sessionKey = await readAdultSessionKeyFromCookies();
-
-    // Revoke device credentials while the application session is still valid.
-    let devicesRevoked = 0;
-    if (sessionKey) {
-      const deviceResult = await revokeAllHouseholdDevicesForCaller(
-        supabase,
-        sessionKey,
+    if (!sessionKey) {
+      return privateAuthResponse(
+        NextResponse.json(
+          { error: "Application session required for sign-out-everywhere." },
+          { status: 401 },
+        ),
       );
-      if (deviceResult === null) {
-        return privateAuthResponse(
-          NextResponse.json(
-            { error: "Unable to revoke household device credentials." },
-            { status: 502 },
-          ),
-        );
-      }
-      devicesRevoked = deviceResult;
+    }
+
+    const service = createSupabaseServiceRoleClient();
+    const devicesRevoked = await revokeAllHouseholdDevicesForCaller(
+      service,
+      userData.user.id,
+      sessionKey,
+    );
+    if (devicesRevoked === null) {
+      return privateAuthResponse(
+        NextResponse.json(
+          { error: "Unable to revoke household device credentials." },
+          { status: 502 },
+        ),
+      );
     }
 
     const revoked = await revokeAllAdultSessions(supabase);
@@ -82,9 +88,7 @@ export async function POST(request: Request) {
     await clearAdultSessionCookie();
     await clearDeviceCredentialCookie();
 
-    const { error: globalError } = await supabase.auth.signOut({
-      scope: "global",
-    });
+    const { error: globalError } = await supabase.auth.signOut({ scope: "global" });
     if (globalError) {
       return privateAuthResponse(
         NextResponse.json(
