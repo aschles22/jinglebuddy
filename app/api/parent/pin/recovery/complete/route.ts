@@ -52,7 +52,10 @@ export async function POST(request: Request) {
       p_token_hash: hashParentPinRecoveryToken(token),
       p_password_hash: passwordHash,
     });
-    if (error || typeof data !== "number") {
+    if (error) {
+      return privateAuthResponse(NextResponse.json({ error: "PIN recovery is temporarily unavailable." }, { status: 503 }));
+    }
+    if (typeof data !== "number") {
       return privateAuthResponse(NextResponse.json({ error: "Recovery approval is missing, expired, or no longer valid." }, { status: 409 }));
     }
 
