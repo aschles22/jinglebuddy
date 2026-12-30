@@ -44,7 +44,10 @@ export async function POST(request: Request) {
       p_approving_session_key_hash: context.sessionKeyHash,
       p_request_id: value.requestId,
     });
-    if (error || data !== true) {
+    if (error) {
+      return privateAuthResponse(NextResponse.json({ error: "PIN recovery approval is temporarily unavailable." }, { status: 503 }));
+    }
+    if (data !== true) {
       return privateAuthResponse(NextResponse.json({
         error: "Approval was rejected. Confirm this is the same adult account on a different trusted device with a recently refreshed sign-in.",
       }, { status: 409 }));
