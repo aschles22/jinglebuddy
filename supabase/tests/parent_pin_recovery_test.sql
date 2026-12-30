@@ -2,7 +2,7 @@
 -- Synthetic fixtures only; transaction is rolled back.
 BEGIN;
 
-SELECT plan(16);
+SELECT plan(17);
 
 INSERT INTO auth.users (id, aud, role, email)
 VALUES
@@ -79,7 +79,8 @@ SELECT ok(
   NOT has_table_privilege('authenticated', 'private.parent_pin_recovery_requests', 'SELECT')
   AND NOT has_table_privilege('service_role', 'private.parent_pin_recovery_requests', 'SELECT')
   AND NOT has_table_privilege('authenticated', 'private.parent_pin_recovery_rate_limits', 'SELECT')
-  AND NOT has_table_privilege('service_role', 'private.parent_pin_recovery_audit_events', 'SELECT'),
+  AND NOT has_table_privilege('service_role', 'private.parent_pin_recovery_audit_events', 'SELECT')
+  AND NOT has_table_privilege('service_role', 'private.parent_pin_recovery_account_rate_limits', 'SELECT'),
   'recovery tables are not directly readable by client or service roles'
 );
 
@@ -243,8 +244,50 @@ SELECT is(
   'another active household adult can poll non-secret recovery notifications'
 );
 
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
 SELECT throws_ok(
-  $$SELECT public.complete_parent_pin_recovery(
+  $SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT throws_ok(
+  $SELECT public.complete_parent_pin_recovery(
     'c1000000-0000-4000-8000-000000000001',
     'c2000000-0000-4000-8000-000000000001',
     'c4000000-0000-4000-8000-000000000001',
