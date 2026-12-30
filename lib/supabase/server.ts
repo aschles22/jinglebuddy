@@ -18,18 +18,23 @@ export async function createSupabaseServerClient() {
       getAll() {
         return cookieStore.getAll();
       },
-      setAll(cookiesToSet, headers) {
-        for (const { name, value, options } of cookiesToSet) {
-          cookieStore.set(name, value, {
-            ...options,
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            path: "/",
-          });
+      setAll(cookiesToSet) {
+        // Server Components can read cookies but cannot persist refreshed cookies.
+        // Route Handlers can write them; callers that may refresh also return no-store responses.
+        try {
+          for (const { name, value, options } of cookiesToSet) {
+            cookieStore.set(name, value, {
+              ...options,
+              httpOnly: true,
+              secure: process.env.NODE_ENV === "production",
+              sameSite: "lax",
+              path: "/",
+            });
+          }
+        } catch {
+          // Read-only Server Component render. Do not fail rendering; protected
+          // operations must still validate with getUser() on each request.
         }
-        // Prevent shared caches from storing responses that may contain auth cookies.
-        void headers;
       },
     },
   });
