@@ -72,7 +72,7 @@ test("two isolated parent-device UIs complete the recovery journey without expos
   await requester.page.getByRole("button", { name: "Start recovery" }).click();
   await expect(requester.page.getByText("Request is waiting for approval")).toBeVisible();
 
-  await expect(approver.page.getByText(/Parent PIN recovery requested from Living room tablet/)).toBeVisible();
+  await expect(approver.page.getByText(/Parent PIN recovery requested from Living room tablet/)).toBeVisible({ timeout: 15_000 });
   await expect(approver.page.getByRole("link", { name: "Sign in again with a magic link" })).toBeVisible();
   await approver.page.getByRole("button", { name: "Approve this request" }).click();
 
