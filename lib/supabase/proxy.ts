@@ -43,8 +43,10 @@ export async function updateSupabaseSession(request: NextRequest) {
         }
 
         for (const header of AUTH_CACHE_HEADERS) {
-          const value = cacheHeaders[header];
-          if (value) response.headers.set(header, value);
+          response.headers.set(header, header === "Cache-Control" ? "private, no-store" : "0");
+        }
+        for (const [header, value] of Object.entries(cacheHeaders)) {
+          response.headers.set(header, value);
         }
       },
     },
@@ -53,7 +55,13 @@ export async function updateSupabaseSession(request: NextRequest) {
   // This verifies the cookie-backed JWT and refreshes it when necessary.
   // It is not an authorization gate; protected handlers must still call
   // getUser() and perform their own server-side membership/device checks.
-  await supabase.auth.getClaims();
+  try {
+    await supabase.auth.getClaims();
+  } catch {
+    // Proxy refresh is best-effort. Protected server operations still fail
+    // closed through getUser(); an Auth outage must not turn this proxy into
+    // an accidental authorization gate for otherwise public routes.
+  }
 
   return response;
 }
