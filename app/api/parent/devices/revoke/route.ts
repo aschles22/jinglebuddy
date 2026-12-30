@@ -1,13 +1,10 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
-import { resolveActiveAdultHouseholdContext } from "@/lib/supabase/auth-session";
+import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
 import { revokeHouseholdDevice } from "@/lib/supabase/device-credentials";
 import { readAdultSessionKeyFromCookies } from "@/lib/supabase/session-lifecycle";
-import {
-  createSupabaseServerClient,
-  createSupabaseServiceRoleClient,
-} from "@/lib/supabase/server";
+import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -74,14 +71,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const supabase = await createSupabaseServerClient();
-    const context = await resolveActiveAdultHouseholdContext(supabase, body.householdId, {
-      sessionKey,
-    });
+    // Requires this browser to be a trusted parent device, not only signed in.
+    const context = await resolveParentPinContext(body.householdId);
     if (!context) {
       return privateAuthResponse(
         NextResponse.json(
-          { error: "Active household access could not be verified." },
+          { error: "Parent authorization context could not be verified." },
           { status: 403 },
         ),
       );
