@@ -84,3 +84,6 @@ Do not use `npm run build` as the Workers Builds command: that runs the ordinary
 After saving the dashboard settings, the next build uses them. Verify a pull-request branch produces a Preview URL and that a push to `main` uses the OpenNext Deploy command. Keep the development Worker behind Cloudflare Access and use fictional/synthetic data only. Do not treat this development deployment as production.
 
 For local Worker-runtime testing, `npm run cf:preview` builds with OpenNext and runs the local preview. Keep the address behind Cloudflare Access until public launch is approved.
+
+
+The required CI `checks` job also generates a read-only Supabase privilege inventory from its disposable local database and uploads it as the `supabase-privilege-inventory` artifact (14-day retention). The pgTAP `privilege_inventory_test.sql` suite compares the current catalog against the approved application access baseline; inspect the artifact for object ownership, role memberships, default privileges, function ACLs, and PostgREST runtime settings that require human review.

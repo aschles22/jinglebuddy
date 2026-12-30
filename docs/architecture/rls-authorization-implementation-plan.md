@@ -173,3 +173,29 @@ This was a focused manual spot check, not a complete RLS implementation, automat
 ### Updated next step
 
 Use this proven pattern as the starting point for the #74 policy implementation design. Keep the remaining verification proportionate: add targeted negative checks for anonymous access, direct writes, and one additional representative household-scoped table as needed; do not treat this spot check as satisfying the full #74 acceptance criteria.
+
+
+## 8. Automated privilege inventory and approved-matrix comparison
+
+The read-only catalog report is `supabase/audit/privilege_inventory.sql`. Run it against the disposable local database with:
+
+```sh
+docker exec -i supabase_db_jinglebuddy psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/audit/privilege_inventory.sql
+```
+
+It reports:
+
+- `public` and `private` schema owners and ACLs;
+- table, partitioned-table, view, materialized-view, sequence, and foreign-table owners, RLS flags, ACLs, and effective privileges for `anon`, `authenticated`, and `service_role`;
+- RLS policies;
+- function owners, signatures, languages, `SECURITY DEFINER` status, function configuration/search path, ACLs, and effective execute privileges;
+- non-internal triggers and their function targets;
+- relevant role flags and role memberships;
+- default privileges, including grants that could affect future objects; and
+- PostgREST runtime schema/search-path settings when available from the running database.
+
+The automated comparison is `supabase/tests/privilege_inventory_test.sql`, executed by the existing required CI pgTAP step. It fails when the approved application-table set, RLS coverage, client grants, public API objects, private functions, role bypass flags, or schema-creation boundary drifts from the currently approved baseline.
+
+**Review limitation:** the report is an inventory, not a security certification. Default privileges and PostgREST runtime settings are reported as evidence and still require human review; the test deliberately does not infer API exposure from a missing runtime setting. In particular, default ACLs can affect future objects and must be assessed before introducing new tables, sequences, or functions. Any newly introduced view, function/RPC, sequence, relation, privileged routine, or changed grant should trigger explicit review and an update to the approved matrix before merge.
+
+This automation is read-only. It does not modify grants, policies, functions, Auth settings, project configuration, or any hosted database. It does not complete the independent server/API authorization work in #74.
