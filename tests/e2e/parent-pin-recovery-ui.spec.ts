@@ -81,7 +81,7 @@ test("two isolated parent-device UIs complete the recovery journey without expos
   await requester.page.getByLabel("Confirm new PIN").fill("864209");
   await requester.page.getByRole("button", { name: "Replace parent PIN" }).click();
 
-  await expect(requester.page.getByRole("status").filter({ hasText: "Your parent PIN has been replaced" })).toBeVisible();
+  await expect(requester.page.getByRole("status").filter({ hasText: "The server-side parent PIN verifier was updated" })).toBeVisible();
   expect(completed).toBe(true);
   expect(JSON.stringify(await requester.page.locator("body").innerText())).not.toContain("recovery token");
   expect(JSON.stringify(await approver.page.locator("body").innerText())).not.toContain("recovery token");
