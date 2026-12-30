@@ -210,3 +210,25 @@ export async function revokeAllHouseholdDevicesForCaller(
 export function deviceCredentialCannotAuthorizeAdult(): true {
   return true;
 }
+
+/**
+ * Parent-only server path. Kid-mode paired devices are deliberately rejected
+ * even when their household and credential are otherwise valid.
+ */
+export async function validateParentDeviceCredentialViaServiceStrict(
+  serviceRoleClient: RpcClient,
+  rawToken: string | undefined | null,
+): Promise<ValidatedDevice | null> {
+  if (!rawToken || typeof rawToken !== "string" || rawToken.length < 16) return null;
+  const { data, error } = await serviceRoleClient.rpc(
+    "validate_parent_device_credential_server",
+    { p_credential_hash: credentialHashParam(rawToken) },
+  );
+  if (error) throw new Error("Parent device credential verification failed.");
+  if (!data || (Array.isArray(data) && data.length === 0)) return null;
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row || typeof row.device_id !== "string" || typeof row.household_id !== "string") {
+    throw new Error("Parent device verifier returned an invalid response.");
+  }
+  return { deviceId: row.device_id, householdId: row.household_id };
+}
