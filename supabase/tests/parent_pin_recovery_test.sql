@@ -2,7 +2,7 @@
 -- Synthetic fixtures only; transaction is rolled back.
 BEGIN;
 
-SELECT plan(13);
+SELECT plan(16);
 
 INSERT INTO auth.users (id, aud, role, email)
 VALUES
@@ -103,6 +103,22 @@ SELECT public.bind_adult_session_to_parent_device(
   'c2000000-0000-4000-8000-000000000001',
   'c4000000-0000-4000-8000-000000000002'
 );
+SELECT public.bind_adult_session_to_parent_device(
+  'c1000000-0000-4000-8000-000000000002',
+  decode(repeat('53',32),'hex'),
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000003'
+);
+
+SELECT ok(
+  NOT public.bind_adult_session_to_parent_device(
+    'c1000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002'
+  ),
+  'one adult session cannot be rebound from its original device to a second device'
+);
 
 SELECT is(
   (SELECT count(*)::integer FROM public.validate_parent_device_credential_server(decode(repeat('44',32),'hex'))),
@@ -199,6 +215,24 @@ SELECT ok(
   (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
    WHERE token_hash = decode(repeat('71',32),'hex')),
   'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  4,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  4,
+  'another active household adult can poll non-secret recovery notifications'
 );
 
 SELECT throws_ok(
