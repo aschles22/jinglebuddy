@@ -1,0 +1,197 @@
+-- Issue #119: multi-session and trusted-device parent PIN recovery security tests.
+-- Synthetic fixtures only; transaction is rolled back.
+BEGIN;
+
+SELECT plan(12);
+
+INSERT INTO auth.users (id, aud, role, email)
+VALUES
+  ('c1000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'recovery-parent@example.invalid'),
+  ('c1000000-0000-4000-8000-000000000002', 'authenticated', 'authenticated', 'other-parent@example.invalid');
+
+INSERT INTO public.households (id, time_zone)
+VALUES ('c2000000-0000-4000-8000-000000000001', 'America/New_York');
+
+INSERT INTO public.household_members (id, household_id, user_id, status, revoked_at)
+VALUES
+  ('c3000000-0000-4000-8000-000000000001',
+   'c2000000-0000-4000-8000-000000000001',
+   'c1000000-0000-4000-8000-000000000001', 'active', NULL),
+  ('c3000000-0000-4000-8000-000000000002',
+   'c2000000-0000-4000-8000-000000000001',
+   'c1000000-0000-4000-8000-000000000002', 'active', NULL);
+
+INSERT INTO public.household_devices (
+  id, household_id, credential_hash, paired_by_user_id,
+  created_at, last_seen_at, rolling_expires_at, absolute_expires_at, revoked_at, intended_mode, display_name
+)
+VALUES
+  ('c4000000-0000-4000-8000-000000000001',
+   'c2000000-0000-4000-8000-000000000001', decode(repeat('41',32),'hex'),
+   'c1000000-0000-4000-8000-000000000001', now(), now(),
+   now() + interval '20 days', now() + interval '80 days', NULL, 'parent', 'Requesting device'),
+  ('c4000000-0000-4000-8000-000000000002',
+   'c2000000-0000-4000-8000-000000000001', decode(repeat('42',32),'hex'),
+   'c1000000-0000-4000-8000-000000000001', now(), now(),
+   now() + interval '20 days', now() + interval '80 days', NULL, 'parent', 'Approving device'),
+  ('c4000000-0000-4000-8000-000000000003',
+   'c2000000-0000-4000-8000-000000000001', decode(repeat('43',32),'hex'),
+   'c1000000-0000-4000-8000-000000000002', now(), now(),
+   now() + interval '20 days', now() + interval '80 days', NULL, 'parent', 'Other parent device');
+
+INSERT INTO private.adult_sessions (
+  id, user_id, session_key_hash, created_at, last_activity_at, absolute_expires_at, revoked_at
+)
+VALUES
+  ('c5000000-0000-4000-8000-000000000001',
+   'c1000000-0000-4000-8000-000000000001', decode(repeat('51',32),'hex'),
+   now() - interval '1 hour', now(), now() + interval '6 days', NULL),
+  ('c5000000-0000-4000-8000-000000000002',
+   'c1000000-0000-4000-8000-000000000001', decode(repeat('52',32),'hex'),
+   now(), now(), now() + interval '7 days', NULL),
+  ('c5000000-0000-4000-8000-000000000003',
+   'c1000000-0000-4000-8000-000000000002', decode(repeat('53',32),'hex'),
+   now(), now(), now() + interval '7 days', NULL);
+
+INSERT INTO private.parent_pins(user_id, password_hash, version)
+VALUES (
+  'c1000000-0000-4000-8000-000000000001',
+  'scrypt$1$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+  1
+);
+
+INSERT INTO private.parent_step_up_authorizations(
+  token_hash, user_id, household_id, device_id, session_key_hash, pin_version, expires_at
+)
+VALUES (
+  decode(repeat('61',32),'hex'),
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'), 1, now() + interval '5 minutes'
+);
+
+SELECT ok(
+  NOT has_table_privilege('authenticated', 'private.parent_pin_recovery_requests', 'SELECT')
+  AND NOT has_table_privilege('service_role', 'private.parent_pin_recovery_requests', 'SELECT')
+  AND NOT has_table_privilege('authenticated', 'private.parent_pin_recovery_rate_limits', 'SELECT'),
+  'recovery tables are not directly readable by client or service roles'
+);
+
+SELECT ok(
+  has_function_privilege('service_role', 'public.create_parent_pin_recovery_request(uuid,uuid,uuid,bytea,bytea)', 'EXECUTE')
+  AND has_function_privilege('service_role', 'public.approve_parent_pin_recovery_request(uuid,uuid,uuid,bytea,uuid)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.complete_parent_pin_recovery(uuid,uuid,uuid,bytea,bytea,text)', 'EXECUTE'),
+  'recovery RPCs are service-role-only'
+);
+
+SET LOCAL ROLE service_role;
+
+SELECT lives_ok(
+  $$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex')
+  )$$,
+  'valid requester creates a short-lived recovery request'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_requests(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex')
+  )),
+  1,
+  'same adult sees the request from a different paired device'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_requests(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex')
+  )),
+  0,
+  'requesting device cannot approve its own recovery request'
+);
+
+SELECT ok(
+  NOT public.approve_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    (SELECT id FROM private.parent_pin_recovery_requests WHERE token_hash = decode(repeat('71',32),'hex'))
+  ),
+  'same-device approval is rejected'
+);
+
+SELECT ok(
+  NOT public.approve_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex'),
+    (SELECT id FROM private.parent_pin_recovery_requests WHERE token_hash = decode(repeat('71',32),'hex'))
+  ),
+  'different parent cannot approve another adult account recovery'
+);
+
+SELECT ok(
+  public.approve_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    (SELECT id FROM private.parent_pin_recovery_requests WHERE token_hash = decode(repeat('71',32),'hex'))
+  ),
+  'fresh same-adult session on a different paired device approves once'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$BBBBBBBBBBBBBBBBBBBBBB$BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT throws_ok(
+  $$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  )$$,
+  '42501',
+  'Parent recovery approval is invalid or expired',
+  'recovery token cannot be replayed'
+);
+
+RESET ROLE;
+SELECT * FROM finish();
+ROLLBACK;
