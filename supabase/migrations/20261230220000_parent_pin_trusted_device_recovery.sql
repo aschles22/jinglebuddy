@@ -219,9 +219,17 @@ BEGIN
   )
   SELECT 'expired', user_id, household_id, requesting_device_id, id FROM expired;
 
-  UPDATE private.parent_pin_recovery_requests
-  SET cancelled_at = now_ts
-  WHERE user_id = p_user_id AND completed_at IS NULL AND cancelled_at IS NULL;
+  WITH superseded AS (
+    UPDATE private.parent_pin_recovery_requests
+    SET cancelled_at = now_ts
+    WHERE user_id = p_user_id AND completed_at IS NULL
+      AND cancelled_at IS NULL
+    RETURNING id, user_id, household_id, requesting_device_id
+  )
+  INSERT INTO private.parent_pin_recovery_audit_events(
+    event_type, user_id, household_id, device_id, request_id
+  )
+  SELECT 'cancelled', user_id, household_id, requesting_device_id, id FROM superseded;
 
   INSERT INTO private.parent_pin_recovery_requests(
     token_hash, user_id, household_id, requesting_device_id,
