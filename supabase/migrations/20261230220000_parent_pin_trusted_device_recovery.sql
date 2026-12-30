@@ -318,7 +318,7 @@ CREATE OR REPLACE FUNCTION public.list_parent_pin_recovery_notifications(
 )
 RETURNS TABLE(event_type text, request_id uuid, device_id uuid, occurred_at timestamptz)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog
-AS $
+AS $fn$
 BEGIN
   IF NOT private.parent_pin_recovery_context_valid(
     p_user_id, p_household_id, p_device_id, p_session_key_hash
@@ -347,7 +347,7 @@ BEGIN
   ORDER BY e.occurred_at DESC
   LIMIT 50;
 END;
-$;
+$fn$;
 
 CREATE OR REPLACE FUNCTION public.approve_parent_pin_recovery_request(
   p_user_id uuid, p_household_id uuid, p_approving_device_id uuid,
