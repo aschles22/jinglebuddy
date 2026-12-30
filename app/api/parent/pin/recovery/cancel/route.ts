@@ -44,7 +44,10 @@ export async function POST(request: Request) {
       p_session_key_hash: context.sessionKeyHash,
       p_token_hash: hashParentPinRecoveryToken(token),
     });
-    if (error || data !== true) {
+    if (error) {
+      return privateAuthResponse(NextResponse.json({ error: "PIN recovery cancellation is temporarily unavailable." }, { status: 503 }));
+    }
+    if (data !== true) {
       return privateAuthResponse(NextResponse.json({ error: "Recovery request could not be cancelled." }, { status: 409 }));
     }
     await clearParentPinRecoveryCookie();
