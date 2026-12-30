@@ -127,7 +127,7 @@ SELECT is(
   (SELECT child_id FROM public.mission_submissions
    WHERE mission_id = 'b5000000-0000-4000-8000-000000000004' AND cycle_number = 1),
   'b3000000-0000-4000-8000-000000000002'::uuid,
-  'second device submission derives the second child's identity from mission assignment'
+  'second device submission derives the second child''s identity from mission assignment'
 );
 
 SELECT throws_ok(
