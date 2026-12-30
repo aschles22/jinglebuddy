@@ -1,9 +1,10 @@
 -- Issue #74: compare the live catalog privilege surface with the approved baseline.
 -- This is a read-only catalog test apart from pgTAP's transaction-local test state.
--- Slice 4 (#75) adds six authenticated-only public RPC wrappers and matching
--- private SECURITY DEFINER implementations for adult sessions and device credentials.
+-- Slice 4 (#75): eight public session/device RPCs (register and Kid Mode validation
+-- are service_role-only; six remain authenticated). Eleven private functions;
+-- seven SECURITY DEFINER session/device implementations.
 BEGIN;
-SELECT plan(26);
+SELECT plan(27);
 
 -- The approved first slice contains exactly these eight public application tables.
 SELECT is((
@@ -122,9 +123,11 @@ SELECT is((
       'revoke_all_adult_sessions_for_caller',
       'revoke_adult_session',
       'validate_device_credential',
-      'revoke_household_device'
+      'revoke_household_device',
+      'issue_household_device',
+      'validate_device_credential_server'
     )
-), 6, 'six approved session/device public RPC wrappers exist');
+), 8, 'eight approved session/device public RPC wrappers exist');
 
 SELECT is((
   SELECT count(*)::integer
@@ -137,7 +140,9 @@ SELECT is((
       'revoke_all_adult_sessions_for_caller',
       'revoke_adult_session',
       'validate_device_credential',
-      'revoke_household_device'
+      'revoke_household_device',
+      'issue_household_device',
+      'validate_device_credential_server'
     )
 ), 0, 'no unreviewed public functions exist beyond session/device RPCs');
 
@@ -162,7 +167,7 @@ SELECT is((
   FROM pg_catalog.pg_proc AS p
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
   WHERE n.nspname = 'private'
-), 10, 'private schema contains the ten reviewed functions');
+), 11, 'private schema contains the eleven reviewed functions');
 
 SELECT is((
   SELECT count(*)::integer
@@ -170,7 +175,7 @@ SELECT is((
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
   WHERE n.nspname = 'private'
     AND p.prosecdef
-), 6, 'exactly six private SECURITY DEFINER session/device functions');
+), 7, 'exactly seven private SECURITY DEFINER session/device functions');
 
 SELECT is((
   SELECT count(*)::integer
@@ -195,14 +200,20 @@ SELECT is((
   WHERE n.nspname = 'public'
     AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
     AND p.proname IN (
-      'register_adult_session',
       'validate_adult_session',
       'revoke_all_adult_sessions_for_caller',
       'revoke_adult_session',
       'validate_device_credential',
-      'revoke_household_device'
+      'revoke_household_device',
+      'issue_household_device'
     )
-), 6, 'authenticated can execute exactly the six approved public RPC wrappers');
+), 6, 'authenticated can execute exactly the six client-facing session/device RPCs');
+
+SELECT ok(
+  NOT has_function_privilege('authenticated', 'public.register_adult_session(uuid,bytea)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.validate_device_credential_server(bytea)', 'EXECUTE'),
+  'register and Kid Mode validation RPCs are not granted to authenticated'
+);
 
 SELECT is((
   SELECT count(*)::integer
@@ -216,7 +227,9 @@ SELECT is((
       'revoke_all_adult_sessions_for_caller',
       'revoke_adult_session',
       'validate_device_credential',
-      'revoke_household_device'
+      'revoke_household_device',
+      'issue_household_device',
+      'validate_device_credential_server'
     )
 ), 0, 'authenticated has no EXECUTE on unreviewed public functions');
 
