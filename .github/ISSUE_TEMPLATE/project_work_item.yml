@@ -1,0 +1,74 @@
+name: Project work item
+description: Create a project issue with an explicit priority and dependency map
+title: "[TYPE] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use the repository's [priority and dependency standard](https://github.com/aschles22/jinglebuddy/blob/main/docs/PROJECT-PRIORITIES.md). Choose priority based on impact and milestone timing, not effort or interest. Link only causal blockers; distinguish coordination and related work.
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: Select exactly one priority using the repository scale.
+      options:
+        - "P0 — Emergency"
+        - "P1 — Critical"
+        - "P2 — High"
+        - "P3 — Normal"
+        - "P4 — Backlog"
+      default: 3
+    validations:
+      required: true
+  - type: textarea
+    id: priority_rationale
+    attributes:
+      label: Priority rationale
+      description: State the concrete risk, milestone, timing, or impact that justifies this rank.
+      placeholder: "P2 because this capability is required before the planned beta, but it does not block current local development."
+    validations:
+      required: true
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective and scope
+      description: Describe the outcome and bounded work.
+      placeholder: "What outcome is needed, and what is in/out of scope?"
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: Identify hard blockers, downstream work, coordination, and related issues separately. Include exact issue links and deliverables. Write None where applicable.
+      value: |
+        **Blocked by (hard prerequisite):**
+        - None
+
+        **Blocks:**
+        - None
+
+        **Required coordination (not blocking):**
+        - None
+
+        **Related (not blocking):**
+        - None
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List verifiable exit conditions.
+      placeholder: |
+        - [ ] ...
+    validations:
+      required: true
+  - type: textarea
+    id: boundaries
+    attributes:
+      label: Boundaries and approval gates
+      description: Record explicit exclusions, environment restrictions, founder approvals, and safety constraints.
+      placeholder: "No production changes, paid services, or real user data without separate explicit approval."
+    validations:
+      required: false

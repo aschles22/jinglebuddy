@@ -35,6 +35,8 @@ npm run build
 
 ## Project docs
 
+- [Project priority and dependency standard](docs/PROJECT-PRIORITIES.md)
+
 - [Product and scope](docs/PRODUCT.md)
 - [Key decisions](docs/DECISIONS.md)
 - [Development guide](docs/DEVELOPMENT.md)
