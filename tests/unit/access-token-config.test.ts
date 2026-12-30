@@ -22,9 +22,9 @@ describe("access-token lifetime (local stack)", () => {
   });
   it("local Auth rotates refresh tokens with a bounded reuse interval", () => {
     const raw = readFileSync(resolve(__dirname, "../../supabase/config.jsonc"), "utf8");
-    const withoutLineComments = raw.replace(/^\\s*\\/\\/.*$/gm, "");
-    expect(withoutLineComments).toMatch(/"enable_refresh_token_rotation"\\s*:\\s*true/);
-    const match = withoutLineComments.match(/"refresh_token_reuse_interval"\\s*:\\s*(\\d+)/);
+    const withoutLineComments = raw.replace(/^\s*\/\/.*$/gm, "");
+    expect(withoutLineComments).toMatch(/"enable_refresh_token_rotation"\s*:\s*true/);
+    const match = withoutLineComments.match(/"refresh_token_reuse_interval"\s*:\s*(\d+)/);
     expect(match).not.toBeNull();
     expect(Number(match![1])).toBe(10);
   });
