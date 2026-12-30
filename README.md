@@ -40,6 +40,7 @@ npm run build
 - [Product and scope](docs/PRODUCT.md)
 - [Key decisions](docs/DECISIONS.md)
 - [Development guide](docs/DEVELOPMENT.md)
+- [Local parent sign-in and device pairing](docs/LOCAL-DEVELOPMENT.md)
 - [Mission-loop specification](product/requirements/mission-loop-mvp.md)
 - [Data inventory](docs/compliance/data-inventory.md)
 - [Authorization threat model](docs/compliance/authorization-threat-model.md)

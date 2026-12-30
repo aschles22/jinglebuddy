@@ -8,6 +8,8 @@ Local, synthetic-data implementation. **Not production-ready.** No hosted change
 
 1. **Parent additional-device enrollment uses the same approval rule as child QR pairing** — create → parent approve → device claim.
 2. **Any active household adult may revoke any device in that household** (individual revoke). Sign-out-everywhere still only revokes devices **paired by** the signing-out adult.
+Listing, approving, cancelling, renaming and revoking devices require a signed-in household adult **on a trusted parent device**. Revoking a device also ends the adult sessions bound to it. A household's first trusted device therefore needs a separate provisioning step; only the [local development command](../LOCAL-DEVELOPMENT.md) exists today.
+
 3. A child device is household-scoped, not child-profile-scoped. Kid Mode device credentials must not establish parent authority.
 
 ## Protocol

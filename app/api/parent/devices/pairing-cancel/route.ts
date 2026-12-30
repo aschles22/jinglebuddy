@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
-import { resolveActiveAdultHouseholdContext } from "@/lib/supabase/auth-session";
+import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
 import { readAdultSessionKeyFromCookies } from "@/lib/supabase/session-lifecycle";
-import { createSupabaseServerClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import { cancelDevicePairingRequest } from "@/lib/supabase/device-pairing-registry";
 
 export const dynamic = "force-dynamic";
@@ -36,9 +36,9 @@ export async function POST(request: Request) {
   try {
     const sessionKey = await readAdultSessionKeyFromCookies();
     if (!sessionKey) return privateAuthResponse(NextResponse.json({ error: "Application session required." }, { status: 401 }));
-    const supabase = await createSupabaseServerClient();
-    const context = await resolveActiveAdultHouseholdContext(supabase, body.householdId, { sessionKey });
-    if (!context) return privateAuthResponse(NextResponse.json({ error: "Active household access could not be verified." }, { status: 403 }));
+    // Requires this browser to be a trusted parent device, not only signed in.
+    const context = await resolveParentPinContext(body.householdId);
+    if (!context) return privateAuthResponse(NextResponse.json({ error: "Parent authorization context could not be verified." }, { status: 403 }));
     const service = createSupabaseServiceRoleClient();
     const ok = await cancelDevicePairingRequest(service, context.userId, sessionKey, context.householdId, body.requestId);
     if (!ok) return privateAuthResponse(NextResponse.json({ error: "Device management operation was not accepted." }, { status: 409 }));

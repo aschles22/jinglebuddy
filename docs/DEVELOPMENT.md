@@ -55,13 +55,13 @@ npm run test:e2e
 npm run build
 ```
 
-The required GitHub Actions `checks` job runs lint, type checking, unit tests, and Playwright end-to-end tests for pushes and pull requests. It also initializes an ephemeral local Supabase configuration when the repository has none, starts an isolated local Supabase stack, applies every migration to a clean database, runs database linting, and executes all pgTAP tests serially. The database stack is stopped after the test stage, including on failure.
+The required GitHub Actions `checks` job runs lint, type checking, unit tests, the production Next.js build, and Playwright end-to-end tests for pushes and pull requests. It also initializes an ephemeral local Supabase configuration when the repository has none, starts an isolated local Supabase stack, applies every migration to a clean database, runs database linting, and executes all pgTAP tests serially. The database stack is stopped after the test stage, including on failure.
 
 Database CI uses only the repository's migrations and synthetic test fixtures. It does not link to or connect to the hosted Supabase project, require Supabase secrets, create Supabase preview branches, or use real household/child data. Because the database checks run inside the existing required `checks` job, a failed migration or pgTAP test blocks the same required PR check as the application tests.
 
 ## Local configuration
 
-No environment variables are currently required. If local-only configuration becomes necessary, use an untracked `.env.local`. Never commit tokens, credentials, or real household/child data.
+The prototype pages need no environment variables. For parent sign-in and device pairing against a local database, see [Local parent sign-in and device pairing](LOCAL-DEVELOPMENT.md), which writes an untracked `.env.local`. Never commit tokens, credentials, or real household/child data.
 
 ## Troubleshooting
 

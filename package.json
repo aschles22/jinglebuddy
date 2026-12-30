@@ -11,7 +11,13 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "local:setup": "node scripts/local/bootstrap.mjs setup",
+    "local:seed": "node scripts/local/bootstrap.mjs seed",
+    "local:reset": "node scripts/local/bootstrap.mjs reset",
+    "local:trust-device": "node scripts/local/bootstrap.mjs trust-device",
+    "local:dev": "next dev -H 127.0.0.1",
+    "test:local": "node tests/local/acceptance.mjs"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.21.2",

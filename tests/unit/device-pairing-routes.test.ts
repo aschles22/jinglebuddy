@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   revokeHouseholdDevice: vi.fn(),
   writeDeviceCredentialCookie: vi.fn(),
   readAdultSessionKeyFromCookies: vi.fn(),
-  resolveActiveAdultHouseholdContext: vi.fn(),
+  resolveParentPinContext: vi.fn(),
   createSupabaseServerClient: vi.fn(async () => ({})),
   createSupabaseServiceRoleClient: vi.fn(() => ({ rpc: vi.fn() })),
 }));
@@ -32,8 +32,8 @@ vi.mock("@/lib/supabase/device-credentials", () => ({
 vi.mock("@/lib/supabase/session-lifecycle", () => ({
   readAdultSessionKeyFromCookies: mocks.readAdultSessionKeyFromCookies,
 }));
-vi.mock("@/lib/supabase/auth-session", () => ({
-  resolveActiveAdultHouseholdContext: mocks.resolveActiveAdultHouseholdContext,
+vi.mock("@/lib/supabase/parent-pin-context", () => ({
+  resolveParentPinContext: mocks.resolveParentPinContext,
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: mocks.createSupabaseServerClient,
@@ -141,7 +141,7 @@ describe("device pairing routes", () => {
 
   it("approve succeeds for verified household adult", async () => {
     mocks.readAdultSessionKeyFromCookies.mockResolvedValue("session-key-long-enough");
-    mocks.resolveActiveAdultHouseholdContext.mockResolvedValue({
+    mocks.resolveParentPinContext.mockResolvedValue({
       userId: "user-1",
       householdId: "00000000-0000-4000-8000-000000000001",
     });
@@ -159,7 +159,7 @@ describe("device pairing routes", () => {
 
   it("lists devices for authorized adult", async () => {
     mocks.readAdultSessionKeyFromCookies.mockResolvedValue("session-key-long-enough");
-    mocks.resolveActiveAdultHouseholdContext.mockResolvedValue({
+    mocks.resolveParentPinContext.mockResolvedValue({
       userId: "user-1",
       householdId: "00000000-0000-4000-8000-000000000001",
     });
@@ -190,7 +190,7 @@ describe("device pairing routes", () => {
 
   it("revokes device through parent endpoint", async () => {
     mocks.readAdultSessionKeyFromCookies.mockResolvedValue("session-key-long-enough");
-    mocks.resolveActiveAdultHouseholdContext.mockResolvedValue({
+    mocks.resolveParentPinContext.mockResolvedValue({
       userId: "user-1",
       householdId: "00000000-0000-4000-8000-000000000001",
     });
@@ -206,5 +206,23 @@ describe("device pairing routes", () => {
       revoked: true,
       deviceId: "00000000-0000-4000-8000-000000000099",
     });
+  });
+
+  it.each(["approve", "list", "revoke"])("%s refuses a signed-in browser that is not a trusted device", async (action) => {
+    mocks.readAdultSessionKeyFromCookies.mockResolvedValue("session-key-long-enough");
+    mocks.resolveParentPinContext.mockResolvedValue(null);
+    const householdId = "00000000-0000-4000-8000-000000000001";
+    const otherId = "00000000-0000-4000-8000-000000000002";
+    const base = "https://app.example.test/api/parent/devices";
+    const res =
+      action === "approve"
+        ? await approvePairing(jsonRequest(`${base}/pairing-approve`, { householdId, requestId: otherId, token: "token-value-long-enough" }))
+        : action === "list"
+          ? await listDevices(new Request(`${base}?householdId=${householdId}`))
+          : await revokeDevice(jsonRequest(`${base}/revoke`, { householdId, deviceId: otherId }));
+    expect(res.status).toBe(403);
+    expect(mocks.approveDevicePairingRequest).not.toHaveBeenCalled();
+    expect(mocks.listHouseholdDevices).not.toHaveBeenCalled();
+    expect(mocks.revokeHouseholdDevice).not.toHaveBeenCalled();
   });
 });
