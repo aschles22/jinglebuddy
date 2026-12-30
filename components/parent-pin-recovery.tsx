@@ -132,6 +132,8 @@ export function ParentPinRecovery({ initialHouseholdId = "", initialMode = "requ
       await post("/api/parent/pin/recovery/complete", { householdId, pin });
       setRequestId("");
       setExpiresAt("");
+      window.sessionStorage.removeItem("jb_parent_pin_recovery_request_id");
+      window.sessionStorage.removeItem("jb_parent_pin_recovery_expires_at");
       setPin("");
       setConfirmPin("");
       setMessage("Your parent PIN has been replaced. You can now use it to unlock parent actions.");
