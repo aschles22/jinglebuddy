@@ -1,0 +1,101 @@
+import { describe, expect, it, vi } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  generateDeviceCredential,
+  hashDeviceCredential,
+  validateDeviceCredential,
+  revokeHouseholdDevice,
+  deviceCredentialCannotAuthorizeAdult,
+} from "../../lib/supabase/device-credential-registry";
+
+describe("device credential material", () => {
+  it("generates opaque tokens and 32-byte hashes", () => {
+    const a = generateDeviceCredential();
+    const b = generateDeviceCredential();
+    expect(a).not.toEqual(b);
+    expect(hashDeviceCredential(a).length).toBe(32);
+    expect(hashDeviceCredential(a)).not.toEqual(hashDeviceCredential(b));
+  });
+});
+
+describe("validateDeviceCredential", () => {
+  const deviceId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const householdId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+
+  it("rejects missing or short credentials without calling the database", async () => {
+    const rpc = vi.fn();
+    await expect(
+      validateDeviceCredential({ rpc } as unknown as Pick<SupabaseClient, "rpc">, null),
+    ).resolves.toBeNull();
+    await expect(
+      validateDeviceCredential({ rpc } as unknown as Pick<SupabaseClient, "rpc">, "x"),
+    ).resolves.toBeNull();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("returns device and household IDs for a valid credential", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: [{ device_id: deviceId, household_id: householdId }],
+      error: null,
+    });
+    await expect(
+      validateDeviceCredential(
+        { rpc } as unknown as Pick<SupabaseClient, "rpc">,
+        generateDeviceCredential(),
+      ),
+    ).resolves.toEqual({ deviceId, householdId });
+  });
+
+  it.each([
+    ["missing credential", [], null],
+    ["invalid credential", null, null],
+    ["database failure", null, new Error("db")],
+  ] as const)("fails closed for %s", async (_label, data, error) => {
+    const rpc = vi.fn().mockResolvedValue({ data, error });
+    await expect(
+      validateDeviceCredential(
+        { rpc } as unknown as Pick<SupabaseClient, "rpc">,
+        generateDeviceCredential(),
+      ),
+    ).resolves.toBeNull();
+  });
+
+  it("rejects malformed registry responses (forged shape)", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: [{ device_id: 123, household_id: { forged: true } }],
+      error: null,
+    });
+    await expect(
+      validateDeviceCredential(
+        { rpc } as unknown as Pick<SupabaseClient, "rpc">,
+        generateDeviceCredential(),
+      ),
+    ).resolves.toBeNull();
+  });
+});
+
+describe("revokeHouseholdDevice", () => {
+  it("returns true only on successful revocation", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: true, error: null });
+    await expect(
+      revokeHouseholdDevice(
+        { rpc } as unknown as Pick<SupabaseClient, "rpc">,
+        "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      ),
+    ).resolves.toBe(true);
+  });
+
+  it("fails closed for empty ids", async () => {
+    const rpc = vi.fn();
+    await expect(
+      revokeHouseholdDevice({ rpc } as unknown as Pick<SupabaseClient, "rpc">, ""),
+    ).resolves.toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("authorization boundary", () => {
+  it("documents that device credentials cannot authorize adult operations", () => {
+    expect(deviceCredentialCannotAuthorizeAdult()).toBe(true);
+  });
+});
