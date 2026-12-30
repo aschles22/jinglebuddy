@@ -2,7 +2,7 @@
 -- Synthetic fixtures only. Local stack. Transaction rolled back.
 BEGIN;
 
-SELECT plan(24);
+SELECT plan(26);
 
 INSERT INTO auth.users (id, aud, role, email)
 VALUES
@@ -252,6 +252,25 @@ SELECT ok(
 SELECT ok(
   NOT EXISTS (SELECT 1 FROM private.validate_kid_device_credential(decode(repeat('d1',32),'hex'))),
   'revoked kid-mode credential cannot establish Kid Mode context'
+);
+SELECT ok(
+  private.rename_household_device(
+    'b1000000-0000-4000-8000-000000000001'::uuid,
+    decode(repeat('a1',32),'hex'),
+    'b2000000-0000-4000-8000-000000000001'::uuid,
+    (SELECT id FROM public.household_devices WHERE credential_hash=decode(repeat('d4',32),'hex')),
+    'Renamed parent phone'
+  ),
+  'active household adult can rename a household device'
+);
+SELECT ok(
+  private.cancel_device_pairing_request(
+    'b1000000-0000-4000-8000-000000000001'::uuid,
+    decode(repeat('a1',32),'hex'),
+    'b2000000-0000-4000-8000-000000000001'::uuid,
+    (SELECT id FROM private.device_pairing_requests WHERE token_hash=decode(repeat('e2',32),'hex'))
+  ),
+  'active household adult can cancel pending pairing request'
 );
 -- E: remove adult B and prove membership is rechecked at every management operation.
 UPDATE public.household_members SET status='revoked', revoked_at=now()
