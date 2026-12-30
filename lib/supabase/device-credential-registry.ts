@@ -73,7 +73,7 @@ export async function validateDeviceCredentialViaService(
 
   try {
     const { data, error } = await serviceRoleClient.rpc(
-      "validate_device_credential_server",
+      "validate_kid_device_credential_server",
       { p_credential_hash: credentialHashParam(rawToken) },
     );
     if (error || !data) return null;
