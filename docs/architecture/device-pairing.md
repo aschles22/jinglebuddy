@@ -26,7 +26,7 @@ All pairing and device mutation RPCs are **service_role only**. Endpoints enforc
 - Pairing token: 32-byte random, returned once to the unpaired device, **hash-only at rest**.
 - Expiry: 5 minutes.
 - Single-use: claim marks `claimed_at`; replay fails closed.
-- Installation identity: the unpaired client generates a cryptographically random 32-byte installation id once, persists it locally, and sends it as `installationId`. The server stores only its SHA-256 hash. A new pending request from that installation atomically cancels its older unapproved pending request. This identifier is not an authenticator; claim still requires the opaque pairing token.\n- Rate limit: the installation hash is the per-installation database rate bucket (10 creates / 15 minutes). Caller-controlled forwarding headers and user-agent are not used as identity.
+- Installation identity: the unpaired client generates a cryptographically random 32-byte installation id once, persists it locally, and sends it as `installationId`. The server stores only its SHA-256 hash. A new pending request from that installation atomically cancels its older unapproved pending request. This identifier is not an authenticator; claim still requires the opaque pairing token.\n- Rate limit: database-side cap is 10 creates / 15 minutes per trusted Cloudflare `CF-Connecting-IP` bucket; when running outside the trusted Cloudflare ingress, the installation hash is the fallback bucket. Caller-controlled `X-Forwarded-For`, `X-Real-IP`, and user-agent are never trusted.
 
 ### Credential issuance
 
