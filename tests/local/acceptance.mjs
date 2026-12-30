@@ -64,8 +64,22 @@ async function signIn(browser) {
     const message = await (await fetch(`${MAIL}/api/v1/message/${messages[0].ID}`)).json();
     return message.Text.match(/http:\/\/127\.0\.0\.1:54321\/auth\/v1\/verify[^\s)]+/)?.[0];
   });
+  const verificationUrl = new URL(link);
+  const requestedRedirect = verificationUrl.searchParams.get("redirect_to");
+  assert.equal(
+    requestedRedirect,
+    `${SITE}/auth/callback?next=%2Fparent`,
+    "the email verification link preserves the requested application callback",
+  );
+
   const verified = await fetch(link, { redirect: "manual" });
-  const callback = await browser.fetch(verified.headers.get("location"));
+  assert.ok(verified.status >= 300 && verified.status < 400, "email verification redirects");
+  const callbackUrl = new URL(verified.headers.get("location"));
+  assert.equal(callbackUrl.origin, SITE, "verification returns to the local app origin");
+  assert.equal(callbackUrl.pathname, "/auth/callback", "verification reaches the auth callback, not the homepage");
+  assert.equal(callbackUrl.searchParams.get("next"), "/parent", "callback preserves the parent destination");
+
+  const callback = await browser.fetch(callbackUrl.toString());
   assert.equal(callback.headers.get("location"), `${SITE}/parent`, "signed in and returned to the parent dashboard");
   assert.ok(browser.jar.has("jb_as"), "application session issued");
 }
