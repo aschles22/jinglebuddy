@@ -35,8 +35,8 @@ registration, so a refreshable JWT cannot reset the 7-day absolute lifetime.
 
 | Endpoint | Behavior |
 | --- | --- |
-| `POST /api/auth/sign-out` | Fail closed if registry revoke fails; clear cookie; local Auth sign-out |
-| `POST /api/auth/sign-out-everywhere` | Revoke all; fail closed on registry failure |
+| `POST /api/auth/sign-out` | Fail closed if registry revoke fails; clear adult cookie; local Auth sign-out. Device credentials remain (Kid Mode may stay available). |
+| `POST /api/auth/sign-out-everywhere` | Revoke **all** application sessions **and** all household device credentials for the adult's households; clear adult + device cookies; global Auth sign-out. Fail closed on registry or device revoke failure. |
 
 ## Device credentials
 
@@ -44,8 +44,9 @@ registration, so a refreshable JWT cannot reset the 7-day absolute lifetime.
 | --- | --- | --- |
 | Issue | `issue_household_device` + cookie write | Requires **specific** application session key + membership |
 | Validate (adult) | `validate_device_credential` | Authenticated; extends rolling expiry |
-| Validate (Kid Mode) | `validate_device_credential_server` via `validateReturningDeviceCredential()` | **service_role only**; server reads HttpOnly cookie |
-| Revoke | `revoke_household_device` | Requires **specific** application session key + membership |
+| Validate (Kid Mode) | `GET /api/kid/device-context` → `validateReturningDeviceCredential()` | service_role-only RPC; server reads HttpOnly cookie; returns `{ deviceId, householdId }` |
+| Revoke one | `revoke_household_device` | Requires **specific** application session key + membership |
+| Revoke all | `revoke_all_household_devices_for_caller` | Used by sign-out-everywhere |
 
 Kid Mode never receives direct database or RPC grants.
 

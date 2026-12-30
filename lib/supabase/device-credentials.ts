@@ -12,6 +12,7 @@ import {
  *
  * Kid Mode validation path: readDeviceCredentialFromCookies +
  * validateReturningDeviceCredential (service_role RPC, no client grants).
+ * Wired by GET /api/kid/device-context.
  */
 
 export {
@@ -24,6 +25,7 @@ export {
   revokeHouseholdDevice,
   validateDeviceCredential,
   validateDeviceCredentialViaService,
+  revokeAllHouseholdDevicesForCaller,
 } from "./device-credential-registry";
 
 export const DEVICE_CREDENTIAL_COOKIE = "jb_device";
