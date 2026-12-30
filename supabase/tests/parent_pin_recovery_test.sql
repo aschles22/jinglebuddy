@@ -2,7 +2,7 @@
 -- Synthetic fixtures only; transaction is rolled back.
 BEGIN;
 
-SELECT plan(18);
+SELECT plan(19);
 
 INSERT INTO auth.users (id, aud, role, email)
 VALUES
@@ -318,6 +318,29 @@ SELECT is(
      AND event_type = 'completion_rejected'),
   1,
   'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
 );
 
 RESET ROLE;
