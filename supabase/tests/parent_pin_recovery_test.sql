@@ -98,8 +98,6 @@ SELECT ok(
   'recovery RPCs are service-role-only'
 );
 
-SET LOCAL ROLE service_role;
-
 SELECT public.bind_adult_session_to_parent_device(
   'c1000000-0000-4000-8000-000000000001',
   decode(repeat('51',32),'hex'),
@@ -330,6 +328,5 @@ SELECT throws_ok(
   'repeated failed completion attempts trigger a temporary lockout'
 );
 
-RESET ROLE;
 SELECT * FROM finish();
 ROLLBACK;
