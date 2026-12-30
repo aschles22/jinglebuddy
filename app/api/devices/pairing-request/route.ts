@@ -11,14 +11,9 @@ const MAX_BODY_BYTES = 2048;
 type PairingRequestBody = {
   intendedMode?: unknown;
   displayName?: unknown;
+  installationId?: unknown;
 };
 
-function rateFingerprint(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
-  const ua = request.headers.get("user-agent") || "unknown";
-  return `${ip}|${ua.slice(0, 120)}`;
-}
 
 /** Unpaired device creates a short-lived pairing request. Token returned once. */
 export async function POST(request: Request) {
@@ -61,6 +56,7 @@ export async function POST(request: Request) {
   }
 
   const intendedMode = body.intendedMode;
+  if (typeof body.installationId !== "string" || !/^[A-Za-z0-9_-]{40,64}$/.test(body.installationId)) return privateAuthResponse(NextResponse.json({ error: "A persistent installationId is required." }, { status: 400 }));
   if (intendedMode !== "parent" && intendedMode !== "kid") {
     return privateAuthResponse(
       NextResponse.json(
@@ -84,7 +80,7 @@ export async function POST(request: Request) {
     const service = createSupabaseServiceRoleClient();
     const created = await createDevicePairingRequest(service, intendedMode, {
       displayName,
-      rateBucketFingerprint: rateFingerprint(request),
+      installationId: body.installationId,
     });
     if (!created) {
       return privateAuthResponse(
