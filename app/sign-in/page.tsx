@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { display } from "@/components/fonts";
+import { safeInternalPath } from "@/lib/supabase/auth-redirect";
 
 export const dynamic = "force-dynamic";
 
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string }>;
 }) {
-  const { error } = await searchParams;
+  const { error, next } = await searchParams;
+  const returnTo = safeInternalPath(next);
 
   return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-6 py-12 text-landing-ink">
@@ -16,6 +18,7 @@ export default async function SignInPage({
       <p className="mt-3">Enter your email address and we’ll send a sign-in link if an account is eligible.</p>
       {error && <p role="alert" className="mt-4 text-landing-cranberry">That link may be invalid or expired. Request a new one.</p>}
       <form action="/api/auth/magic-link" method="post" className="mt-6 flex flex-col gap-3">
+        <input type="hidden" name="next" value={returnTo} />
         <label htmlFor="email" className="font-semibold">Email address</label>
         <input id="email" name="email" type="email" autoComplete="email" required maxLength={254} className="rounded-lg border border-stone-400 bg-white px-3 py-3" />
         <button type="submit" className="rounded-lg bg-landing-pine px-4 py-3 font-semibold text-landing-cream">Email me a sign-in link</button>
