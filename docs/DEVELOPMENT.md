@@ -87,3 +87,28 @@ For local Worker-runtime testing, `npm run cf:preview` builds with OpenNext and 
 
 
 The required CI `checks` job also generates a read-only Supabase privilege inventory from its disposable local database and uploads it as the `supabase-privilege-inventory` artifact (14-day retention). The pgTAP `privilege_inventory_test.sql` suite compares the current catalog against the approved application access baseline; inspect the artifact for object ownership, role memberships, default privileges, function ACLs, and PostgREST runtime settings that require human review.
+
+
+## Environment strategy and promotion
+
+JingleBuddy uses one application codebase across three isolated environments. See the approved architecture decision in [DECISIONS.md](DECISIONS.md) and implementation work in [Issue #152](https://github.com/aschles22/jinglebuddy/issues/152).
+
+| Environment | Role | Data and services | Current priority |
+| --- | --- | --- | --- |
+| **DEV** | Local WSL development and engineering validation | Local Supabase, synthetic/disposable data, local email inbox | Active; optimize for fast iteration |
+| **UAT** | Hosted user acceptance testing on Cloudflare Workers | Dedicated staging Supabase, test-only accounts/data, staging email configuration | Active next target; promote deliberately |
+| **PROD** | Live product for real households | Separate production hosting/database/auth/email/secrets and operational controls | Future phase; explicitly deferred |
+
+### Promotion policy
+
+- Run automated engineering checks continuously for changes in DEV and on pull requests. A UAT deployment is **not** required for every change.
+- Keep the DEV cycle compressed: integrate and merge related changes, then batch them into a UAT release candidate when there is a meaningful, coherent increment worth testing in a hosted environment.
+- Before promotion, record the candidate commit and included issues/PRs and ensure required CI is green. Deploy the candidate through the documented UAT path, then run the acceptance checks relevant to the changed workflows.
+- UAT validates the actual hosted Worker, hosted authentication and email, browser/device behavior, deployment configuration, and environment/data isolation. It complements rather than duplicates unit and integration tests.
+- Record the UAT result against the candidate. Route defects back through DEV and CI; include fixes in a later candidate rather than making untracked changes directly in UAT.
+- Use separate credentials, secrets, database projects, redirect allowlists, and test data for DEV and UAT. Never point local destructive/reset commands at hosted services. Never use production credentials or real household/child data in DEV or UAT.
+- Keep PROD isolated and out of the current delivery path. Do not implement real-user onboarding or production promotion until explicitly authorized and the required privacy, security, operational, backup, monitoring, and rollback gates are defined.
+
+### Current UAT target
+
+The current intended UAT hostname is `https://jinglebuddy.aschles22.workers.dev`. Its existence does not by itself mean it is safely configured as UAT. Before using it for acceptance testing, Issue #152 must establish a dedicated staging Supabase project, environment-specific secrets and URL/redirect configuration, safe email delivery, access controls as appropriate, and a repeatable promotion/deployment procedure. Until then, continue local DEV testing with synthetic data.
