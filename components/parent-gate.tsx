@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { display } from "./fonts";
 import { useGame } from "./game";
@@ -10,12 +11,15 @@ import { Frame, Room } from "./room";
 const PIN = "1234";
 
 export function ParentGate({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const { unlocked, setUnlocked } = useGame();
   const [entry, setEntry] = useState("");
   const [tries, setTries] = useState(0);
   const [wait, setWait] = useState(false);
 
-  if (unlocked) return children;
+  // Recovery is an authentication/recovery entry point, not a dashboard route.
+  // Do not let the prototype-only client PIN gate intercept its navigation.
+  if (pathname === "/parent/recovery" || unlocked) return children;
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
