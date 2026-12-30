@@ -1,7 +1,7 @@
 -- Issue #74: compare the live catalog privilege surface with the approved baseline.
--- Slice 4 (#75): nine public session/device RPCs. Register, Kid Mode validation,
--- and device mutations are service_role-only; four remain authenticated.
--- Twelve private functions; eight SECURITY DEFINER session/device implementations.
+-- Slice 4 (#75): nine public session/device RPCs. Only validate_adult_session remains
+-- authenticated. Register, device validate, session revoke, and device mutations are
+-- service_role-only. Twelve private functions; eight SECURITY DEFINER implementations.
 BEGIN;
 SELECT plan(27);
 
@@ -134,18 +134,19 @@ SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
   WHERE n.nspname = 'public' AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
-    AND p.proname IN (
-      'validate_adult_session', 'revoke_all_adult_sessions_for_caller',
-      'revoke_adult_session', 'validate_device_credential')
-), 4, 'authenticated can execute exactly the four client-facing session/device RPCs');
+    AND p.proname IN ('validate_adult_session')
+), 1, 'authenticated can execute exactly one client-facing session RPC (validate_adult_session)');
 
 SELECT ok(
   NOT has_function_privilege('authenticated', 'public.register_adult_session(uuid,bytea)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.validate_device_credential(bytea)', 'EXECUTE')
   AND NOT has_function_privilege('authenticated', 'public.validate_device_credential_server(bytea)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.revoke_adult_session(uuid,bytea)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.revoke_all_adult_sessions_for_caller(uuid)', 'EXECUTE')
   AND NOT has_function_privilege('authenticated', 'public.issue_household_device(uuid,uuid,bytea,bytea)', 'EXECUTE')
   AND NOT has_function_privilege('authenticated', 'public.revoke_household_device(uuid,uuid,bytea)', 'EXECUTE')
   AND NOT has_function_privilege('authenticated', 'public.revoke_all_household_devices_for_caller(uuid,bytea)', 'EXECUTE'),
-  'register, Kid Mode validation, and device mutation RPCs are not granted to authenticated'
+  'register, device validate, session revoke, and device mutation RPCs are not granted to authenticated'
 );
 
 SELECT is((

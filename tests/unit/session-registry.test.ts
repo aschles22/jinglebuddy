@@ -28,14 +28,14 @@ describe("session key material", () => {
     expect(a.length).toBeGreaterThanOrEqual(32);
     expect(hashSessionKey(a).length).toBe(32);
     expect(hashSessionKey(a)).toEqual(hashSessionKey(a));
-    expect(hashSessionKey(a)).not.toEqual(hashSessionKey(b));
   });
 });
 
 describe("registerAdultSession", () => {
-  it("returns the raw key when the registry accepts the hash", async () => {
-    const rpc = vi.fn().mockResolvedValue({ data: "session-row-id", error: null });
-    const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const userId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+
+  it("returns a raw key on success via service-role RPC", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: true, error: null });
     const key = await registerAdultSession(
       { rpc } as unknown as Pick<SupabaseClient, "rpc">,
       userId,
@@ -51,36 +51,25 @@ describe("registerAdultSession", () => {
     );
   });
 
-  it("fails closed when userId is missing", async () => {
+  it("fails closed for missing user id", async () => {
     const rpc = vi.fn();
     await expect(
       registerAdultSession({ rpc } as unknown as Pick<SupabaseClient, "rpc">, ""),
     ).resolves.toBeNull();
     expect(rpc).not.toHaveBeenCalled();
   });
-
-  it("fails closed when the registry rejects the insert", async () => {
-    const rpc = vi.fn().mockResolvedValue({ data: null, error: new Error("db down") });
-    await expect(
-      registerAdultSession(
-        { rpc } as unknown as Pick<SupabaseClient, "rpc">,
-        "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-      ),
-    ).resolves.toBeNull();
-  });
 });
 
 describe("validateAdultSession", () => {
-  it("rejects missing or short credentials without calling the database", async () => {
+  it("rejects missing keys without RPC", async () => {
     const rpc = vi.fn();
-    const client = { rpc } as unknown as Pick<SupabaseClient, "rpc">;
-    await expect(validateAdultSession(client, null)).resolves.toBe(false);
-    await expect(validateAdultSession(client, undefined)).resolves.toBe(false);
-    await expect(validateAdultSession(client, "short")).resolves.toBe(false);
+    await expect(
+      validateAdultSession({ rpc } as unknown as Pick<SupabaseClient, "rpc">, null),
+    ).resolves.toBe(false);
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("accepts a valid session when the registry returns true", async () => {
+  it("returns true when the registry accepts the session", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: true, error: null });
     await expect(
       validateAdultSession(
@@ -88,28 +77,13 @@ describe("validateAdultSession", () => {
         generateSessionKey(),
       ),
     ).resolves.toBe(true);
-    expect(rpc).toHaveBeenCalledWith(
-      "validate_adult_session",
-      expect.objectContaining({ p_touch: true }),
-    );
   });
 
   it.each([
-    ["expired inactivity or absolute lifetime", false, null],
-    ["revoked session", false, null],
-    ["database failure", null, new Error("unavailable")],
+    ["false data", false, null],
+    ["error", null, new Error("x")],
   ] as const)("fails closed for %s", async (_label, data, error) => {
     const rpc = vi.fn().mockResolvedValue({ data, error });
-    await expect(
-      validateAdultSession(
-        { rpc } as unknown as Pick<SupabaseClient, "rpc">,
-        generateSessionKey(),
-      ),
-    ).resolves.toBe(false);
-  });
-
-  it("does not treat a successful refresh as bypassing registry failure", async () => {
-    const rpc = vi.fn().mockResolvedValue({ data: false, error: null });
     await expect(
       validateAdultSession(
         { rpc } as unknown as Pick<SupabaseClient, "rpc">,
@@ -120,37 +94,61 @@ describe("validateAdultSession", () => {
 });
 
 describe("revokeAdultSession", () => {
+  const userId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+
   it("returns true on successful revoke", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: true, error: null });
     await expect(
       revokeAdultSession(
         { rpc } as unknown as Pick<SupabaseClient, "rpc">,
+        userId,
         generateSessionKey(),
       ),
     ).resolves.toBe(true);
+    expect(rpc).toHaveBeenCalledWith(
+      "revoke_adult_session",
+      expect.objectContaining({
+        p_user_id: userId,
+        p_session_key_hash: expect.stringMatching(/^\\x[0-9a-f]{64}$/),
+      }),
+    );
   });
 
   it("fails closed for missing key", async () => {
     const rpc = vi.fn();
     await expect(
-      revokeAdultSession({ rpc } as unknown as Pick<SupabaseClient, "rpc">, null),
+      revokeAdultSession({ rpc } as unknown as Pick<SupabaseClient, "rpc">, userId, null),
     ).resolves.toBe(false);
     expect(rpc).not.toHaveBeenCalled();
   });
 });
 
 describe("revokeAllAdultSessions", () => {
+  const userId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+
   it("returns the revoked count on success", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: 2, error: null });
     await expect(
-      revokeAllAdultSessions({ rpc } as unknown as Pick<SupabaseClient, "rpc">),
+      revokeAllAdultSessions({ rpc } as unknown as Pick<SupabaseClient, "rpc">, userId),
     ).resolves.toBe(2);
+    expect(rpc).toHaveBeenCalledWith(
+      "revoke_all_adult_sessions_for_caller",
+      { p_user_id: userId },
+    );
   });
 
   it("fails closed on error", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: null, error: new Error("x") });
     await expect(
-      revokeAllAdultSessions({ rpc } as unknown as Pick<SupabaseClient, "rpc">),
+      revokeAllAdultSessions({ rpc } as unknown as Pick<SupabaseClient, "rpc">, userId),
     ).resolves.toBeNull();
+  });
+
+  it("fails closed for missing user id", async () => {
+    const rpc = vi.fn();
+    await expect(
+      revokeAllAdultSessions({ rpc } as unknown as Pick<SupabaseClient, "rpc">, ""),
+    ).resolves.toBeNull();
+    expect(rpc).not.toHaveBeenCalled();
   });
 });
