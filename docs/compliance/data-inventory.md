@@ -1,7 +1,7 @@
 # JingleBuddy Data Inventory
 
 - Status: **PROPOSED / IN PROGRESS** — SEC-001, [Issue #44](https://github.com/aschles22/jinglebuddy/issues/44).
-- Snapshot reviewed: `main`, 2026-12-29.
+- Snapshot reviewed: authenticated parent foundation on `feat/135-authenticated-parent-shell`, 2026-12-30.
 - This is a technical planning inventory, not a legal determination or approved retention policy.
 - Update this document whenever a field, vendor, storage location, or data flow changes.
 
