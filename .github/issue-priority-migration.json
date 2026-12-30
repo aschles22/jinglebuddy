@@ -1,0 +1,132 @@
+[
+  {
+    "number": 105,
+    "priority": "Low",
+    "rationale": "Optional partnership and referral research has no near-term implementation commitment; retain it in the backlog."
+  },
+  {
+    "number": 102,
+    "priority": "Low",
+    "rationale": "Production plan and cost research is explicitly deferred while the current development preview remains on the existing plan."
+  },
+  {
+    "number": 94,
+    "priority": "Medium",
+    "rationale": "Parent registration is an important planned capability, sequenced after onboarding and Auth behavior research; no external onboarding is currently committed."
+  },
+  {
+    "number": 93,
+    "priority": "Medium",
+    "rationale": "Auth behavior verification is a prerequisite to the planned parent-registration implementation, but does not block current local development."
+  },
+  {
+    "number": 92,
+    "priority": "Medium",
+    "rationale": "First-use onboarding definition is needed before parent registration UX is finalized, but no external onboarding milestone is currently committed."
+  },
+  {
+    "number": 88,
+    "priority": "Medium",
+    "rationale": "Achievement and progression redesign is required before beta, but is not a blocker to current local auth and authorization work."
+  },
+  {
+    "number": 85,
+    "priority": "High",
+    "rationale": "Operation-specific household and mission endpoints are a critical server-side product/security boundary before real mission-loop operations; implementation remains subject to explicit phase approval."
+  },
+  {
+    "number": 80,
+    "priority": "Medium",
+    "rationale": "Verified email delivery is required before external parent onboarding, which is not currently authorized or underway."
+  },
+  {
+    "number": 76,
+    "priority": "Medium",
+    "rationale": "Backup, recovery, monitoring, and operational safeguards are required before production exposure, but do not block local synthetic-data development."
+  },
+  {
+    "number": 75,
+    "priority": "High",
+    "rationale": "Adult session and device lifecycle controls are a critical prerequisite for protected parent and Kid Mode operations; current work remains local and synthetic."
+  },
+  {
+    "number": 74,
+    "priority": "High",
+    "rationale": "The database authorization matrix and server/API authorization evidence are critical prerequisites before exposing household data or protected operations."
+  },
+  {
+    "number": 69,
+    "priority": "Low",
+    "rationale": "Additional PIN-flow research is exploratory and does not currently block the approved adult Auth implementation direction."
+  },
+  {
+    "number": 67,
+    "priority": "High",
+    "rationale": "Production security, privacy, and launch gates must be satisfied before any real household data or production exposure; this is a release gate, not authorization to launch."
+  },
+  {
+    "number": 65,
+    "priority": "Low",
+    "rationale": "Affiliate and wishlist monetization research is optional and has no near-term product commitment."
+  },
+  {
+    "number": 63,
+    "priority": "Low",
+    "rationale": "The sign-in comparison research is useful historical context, but the current adult magic-link direction is already being implemented and no new decision is blocked."
+  },
+  {
+    "number": 62,
+    "priority": "Low",
+    "rationale": "Guest view-only wishlist access is an optional future capability with no near-term milestone."
+  },
+  {
+    "number": 61,
+    "priority": "Low",
+    "rationale": "Adult-to-adult referral exploration is optional and does not block current product or security milestones."
+  },
+  {
+    "number": 60,
+    "priority": "Medium",
+    "rationale": "Shared-device child selection and restricted Kid Mode UX are important product requirements for a planned family-device experience, but await the server-side trust boundary."
+  },
+  {
+    "number": 59,
+    "priority": "Medium",
+    "rationale": "Device pairing and revocation research informs the planned device lifecycle, but implementation is sequenced with the server-side credential primitives."
+  },
+  {
+    "number": 58,
+    "priority": "Medium",
+    "rationale": "Multi-parent membership and invitations are an important planned household capability, but are not required to complete the current single-adult auth foundation."
+  },
+  {
+    "number": 56,
+    "priority": "Low",
+    "rationale": "The Santa tracker is an optional idea without a committed milestone or implementation approval."
+  },
+  {
+    "number": 55,
+    "priority": "Low",
+    "rationale": "Campaign-based A/B testing is an optional future optimization and is not appropriate before core product validation."
+  },
+  {
+    "number": 52,
+    "priority": "Medium",
+    "rationale": "The sign-in, device, and session architecture spike is important supporting design work, but current implementation is already progressing under the approved #75 boundaries."
+  },
+  {
+    "number": 50,
+    "priority": "Low",
+    "rationale": "UI copy centralization is a maintainability improvement with no current milestone dependency."
+  },
+  {
+    "number": 41,
+    "priority": "Low",
+    "rationale": "GitHub MCP access review is optional tooling research and is not on the JingleBuddy product delivery critical path."
+  },
+  {
+    "number": 35,
+    "priority": "Low",
+    "rationale": "Fireplace animation and ambience are optional polish and remain unapproved for implementation."
+  }
+]
