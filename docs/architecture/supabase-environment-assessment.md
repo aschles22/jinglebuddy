@@ -1,7 +1,7 @@
 # Supabase development environment assessment
 
-**Reviewed:** 2026-12-29  
-**Scope:** Read-only assessment for Issue #72. No project settings, plan, region, secrets, schema, grants, policies, Auth configuration, or deployment settings were changed.
+**Reviewed:** 2026-12-29 (founder Dashboard verification completed after PR #101).  
+**Scope:** Read-only assessment for Issue #72. Dashboard values below were verified by the founder. No project settings, plan, region, secrets, schema, grants, policies, Auth configuration, or deployment settings were changed.
 
 ## 1. Environment decision
 
@@ -41,12 +41,12 @@ The database catalog was inspected with read-only queries. The application table
 
 ## 3. Auth and redirect configuration
 
-The following values were reported by the founder from the Dashboard on 2026-12-29; they were not independently readable through the connected Supabase project tools:
+The following values were verified by the founder in the Supabase Dashboard on 2026-12-29. The connected project tools do not independently expose these Auth/SMTP settings:
 
-| Setting | Founder-reported observation | Assessment |
+| Setting | Founder-verified Dashboard value | Assessment |
 |---|---|---|
-| Site URL | Initially http://localhost:3000 | Development-only value; founder later confirmed changing the Site URL. The current saved value has not been independently verified. |
-| Additional redirect URLs | None at the time of the report | Current allowlist has not been independently verified. Keep entries exact and narrow; no wildcard redirects. |
+| Site URL | `http://localhost:3000` | Verified saved development URL. Keep aligned with the local development callback; change only as part of an explicitly reviewed environment-specific Auth configuration. |
+| Additional redirect URLs | None | Verified empty allowlist. Add only exact callback URLs when the corresponding application callback route exists; no wildcard redirects. |
 | Email send rate | 2 per hour | Built-in hosted email service limit as reported; not suitable for arbitrary external tester delivery. |
 | SMS send rate | 30 per hour | Reported setting; SMS is not the approved adult sign-in direction. |
 | Sign-in requests | 150 per 5 minutes | Reported provider limit. |
@@ -54,18 +54,18 @@ The following values were reported by the founder from the Dashboard on 2026-12-
 | Anonymous users | 30 per hour | Reported setting; anonymous auth is not part of the approved adult-only model. |
 | Signup requests | 30 per 5 minutes | Reported provider limit. |
 | Web3 signups | 30 per 5 minutes | Reported provider limit; not in product scope. |
-| Minimum/resend interval | 60 seconds | Founder-reported label/value; exact setting label remains unconfirmed. |
-| Custom SMTP | Not configured / not located | Intentionally deferred to Issue #80. |
+| Minimum/resend interval | 60 seconds | Verified 60-second minimum/resend interval. |
+| Custom SMTP | SMTP settings page located; custom SMTP is not configured | Intentionally deferred to Issue #80. No provider/domain has been selected or credentials configured. |
 
 Supabase's built-in email service is for testing and restricts delivery to organization team-member addresses. The current documentation says custom SMTP is required to send to arbitrary addresses and raise email throughput. The production checklist recommends custom SMTP for transactional Auth email and documents a default custom-SMTP rate limit of 30 new users/hour. Issue #80 remains deferred until a verified sending domain and provider are selected.
 
 **Important distinction:** Supabase Auth provider rate limits do not protect application-level PIN verification endpoints. Issue #75 must implement its own server-side PIN rate limiting and lockout.
 
-The exact current Site URL, redirect allowlist, email confirmation/magic-link settings, provider rate limits, and SMTP state still need Dashboard confirmation before live authentication or any external onboarding. The connected project tools do not expose those Auth/SMTP settings.
+The founder has now verified the Site URL, empty redirect allowlist, email/SMS/provider rate limits, and resend interval in the Dashboard. Custom SMTP settings were located and confirmed unconfigured. These observations document the current development baseline only; re-check the environment-specific callback and Auth settings before enabling live authentication or external onboarding.
 
 ## 4. Plan, availability, recovery, and cost implications
 
-The organization is currently on the Free Plan. Supabase's current Production Checklist states:
+The organization and current development project remain on the Free Plan. The founder has confirmed that Free is sufficient for the current pre-alpha development and synthetic-data workflow. Supabase's current Production Checklist states:
 
 - Free Plan projects with low activity over a seven-day period may be paused. Pro avoids inactivity pausing.
 - Database backups are not available for download on Free Plan projects.
@@ -73,7 +73,7 @@ The organization is currently on the Free Plan. Supabase's current Production Ch
 - Custom SMTP is recommended for reliable transactional Auth email.
 - Paid-plan features, quotas, and support should be evaluated before selecting a production plan.
 
-This assessment does not quote a future monthly cost because no production project, compute size, add-ons, or email provider has been selected. Before production provisioning, obtain a current cost estimate for the chosen organization, region, compute, backup/PITR requirements, and expected usage, then make a separate founder decision. Do not create a project or enable paid features from this assessment.
+This assessment does not select a production tier or quote a future monthly cost because no production project, compute size, add-ons, or email provider has been selected. Free remains sufficient for development now. A separate research ticket, [Issue #102](https://github.com/aschles22/jinglebuddy/issues/102), will compare current plans, limits, backup/recovery capabilities, workload scenarios, and expected production costs before a production decision. Before production provisioning, obtain a current cost estimate for the chosen organization, region, compute, backup/PITR requirements, and expected usage, then make a separate founder decision. Do not create a project or enable paid features from this assessment.
 
 ## 5. Secrets and configuration boundaries
 
@@ -95,9 +95,9 @@ Do not paste secret values into issues, PRs, source files, or ChatGPT.
 | Production separation | Separate production project required before friends-and-family beta or real household data. |
 | Production region | Open decision; choose before creating production project. |
 | Staging | Deferred unless operational needs justify it. |
-| Plan and recovery | Free Plan is adequate only for limited development; production plan and backup/PITR requirements need a separate costed decision. |
-| Auth Site URL and redirects | Founder reported Site URL changed after the original localhost observation; verify current saved value and exact callback/allowlist before live auth. |
-| Auth rate limits | Founder-reported values captured above; re-check before live auth. |
+| Plan and recovery | Free Plan is sufficient for current development. Production plan, cost, and backup/PITR requirements will be researched in #102 and operationalized through #76 before a separate founder decision. |
+| Auth Site URL and redirects | Dashboard-verified Site URL is `http://localhost:3000`; additional redirect allowlist is empty. Revisit exact environment-specific callback URLs when the callback route exists and before live auth. |
+| Auth rate limits | Dashboard-verified values captured above; re-check before live auth or external onboarding. |
 | SMTP/domain | Deferred to Issue #80; no domain purchase/provider subscription/configuration authorized. |
 | Real data / external testers | Not authorized by this assessment. |
 | Production deployment | Not authorized. |
