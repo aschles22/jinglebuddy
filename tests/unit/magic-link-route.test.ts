@@ -8,11 +8,13 @@ vi.mock("@/lib/supabase/server", () => ({
 
 import { POST } from "@/app/api/auth/magic-link/route";
 
-function request(email: string, origin = "http://127.0.0.1:3000") {
+function request(email: string, origin = "http://127.0.0.1:3000", next?: string) {
+  const form = new URLSearchParams({ email });
+  if (next !== undefined) form.set("next", next);
   return new Request(`${origin}/api/auth/magic-link`, {
     method: "POST",
     headers: { origin },
-    body: new URLSearchParams({ email }),
+    body: form,
   });
 }
 
@@ -23,7 +25,7 @@ describe("POST /api/auth/magic-link", () => {
   });
   afterEach(() => vi.unstubAllEnvs());
 
-  it.each(["parent@jinglebuddy.test", "sam.s@example.com"])("accepts %s", async (email) => {
+  it.each(["parent@jinglebuddy.test", "sam.s@example.com"])("accepts %s and defaults to parent dashboard", async (email) => {
     const response = await POST(request(email));
     expect(response.status).toBe(303);
     expect(signInWithOtp).toHaveBeenCalledOnce();
@@ -31,9 +33,27 @@ describe("POST /api/auth/magic-link", () => {
       email,
       options: {
         shouldCreateUser: false,
-        emailRedirectTo: "http://127.0.0.1:3000/auth/callback?next=%2Fauth%2Fcomplete",
+        emailRedirectTo: "http://127.0.0.1:3000/auth/callback?next=%2Fparent",
       },
     });
+  });
+
+  it("preserves an explicitly requested safe destination", async () => {
+    await POST(request("parent@jinglebuddy.test", "http://127.0.0.1:3000", "/parent?tab=devices"));
+    expect(signInWithOtp).toHaveBeenCalledWith(expect.objectContaining({
+      options: expect.objectContaining({
+        emailRedirectTo: "http://127.0.0.1:3000/auth/callback?next=%2Fparent%3Ftab%3Ddevices",
+      }),
+    }));
+  });
+
+  it("replaces an unsafe destination with the parent dashboard", async () => {
+    await POST(request("parent@jinglebuddy.test", "http://127.0.0.1:3000", "https://evil.example"));
+    expect(signInWithOtp).toHaveBeenCalledWith(expect.objectContaining({
+      options: expect.objectContaining({
+        emailRedirectTo: "http://127.0.0.1:3000/auth/callback?next=%2Fparent",
+      }),
+    }));
   });
 
   it("accepts localhost in local development and keeps the callback on that host", async () => {
@@ -44,7 +64,7 @@ describe("POST /api/auth/magic-link", () => {
       email: "parent@jinglebuddy.test",
       options: {
         shouldCreateUser: false,
-        emailRedirectTo: "http://localhost:3000/auth/callback?next=%2Fauth%2Fcomplete",
+        emailRedirectTo: "http://localhost:3000/auth/callback?next=%2Fparent",
       },
     });
   });

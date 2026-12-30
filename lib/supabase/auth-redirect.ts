@@ -1,4 +1,4 @@
-const DEFAULT_AFTER_SIGN_IN = "/auth/complete";
+const DEFAULT_AFTER_SIGN_IN = "/parent";
 
 export function safeInternalPath(value: string | null | undefined): string {
   if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\") || /[\u0000-\u001f\u007f]/.test(value)) {

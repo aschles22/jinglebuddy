@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { display } from "@/components/fonts";
 import { safeInternalPath } from "@/lib/supabase/auth-redirect";
+import { getLocalParentSignInEmail } from "@/lib/supabase/sign-in-default";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,7 @@ export default async function SignInPage({
 }) {
   const { error, next } = await searchParams;
   const returnTo = safeInternalPath(next);
+  const defaultEmail = getLocalParentSignInEmail();
 
   return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-6 py-12 text-landing-ink">
@@ -20,7 +22,7 @@ export default async function SignInPage({
       <form action="/api/auth/magic-link" method="post" className="mt-6 flex flex-col gap-3">
         <input type="hidden" name="next" value={returnTo} />
         <label htmlFor="email" className="font-semibold">Email address</label>
-        <input id="email" name="email" type="email" autoComplete="email" required maxLength={254} className="rounded-lg border border-stone-400 bg-white px-3 py-3" />
+        <input id="email" name="email" type="email" autoComplete="email" required maxLength={254} defaultValue={defaultEmail} className="rounded-lg border border-stone-400 bg-white px-3 py-3" />
         <button type="submit" className="rounded-lg bg-landing-pine px-4 py-3 font-semibold text-landing-cream">Email me a sign-in link</button>
       </form>
       <p className="mt-5 text-sm">Authentication uses the email address associated with your adult JingleBuddy account.</p>

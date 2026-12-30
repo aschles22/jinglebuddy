@@ -51,6 +51,7 @@ function writeEnvFile(stack) {
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: stack.publishableKey,
     SUPABASE_SERVICE_ROLE_KEY: stack.serviceRoleKey,
     NEXT_PUBLIC_SITE_URL: SITE_URL,
+    JINGLEBUDDY_LOCAL_PARENT_EMAIL: SEED.email,
   };
   const kept = existsSync(file)
     ? readFileSync(file, "utf8").split("\n").filter((line) => line && !Object.keys(values).some((key) => line.startsWith(`${key}=`)))
