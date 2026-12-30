@@ -2,7 +2,7 @@
 -- Synthetic fixtures only. Local stack. Transaction rolled back.
 BEGIN;
 
-SELECT plan(16);
+SELECT plan(18);
 
 INSERT INTO auth.users (id, aud, role, email)
 VALUES
@@ -197,6 +197,7 @@ SELECT ok(
   'revoked device credential fails validation'
 );
 
+-- Parent-device path uses the same approve + claim protocol (split assertions).
 SELECT ok(
   private.approve_device_pairing_request(
     'b1000000-0000-4000-8000-000000000001'::uuid,
@@ -204,16 +205,25 @@ SELECT ok(
     'b2000000-0000-4000-8000-000000000001'::uuid,
     (SELECT id FROM private.device_pairing_requests WHERE token_hash = decode(repeat('c2', 32), 'hex')),
     decode(repeat('c2', 32), 'hex')
-  )
-  AND EXISTS (
+  ),
+  'parent-mode pairing request can be approved by household adult'
+);
+
+SELECT ok(
+  EXISTS (
     SELECT 1 FROM private.claim_device_pairing_request(
       decode(repeat('c2', 32), 'hex'),
       decode(repeat('d4', 32), 'hex')
     )
-  )
-  AND (SELECT intended_mode FROM public.household_devices
-       WHERE credential_hash = decode(repeat('d4', 32), 'hex')) = 'parent',
-  'parent-device enrollment uses the same approve+claim protocol'
+  ),
+  'approved parent-mode request can be claimed'
+);
+
+SELECT is(
+  (SELECT intended_mode FROM public.household_devices
+   WHERE credential_hash = decode(repeat('d4', 32), 'hex')),
+  'parent',
+  'claimed parent-mode device records intended_mode parent'
 );
 
 SELECT * FROM finish();
