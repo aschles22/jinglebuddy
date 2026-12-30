@@ -10,10 +10,9 @@ describe("getLocalParentSignInEmail", () => {
     expect(getLocalParentSignInEmail()).toBe("parent@jinglebuddy.test");
   });
 
-  it("keeps the value editable by leaving it to the form default only", () => {
+  it("returns no default when local configuration is absent", () => {
     vi.stubEnv("NODE_ENV", "development");
-    vi.stubEnv("JINGLEBUDDY_LOCAL_PARENT_EMAIL", "parent@jinglebuddy.test");
-    expect(getLocalParentSignInEmail()).toBe("parent@jinglebuddy.test");
+    expect(getLocalParentSignInEmail()).toBe("");
   });
 
   it("does not prefill hosted production or UAT", () => {
