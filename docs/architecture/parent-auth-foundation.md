@@ -1,0 +1,41 @@
+# Parent authentication foundation
+
+## Status and boundary
+
+This is a local implementation foundation for adult Supabase Auth. It is not production authorization, household membership, device trust, or permission to use real family or child data. The existing `/parent` route and its visible prototype PIN remain unchanged and are not protected by this flow.
+
+## Implemented in this slice
+
+- Email magic-link request for existing Auth users only (`shouldCreateUser: false`).
+- PKCE callback code exchange using the request-scoped Supabase SSR client.
+- Server-confirmed identity lookup with `auth.getUser()`.
+- Cookie-backed server session with HttpOnly, SameSite=Lax, path-wide cookies; Secure is enabled in production.
+- Local sign-out.
+- Exact-origin checks on state-changing form endpoints and local-only redirect validation.
+- Dynamic auth routes to prevent shared caching of session-bearing responses.
+
+## Environment
+
+Set these values in an untracked local `.env.local` file:
+
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+```
+
+Use only a dedicated non-production Supabase Auth test project and synthetic test identities. Do not add credentials to Git. The publishable key is intended for client exposure, but this slice uses it only from server code. Never use a secret/service-role key here.
+
+Configure the Supabase Auth site URL and allowed redirect URL to match the local origin and `/auth/callback`. This repository change does not alter hosted Auth settings, send real email, or create live accounts.
+
+## Deliberately deferred
+
+- Parent registration, account recovery and recovery assurance.
+- Household membership, household-scoped authorization, protected parent operations and migration of the existing prototype.
+- Household-device credentials, pairing, expiry and revocation.
+- Parent PIN hashing, step-up verification, rate limits and lockout.
+- Application-enforced 1-hour access-token, 12-hour inactivity and 7-day absolute session limits; Supabase token/cookie expiry is not a substitute for those policy controls.
+- Sign-out-everywhere and server-managed session inventory/revocation.
+- HTTP/API authorization matrix and Kid Mode restrictions.
+
+These require follow-on implementation and security review under Issue #75 and related authorization work. A successful email verification alone grants no JingleBuddy household or application permissions.
