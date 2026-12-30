@@ -238,8 +238,8 @@ SELECT ok(
 SELECT is(
   (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
    WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
-  5,
-  'request, rejected approval, approval, and completion are audited without secrets'
+  4,
+  'request, same-device rejected approval, approval, and completion are audited without secrets'
 );
 
 SELECT is(
@@ -247,7 +247,7 @@ SELECT is(
     'c1000000-0000-4000-8000-000000000002', 'c2000000-0000-4000-8000-000000000001',
     'c4000000-0000-4000-8000-000000000003', decode(repeat('53',32),'hex')
   )),
-  5,
+  4,
   'another active household adult can poll non-secret recovery notifications'
 );
 
