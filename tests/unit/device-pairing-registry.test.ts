@@ -31,7 +31,8 @@ describe("device-pairing-registry", () => {
       error: null,
     });
     const created = await createDevicePairingRequest(asRpc(rpc), "kid", {
-      displayName: "Tablet",\n      installationId: "A".repeat(43),
+      displayName: "Tablet",
+      installationId: "A".repeat(43),
     });
     expect(created?.requestId).toBe("req-1");
     expect(created?.rawToken.length).toBeGreaterThanOrEqual(32);
