@@ -86,10 +86,15 @@ export function ParentApplication({
   useEffect(() => {
     if (!pairedHouseholdId) return;
     let active = true;
-    void refreshDevices().catch((cause) => {
-      if (active) setError(cause instanceof Error ? cause.message : "Device inventory is unavailable.");
-    });
-    return () => { active = false; };
+    const timer = window.setTimeout(() => {
+      void refreshDevices().catch((cause) => {
+        if (active) setError(cause instanceof Error ? cause.message : "Device inventory is unavailable.");
+      });
+    }, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   }, [pairedHouseholdId, refreshDevices]);
 
   async function perform(action: () => Promise<void>) {
