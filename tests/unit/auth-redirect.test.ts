@@ -15,7 +15,7 @@ describe("safeInternalPath", () => {
     expect(safeInternalPath("/auth/complete?from=email#done")).toBe("/auth/complete?from=email#done");
   });
 
-  it.each(["https://evil.example", "//evil.example", "/\\\\evil.example", "\\u0000/evil", ""])(
+  it.each(["https://evil.example", "//evil.example", "/\\evil.example", "\u0000/evil", ""])(
     "rejects unsafe redirect %s",
     (value) => expect(safeInternalPath(value)).toBe("/auth/complete"),
   );
