@@ -275,6 +275,42 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.list_parent_pin_recovery_notifications(
+  p_user_id uuid, p_household_id uuid, p_device_id uuid, p_session_key_hash bytea
+)
+RETURNS TABLE(event_type text, request_id uuid, device_id uuid, occurred_at timestamptz)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog
+AS $
+BEGIN
+  IF NOT private.parent_pin_recovery_context_valid(
+    p_user_id, p_household_id, p_device_id, p_session_key_hash
+  ) THEN
+    RAISE EXCEPTION 'Parent recovery context is invalid' USING ERRCODE = '42501';
+  END IF;
+
+  WITH expired AS (
+    UPDATE private.parent_pin_recovery_requests
+    SET cancelled_at = now()
+    WHERE household_id = p_household_id
+      AND completed_at IS NULL AND cancelled_at IS NULL
+      AND expires_at <= now()
+    RETURNING id, user_id, household_id, requesting_device_id
+  )
+  INSERT INTO private.parent_pin_recovery_audit_events(
+    event_type, user_id, household_id, device_id, request_id
+  )
+  SELECT 'expired', user_id, household_id, requesting_device_id, id FROM expired;
+
+  RETURN QUERY
+  SELECT e.event_type, e.request_id, e.device_id, e.occurred_at
+  FROM private.parent_pin_recovery_audit_events e
+  WHERE e.household_id = p_household_id
+    AND e.occurred_at > now() - interval '30 days'
+  ORDER BY e.occurred_at DESC
+  LIMIT 50;
+END;
+$;
+
 CREATE OR REPLACE FUNCTION public.approve_parent_pin_recovery_request(
   p_user_id uuid, p_household_id uuid, p_approving_device_id uuid,
   p_approving_session_key_hash bytea, p_request_id uuid
@@ -470,7 +506,7 @@ REVOKE ALL ON FUNCTION public.create_parent_pin_recovery_request(uuid,uuid,uuid,
   FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.list_parent_pin_recovery_requests(uuid,uuid,uuid,bytea)
   FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.approve_parent_pin_recovery_request(uuid,uuid,uuid,bytea,uuid)
+REVOKE ALL ON FUNCTION public.list_parent_pin_recovery_notifications(uuid,uuid,uuid,bytea)\n  FROM PUBLIC, anon, authenticated;\nREVOKE ALL ON FUNCTION public.approve_parent_pin_recovery_request(uuid,uuid,uuid,bytea,uuid)
   FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.complete_parent_pin_recovery(uuid,uuid,uuid,bytea,bytea,text)
   FROM PUBLIC, anon, authenticated;
@@ -478,6 +514,6 @@ REVOKE ALL ON FUNCTION public.cancel_parent_pin_recovery_request(uuid,uuid,uuid,
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_parent_pin_recovery_request(uuid,uuid,uuid,bytea,bytea) TO service_role;
 GRANT EXECUTE ON FUNCTION public.list_parent_pin_recovery_requests(uuid,uuid,uuid,bytea) TO service_role;
-GRANT EXECUTE ON FUNCTION public.approve_parent_pin_recovery_request(uuid,uuid,uuid,bytea,uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.list_parent_pin_recovery_notifications(uuid,uuid,uuid,bytea) TO service_role;\nGRANT EXECUTE ON FUNCTION public.approve_parent_pin_recovery_request(uuid,uuid,uuid,bytea,uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.complete_parent_pin_recovery(uuid,uuid,uuid,bytea,bytea,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.cancel_parent_pin_recovery_request(uuid,uuid,uuid,bytea,bytea) TO service_role;
