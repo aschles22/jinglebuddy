@@ -35,15 +35,19 @@ export async function registerAdultSession(
   }
 
   const rawKey = generateSessionKey();
-  const { data, error } = await serviceRoleClient.rpc("register_adult_session", {
-    p_user_id: userId,
-    p_session_key_hash: sessionKeyHashParam(rawKey),
-  });
+  try {
+    const { data, error } = await serviceRoleClient.rpc("register_adult_session", {
+      p_user_id: userId,
+      p_session_key_hash: sessionKeyHashParam(rawKey),
+    });
 
-  if (error || !data) {
+    if (error || !data) {
+      return null;
+    }
+    return rawKey;
+  } catch {
     return null;
   }
-  return rawKey;
 }
 
 export async function validateAdultSession(
