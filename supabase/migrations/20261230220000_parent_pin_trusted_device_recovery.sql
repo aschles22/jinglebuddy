@@ -436,10 +436,6 @@ BEGIN
   VALUES (p_user_id, p_approving_device_id)
   ON CONFLICT (user_id, device_id) DO NOTHING;
 
-  SELECT approval_failures INTO v_failures
-  FROM private.parent_pin_recovery_rate_limits
-  WHERE user_id = p_user_id AND device_id = p_approving_device_id
-  FOR UPDATE;
   IF EXISTS (
     SELECT 1 FROM private.parent_pin_recovery_rate_limits
     WHERE user_id = p_user_id AND device_id = p_approving_device_id AND locked_until > now()
