@@ -2,7 +2,7 @@
 -- Synthetic fixtures only. Local stack. Transaction rolled back.
 BEGIN;
 
-SELECT plan(21);
+SELECT plan(24);
 
 INSERT INTO auth.users (id, aud, role, email)
 VALUES
@@ -244,6 +244,26 @@ SELECT ok(
     WHERE installation_hash=decode(repeat('ee',32),'hex')
       AND approved_at IS NULL AND claimed_at IS NULL AND cancelled_at IS NULL),
   'exactly one unapproved pending request remains per installation'
+);
+SELECT ok(
+  NOT EXISTS (SELECT 1 FROM private.validate_kid_device_credential(decode(repeat('d4',32),'hex'))),
+  'parent-mode credential cannot establish Kid Mode context'
+);
+SELECT ok(
+  NOT EXISTS (SELECT 1 FROM private.validate_kid_device_credential(decode(repeat('d1',32),'hex'))),
+  'revoked kid-mode credential cannot establish Kid Mode context'
+);
+-- E: remove adult B and prove membership is rechecked at every management operation.
+UPDATE public.household_members SET status='revoked', revoked_at=now()
+ WHERE user_id='b1000000-0000-4000-8000-000000000002'
+   AND household_id='b2000000-0000-4000-8000-000000000001';
+SELECT ok(
+  NOT private.revoke_household_device(
+    'b1000000-0000-4000-8000-000000000002'::uuid,
+    (SELECT id FROM public.household_devices WHERE credential_hash=decode(repeat('d4',32),'hex')),
+    decode(repeat('a2',32),'hex')
+  ),
+  'removed adult cannot revoke a household device'
 );
 SELECT * FROM finish();
 ROLLBACK;
