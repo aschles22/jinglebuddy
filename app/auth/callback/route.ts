@@ -32,7 +32,7 @@ export async function GET(request: Request) {
   const callbackOrigin = getSafeCallbackOrigin(requestUrl);
   if (!callbackOrigin) {
     return privateAuthResponse(
-      NextResponse.redirect(new URL("/sign-in?error=link-invalid", callbackOrigin), 303),
+      NextResponse.redirect(new URL("/sign-in?error=link-invalid", siteUrl), 303),
     );
   }
 
