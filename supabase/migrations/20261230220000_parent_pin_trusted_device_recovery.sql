@@ -240,11 +240,11 @@ BEGIN
   );
 
   WITH expired AS (
-    UPDATE private.parent_pin_recovery_requests
+    UPDATE private.parent_pin_recovery_requests AS r
     SET cancelled_at = now_ts
-    WHERE user_id = p_user_id AND completed_at IS NULL
-      AND cancelled_at IS NULL AND expires_at <= now_ts
-    RETURNING id, user_id, household_id, requesting_device_id
+    WHERE r.user_id = p_user_id AND r.completed_at IS NULL
+      AND r.cancelled_at IS NULL AND r.expires_at <= now_ts
+    RETURNING r.id, r.user_id, r.household_id, r.requesting_device_id
   )
   INSERT INTO private.parent_pin_recovery_audit_events(
     event_type, user_id, household_id, device_id, request_id
@@ -510,7 +510,6 @@ AS $$
 DECLARE
   v_request private.parent_pin_recovery_requests%ROWTYPE;
   v_version integer;
-  v_failures integer;
   v_locked_until timestamptz;
 BEGIN
   IF p_token_hash IS NULL OR octet_length(p_token_hash) <> 32
@@ -525,8 +524,8 @@ BEGIN
   INSERT INTO private.parent_pin_recovery_rate_limits(user_id, device_id)
   VALUES (p_user_id, p_requesting_device_id)
   ON CONFLICT (user_id, device_id) DO NOTHING;
-  SELECT approval_failures, locked_until
-  INTO v_failures, v_locked_until
+  SELECT locked_until
+  INTO v_locked_until
   FROM private.parent_pin_recovery_rate_limits
   WHERE user_id = p_user_id AND device_id = p_requesting_device_id
   FOR UPDATE;
