@@ -42,8 +42,31 @@ export async function POST(request: Request) {
     if (!context || !token || token.length < 32) {
       return privateAuthResponse(NextResponse.json({ error: "A valid pending recovery request is required on this device." }, { status: 403 }));
     }
-    const passwordHash = await hashParentPin(value.pin);
     const service = createSupabaseServiceRoleClient();
+    const { data: reserveData, error: reserveError } = await service.rpc(
+      "reserve_parent_pin_recovery_completion_attempt",
+      {
+        p_user_id: context.userId,
+        p_household_id: context.householdId,
+        p_device_id: context.deviceId,
+        p_session_key_hash: context.sessionKeyHash,
+      },
+    );
+    const reservation = Array.isArray(reserveData) ? reserveData[0] : reserveData;
+    if (reserveError || !reservation || typeof reservation.allowed !== "boolean") {
+      return privateAuthResponse(NextResponse.json({ error: "PIN recovery is temporarily unavailable." }, { status: 503 }));
+    }
+    if (!reservation.allowed) {
+      const retryAfter = typeof reservation.retry_after_seconds === "number"
+        ? Math.max(1, reservation.retry_after_seconds)
+        : 30;
+      return privateAuthResponse(NextResponse.json(
+        { error: "PIN recovery is temporarily rate-limited. Try again later." },
+        { status: 429, headers: { "Retry-After": String(retryAfter) } },
+      ));
+    }
+
+    const passwordHash = await hashParentPin(value.pin);
     const { data, error } = await service.rpc("complete_parent_pin_recovery", {
       p_user_id: context.userId,
       p_household_id: context.householdId,
