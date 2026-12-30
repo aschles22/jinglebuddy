@@ -87,7 +87,6 @@ VALUES
    now() - interval '1 day', now() - interval '1 hour',
    now() + interval '20 days', now() + interval '80 days', NULL);
 
--- public.validate_adult_session (authenticated EXECUTE); JWT claim for auth.uid().
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
 
@@ -120,22 +119,7 @@ SELECT ok(
   'successful touch updates last_activity_at'
 );
 
-SELECT lives_ok(
-  $$SELECT private.register_adult_session(
-      'a1000000-0000-4000-8000-000000000001'::uuid,
-      decode(repeat('aa', 32), 'hex')
-    )$$,
-  'register_adult_session accepts synthetic session hash'
-);
-
-SELECT ok(
-  (SELECT absolute_expires_at BETWEEN now() + interval '6 days 23 hours'
-                                 AND now() + interval '7 days 1 hour'
-   FROM private.adult_sessions
-   WHERE session_key_hash = decode(repeat('aa', 32), 'hex')),
-  'registration sets absolute_expires_at about 7 days out'
-);
-
+-- Local sign-out revoke before register (register clears peer sessions).
 SELECT ok(
   private.revoke_adult_session(
     'a1000000-0000-4000-8000-000000000001'::uuid,
@@ -154,6 +138,22 @@ SELECT ok(
 
 RESET ROLE;
 
+SELECT lives_ok(
+  $$SELECT private.register_adult_session(
+      'a1000000-0000-4000-8000-000000000001'::uuid,
+      decode(repeat('aa', 32), 'hex')
+    )$$,
+  'register_adult_session accepts synthetic session hash'
+);
+
+SELECT ok(
+  (SELECT absolute_expires_at BETWEEN now() + interval '6 days 23 hours'
+                                 AND now() + interval '7 days 1 hour'
+   FROM private.adult_sessions
+   WHERE session_key_hash = decode(repeat('aa', 32), 'hex')),
+  'registration sets absolute_expires_at about 7 days out'
+);
+
 SELECT ok(
   private.revoke_all_adult_sessions_for_caller(
     'a1000000-0000-4000-8000-000000000001'::uuid
@@ -165,8 +165,8 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
 
 SELECT ok(
-  NOT public.validate_adult_session(decode(repeat('01', 32), 'hex'), false),
-  'after revoke-all, previously active session fails validation'
+  NOT public.validate_adult_session(decode(repeat('aa', 32), 'hex'), false),
+  'after revoke-all, registered session fails validation'
 );
 
 RESET ROLE;
