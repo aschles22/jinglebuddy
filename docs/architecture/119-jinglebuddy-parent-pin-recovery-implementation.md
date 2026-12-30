@@ -19,7 +19,7 @@ The new migration keeps per-user transaction serialization, per-session hashes, 
 3. The recovery request expires after 15 minutes. Requests are limited to three per hour per adult/device and five per hour across the adult account. A new request invalidates prior outstanding requests for that adult.
 4. A different parent-mode device in the same household can poll the authenticated request-list endpoint. Only pending requests belonging to the same adult are returned; the requesting device is excluded.
 5. Approval requires a separately authenticated session for the same adult on the other device. The approving application session must have been created by the magic-link callback within the preceding five minutes. The database rechecks the session, adult, membership, household, both devices, request expiry, and different-device constraint.
-6. Failed approval attempts are tracked per adult/device; eight failures cause a 15-minute lock. Approval is atomic and one-time.
+6. Failed approval and completion attempts are tracked per adult/device; eight failures cause a 15-minute lock. Completion attempts are reserved before PIN hashing and limited to ten per five minutes per adult/device. Approval is atomic and one-time.
 7. The requesting device completes recovery with its original request cookie and a new 6–12 digit PIN. The database rechecks the requester session/device and the approving session/device, consumes the request, increments PIN version, and revokes all outstanding step-up grants and pending recovery requests.
 8. The requester can cancel an unapproved request. Expiry is enforced at every operation and expired requests are recorded when observed during a subsequent request creation.
 
@@ -39,7 +39,7 @@ All POST routes enforce same-origin, bounded JSON bodies, reject unexpected fiel
 ## Persistence and audit
 
 - Recovery request table: hashed opaque token, adult, household, requester device/session, expiry, approval device/session, and terminal state.
-- Rate-limit table: per-adult/device request counts and approval failures/lockout.
+- Rate-limit tables: request counts capped at three per hour per adult/device and five per hour per adult account; completion reservations capped at ten per five minutes per adult/device; failed approval/completion attempts tracked per adult/device with a 15-minute lock after eight failures.
 - Private audit table: requested, approved, rejected, completed, cancelled, and lazily observed expired events. No PIN, token, session key, device credential, or recovery proof is stored in audit metadata.
 - Tables are in the private schema with direct access revoked from client roles and service_role. Narrow public RPC wrappers are service_role-only.
 
