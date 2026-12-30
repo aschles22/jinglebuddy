@@ -4,18 +4,20 @@ This is the repository-wide standard for ranking work and expressing real delive
 
 ## 1. Priority: use the issue's native Priority field
 
-**The GitHub issue sidebar's native Priority field is the single source of truth.** Set exactly one of its existing values: **High**, **Medium**, or **Low**. Do not create or use priority labels, P0–P4 labels, project-board duplicates, or a second priority scale.
+**The GitHub issue sidebar's native Priority field is the single source of truth.** Set exactly one of its four existing values: **Urgent**, **High**, **Medium**, or **Low**. Do not create or use priority labels, P0–P4 labels, project-board duplicates, or a second priority scale.
 
 | Native issue field | Meaning | Scheduling expectation | Typical examples |
 |---|---|---|---|
-| **High** | Active emergency, critical security/privacy prerequisite, or a hard blocker to the next committed milestone. | Interrupt planned work for an emergency; otherwise work next, and do not proceed with dependent exposure/release work first. | Active incident; authorization control required before enabling protected household operations or real data. |
+| **Urgent** | An active incident, immediate safety/security/privacy exposure, or time-critical failure requiring immediate interruption of planned work. | Stop planned work and address immediately; notify the founder. Use sparingly and only while the immediate condition exists. | Active production/security incident, ongoing data exposure, or an imminent irreversible failure. |
+| **High** | A critical prerequisite or hard blocker to the next committed milestone, without an active immediate emergency. | Work next on the critical path; do not proceed with dependent exposure/release work first. | Authorization control required before enabling protected household operations or real data; release gate preparation. |
 | **Medium** | Important capability, risk reduction, or prerequisite for a planned milestone, but not an immediate emergency or current hard blocker. | Schedule in the near-term sequence; complete before the milestone that depends on it. | Operational recovery before production; onboarding capability before external parent onboarding; progression redesign before beta. |
 | **Low** | Optional, speculative, exploratory, or low-impact work with no near-term commitment. | Backlog; no delivery commitment until reprioritized. | Nice-to-have enhancements, research without a current decision deadline, optional polish. |
 
 ### Assignment rules
 
 - Rank the issue's current impact and timing, not difficulty, effort, interest, or visibility.
-- High is intentionally broad because it is the highest available native field value. If the issue is an active emergency, begin its rationale with **EMERGENCY —** so the immediate interrupt requirement is unmistakable.
+- Urgent is reserved for active, immediate conditions that require interrupting planned work. Reassess and downgrade it when the immediate condition is contained.
+- High is for critical prerequisites and hard blockers that must be addressed next, but are not active emergencies. Do not use High as a substitute for Urgent.
 - A security-related label or topic alone does not make work High. State the concrete exposure, milestone, or work that is blocked.
 - A dependency does not automatically inherit its dependent issue's priority. Rank it by the consequence of its own delay and its latest safe completion point.
 - Research can be High or Medium when a decision genuinely blocks implementation; otherwise research is usually Low.
@@ -26,11 +28,11 @@ This is the repository-wide standard for ranking work and expressing real delive
 
 ### Issue creation and synchronization
 
-GitHub issue forms cannot pre-fill native issue-field values. The Project work item form therefore asks for High / Medium / Low and a rationale. The workflow at .github/workflows/sync-issue-priority.yml copies that selection into the native Priority field when an issue is opened or edited. The field remains authoritative after creation; founders may change it directly in the issue sidebar at any time.
+GitHub issue forms cannot pre-fill native issue-field values. The Project work item form therefore asks for Urgent / High / Medium / Low and a rationale. The workflow at .github/workflows/sync-issue-priority.yml copies that selection into the native Priority field when an issue is opened or edited. The field remains authoritative after creation; founders may change it directly in the issue sidebar at any time.
 
-The workflow uses the repository owner's existing Priority issue field (ID 52168624) and its existing High / Medium / Low options. It does not create, rename, or modify account-level issue fields. If that field is renamed or its options change, update the workflow mapping before changing the issue form.
+The workflow uses the repository owner's existing Priority issue field (ID 52168624) and its existing Urgent / High / Medium / Low options. It does not create, rename, or modify account-level issue fields. If that field is renamed or its options change, update the workflow mapping before changing the issue form.
 
-Existing open issues are initialized once by the migration manifest and workflow run tied to the merge of this priority-standard PR. The migration updates only the native Priority field and appends a concise rationale where one is missing. It does not change issue status, labels, dependencies, or approval gates.
+Existing open issues are initialized once by the migration manifest and workflow run tied to the merge of this priority-standard PR. The migration updates the native Priority field and replaces any legacy P0–P4 priority section with the current rationale. It does not change issue status, labels, dependencies, or approval gates.
 
 ## 2. Dependency standard
 
@@ -69,7 +71,7 @@ Every new actionable issue must contain:
 
 ~~~markdown
 ## Priority rationale
-[Concrete impact, milestone, risk, or timing that justifies the native High / Medium / Low value.]
+[Concrete impact, milestone, risk, or timing that justifies the native Urgent / High / Medium / Low value.]
 
 ## Objective
 [Outcome, not just activity.]
@@ -87,12 +89,12 @@ Every new actionable issue must contain:
 - [ ] [Verifiable exit condition.]
 ~~~
 
-Use the repository's GitHub issue form to capture the native Priority selection and rationale for new tickets. The workflow mirrors the selection into the issue's native field because issue forms cannot set that field directly. For existing tickets, add/update the rationale and native field when they are next materially touched; the one-time migration covers the current open queue.
+Use the repository's GitHub issue form to capture the native Priority selection and rationale for new tickets. The workflow mirrors the selection into the issue's native field because issue forms cannot set that field directly. For existing tickets, the one-time migration sets the native field and replaces any legacy P0–P4 priority block with the current rationale. Thereafter, update the field and rationale together whenever work is materially touched.
 
 ## 4. Repository planning view
 
 When reporting the outstanding work queue, show at least:
-- Native Priority field (High / Medium / Low) and one-sentence rationale.
+- Native Priority field (Urgent / High / Medium / Low) and one-sentence rationale.
 - Current status.
 - Hard blockers and exact unblocking deliverables.
 - Coordination-only and related issues separately.
