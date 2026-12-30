@@ -1,0 +1,27 @@
+import Link from "next/link";
+import { display } from "@/components/fonts";
+
+export const dynamic = "force-dynamic";
+
+export default async function SignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-6 py-12 text-landing-ink">
+      <h1 className={`${display.className} text-3xl font-semibold text-landing-pine`}>Parent sign-in</h1>
+      <p className="mt-3">Enter your email address and we’ll send a sign-in link if an account is eligible.</p>
+      {error && <p role="alert" className="mt-4 text-landing-cranberry">That link may be invalid or expired. Request a new one.</p>}
+      <form action="/api/auth/magic-link" method="post" className="mt-6 flex flex-col gap-3">
+        <label htmlFor="email" className="font-semibold">Email address</label>
+        <input id="email" name="email" type="email" autoComplete="email" required maxLength={254} className="rounded-lg border border-stone-400 bg-white px-3 py-3" />
+        <button type="submit" className="rounded-lg bg-landing-pine px-4 py-3 font-semibold text-landing-cream">Email me a sign-in link</button>
+      </form>
+      <p className="mt-5 text-sm">Authentication foundation only. The existing parent dashboard is still a fictional-data prototype and is not protected by this sign-in flow.</p>
+      <Link href="/" className="mt-4 underline">Back to home</Link>
+    </main>
+  );
+}
