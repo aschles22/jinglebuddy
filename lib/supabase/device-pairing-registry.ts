@@ -72,17 +72,16 @@ export function rateBucketHashFromFingerprint(fingerprint: string): string {
 export async function createDevicePairingRequest(
   serviceRoleClient: RpcClient,
   intendedMode: PairingMode,
-  options?: { displayName?: string | null; rateBucketFingerprint?: string | null },
+  options: { displayName?: string | null; installationId: string },
 ): Promise<CreatedPairingRequest | null> {
   if (intendedMode !== "parent" && intendedMode !== "kid") {
     return null;
   }
 
   const rawToken = generatePairingToken();
-  const rateBucket =
-    options?.rateBucketFingerprint && options.rateBucketFingerprint.length > 0
-      ? rateBucketHashFromFingerprint(options.rateBucketFingerprint)
-      : null;
+  if (!options.installationId || !/^[A-Za-z0-9_-]{40,64}$/.test(options.installationId)) return null;
+  const installationHash = rateBucketHashFromFingerprint(options.installationId);
+  const rateBucket = installationHash;
 
   try {
     const { data, error } = await serviceRoleClient.rpc("create_device_pairing_request", {
@@ -90,6 +89,7 @@ export async function createDevicePairingRequest(
       p_intended_mode: intendedMode,
       p_display_name: options?.displayName ?? null,
       p_rate_bucket_hash: rateBucket,
+      p_installation_hash: installationHash,
     });
     if (error || !data) return null;
     const row = Array.isArray(data) ? data[0] : data;
@@ -179,6 +179,18 @@ export async function claimDevicePairingRequest(
   } catch {
     return null;
   }
+}
+
+export async function revokeDeviceAfterFailedClaim(serviceRoleClient: RpcClient, deviceId: string): Promise<boolean> {
+  if (!deviceId) return false;
+  try { const { data, error } = await serviceRoleClient.rpc("revoke_device_after_failed_claim", { p_device_id: deviceId }); return !error && data === true; }
+  catch { return false; }
+}
+
+export async function renameHouseholdDevice(serviceRoleClient: RpcClient, userId: string, sessionKey: string, householdId: string, deviceId: string, displayName: string): Promise<boolean> {
+  if (!userId || !sessionKey || sessionKey.length < 16 || !householdId || !deviceId || !displayName.trim() || displayName.length > 80) return false;
+  try { const { data, error } = await serviceRoleClient.rpc("rename_household_device", { p_user_id: userId, p_session_key_hash: sessionKeyHashParam(sessionKey), p_household_id: householdId, p_device_id: deviceId, p_display_name: displayName.trim() }); return !error && data === true; }
+  catch { return false; }
 }
 
 export async function cancelDevicePairingRequest(
