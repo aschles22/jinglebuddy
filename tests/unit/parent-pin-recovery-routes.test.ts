@@ -66,6 +66,9 @@ describe("trusted-device parent PIN recovery routes", () => {
       if (name === "create_parent_pin_recovery_request") {
         return { data: [{ request_id: requestId, expires_at: "2026-12-30T18:15:00Z" }], error: null };
       }
+      if (name === "reserve_parent_pin_recovery_completion_attempt") {
+        return { data: [{ allowed: true, retry_after_seconds: 0 }], error: null };
+      }
       if (name === "complete_parent_pin_recovery") return { data: 2, error: null };
       if (name === "list_parent_pin_recovery_notifications") {
         return { data: [{ event_type: "requested", request_id: requestId, device_id: context.deviceId, occurred_at: "2026-12-30T18:00:00Z" }], error: null };
@@ -147,6 +150,18 @@ describe("trusted-device parent PIN recovery routes", () => {
     }));
     expect(clearParentPinRecoveryCookie).toHaveBeenCalled();
     expect(clearParentStepUpCookie).toHaveBeenCalled();
+  });
+
+  it("rate-limits recovery completion before performing the expensive PIN hash", async () => {
+    service.rpc.mockResolvedValueOnce({
+      data: [{ allowed: false, retry_after_seconds: 27 }],
+      error: null,
+    });
+    const response = await completeRecovery(post({ householdId, pin: "123456" }));
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("27");
+    expect(hashParentPin).not.toHaveBeenCalled();
+    expect(service.rpc).not.toHaveBeenCalledWith("complete_parent_pin_recovery", expect.anything());
   });
 
   it("cancels only the pending request bound to this device and session", async () => {
