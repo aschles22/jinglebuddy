@@ -127,7 +127,7 @@ CREATE TABLE private.parent_pin_recovery_account_rate_limits (
 CREATE TABLE private.parent_pin_recovery_audit_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   event_type text NOT NULL CHECK (event_type IN (
-    'requested', 'approved', 'approval_rejected', 'completed', 'cancelled', 'expired'
+    'requested', 'approved', 'approval_rejected', 'completion_rejected', 'completed', 'cancelled', 'expired'
   )),
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   household_id uuid NOT NULL REFERENCES public.households(id) ON DELETE CASCADE,
@@ -453,6 +453,8 @@ AS $$
 DECLARE
   v_request private.parent_pin_recovery_requests%ROWTYPE;
   v_version integer;
+  v_failures integer;
+  v_locked_until timestamptz;
 BEGIN
   IF p_token_hash IS NULL OR octet_length(p_token_hash) <> 32
      OR p_password_hash IS NULL OR length(p_password_hash) NOT BETWEEN 80 AND 256
@@ -462,6 +464,16 @@ BEGIN
      ) THEN
     RAISE EXCEPTION 'Parent recovery context is invalid' USING ERRCODE = '42501';
   END IF;
+
+  INSERT INTO private.parent_pin_recovery_rate_limits(user_id, device_id)
+  VALUES (p_user_id, p_requesting_device_id)
+  ON CONFLICT (user_id, device_id) DO NOTHING;
+  SELECT approval_failures, locked_until
+  INTO v_failures, v_locked_until
+  FROM private.parent_pin_recovery_rate_limits
+  WHERE user_id = p_user_id AND device_id = p_requesting_device_id
+  FOR UPDATE;
+  IF v_locked_until > now() THEN RETURN 0; END IF;
 
   SELECT * INTO v_request
   FROM private.parent_pin_recovery_requests
@@ -481,7 +493,15 @@ BEGIN
        p_user_id, p_household_id, v_request.approved_by_device_id,
        v_request.approved_session_key_hash
      ) THEN
-    RAISE EXCEPTION 'Parent recovery approval is invalid or expired' USING ERRCODE = '42501';
+    UPDATE private.parent_pin_recovery_rate_limits
+    SET approval_failures = approval_failures + 1,
+        locked_until = CASE WHEN approval_failures + 1 >= 8
+          THEN now() + interval '15 minutes' ELSE locked_until END
+    WHERE user_id = p_user_id AND device_id = p_requesting_device_id;
+    INSERT INTO private.parent_pin_recovery_audit_events(
+      event_type, user_id, household_id, device_id, request_id
+    ) VALUES ('completion_rejected', p_user_id, p_household_id, p_requesting_device_id, v_request.id);
+    RETURN 0;
   END IF;
 
   UPDATE private.parent_pins
@@ -499,6 +519,10 @@ BEGIN
   UPDATE private.parent_pin_recovery_requests
   SET completed_at = now()
   WHERE user_id = p_user_id AND completed_at IS NULL AND cancelled_at IS NULL;
+
+  UPDATE private.parent_pin_recovery_rate_limits
+  SET approval_failures = 0, locked_until = NULL
+  WHERE user_id = p_user_id AND device_id = p_requesting_device_id;
 
   INSERT INTO private.parent_pin_recovery_audit_events(
     event_type, user_id, household_id, device_id, request_id
