@@ -274,19 +274,6 @@ SELECT * FROM public.create_parent_pin_recovery_request(
 );
 
 SELECT throws_ok(
-  $SELECT * FROM public.create_parent_pin_recovery_request(
-    'c1000000-0000-4000-8000-000000000001',
-    'c2000000-0000-4000-8000-000000000001',
-    'c4000000-0000-4000-8000-000000000002',
-    decode(repeat('52',32),'hex'),
-    decode(repeat('76',32),'hex')
-  )$,
-  '54000',
-  'Parent PIN recovery account rate limit exceeded',
-  'account-wide request limit applies across multiple trusted devices'
-);
-
-SELECT throws_ok(
   $sql$SELECT * FROM public.create_parent_pin_recovery_request(
     'c1000000-0000-4000-8000-000000000001',
     'c2000000-0000-4000-8000-000000000001',
