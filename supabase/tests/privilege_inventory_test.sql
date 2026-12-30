@@ -1,5 +1,7 @@
 -- Issue #74: compare the live catalog privilege surface with the approved baseline.
 -- This is a read-only catalog test apart from pgTAP's transaction-local test state.
+-- Slice 4 (#75) adds six authenticated-only public RPC wrappers and matching
+-- private SECURITY DEFINER implementations for adult sessions and device credentials.
 BEGIN;
 SELECT plan(22);
 
@@ -103,8 +105,7 @@ SELECT ok(
   'authenticated cannot read household_devices'
 );
 
--- No unreviewed public views, materialized views, functions/RPCs, or sequences
--- are part of the currently approved API surface.
+-- No unreviewed public views, materialized views, or sequences.
 SELECT is((
   SELECT count(*)::integer
   FROM pg_catalog.pg_class AS c
@@ -113,12 +114,36 @@ SELECT is((
     AND c.relkind IN ('v', 'm')
 ), 0, 'no public views or materialized views exist in the approved baseline');
 
+-- Slice 4: exactly six public RPC wrappers for session/device lifecycle.
 SELECT is((
   SELECT count(*)::integer
   FROM pg_catalog.pg_proc AS p
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
   WHERE n.nspname = 'public'
-), 0, 'no public functions or RPC candidates exist in the approved baseline');
+    AND p.proname IN (
+      'register_adult_session',
+      'validate_adult_session',
+      'revoke_all_adult_sessions_for_caller',
+      'revoke_adult_session',
+      'validate_device_credential',
+      'revoke_household_device'
+    )
+), 6, 'six approved session/device public RPC wrappers exist');
+
+SELECT is((
+  SELECT count(*)::integer
+  FROM pg_catalog.pg_proc AS p
+  JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public'
+    AND p.proname NOT IN (
+      'register_adult_session',
+      'validate_adult_session',
+      'revoke_all_adult_sessions_for_caller',
+      'revoke_adult_session',
+      'validate_device_credential',
+      'revoke_household_device'
+    )
+), 0, 'no unreviewed public functions exist beyond session/device RPCs');
 
 SELECT is((
   SELECT count(*)::integer
@@ -136,13 +161,14 @@ SELECT is((
     AND c.relkind IN ('v', 'm', 'S')
 ), 0, 'private schema has no views or sequences in the approved baseline');
 
--- The only private functions are the three schema/immutability trigger functions.
+-- Private functions: three reviewed triggers + require_authenticated_user_id
+-- + six SECURITY DEFINER session/device implementations = 10.
 SELECT is((
   SELECT count(*)::integer
   FROM pg_catalog.pg_proc AS p
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
   WHERE n.nspname = 'private'
-), 3, 'private schema contains exactly the three reviewed trigger functions');
+), 10, 'private schema contains the ten reviewed functions');
 
 SELECT is((
   SELECT count(*)::integer
@@ -150,18 +176,56 @@ SELECT is((
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
   WHERE n.nspname = 'private'
     AND p.prosecdef
-), 0, 'no SECURITY DEFINER functions exist in private schema');
+), 6, 'exactly six private SECURITY DEFINER session/device functions');
 
+-- Client EXECUTE is limited to the six public wrappers for authenticated only.
 SELECT is((
   SELECT count(*)::integer
   FROM pg_catalog.pg_proc AS p
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
   WHERE n.nspname IN ('public', 'private')
-    AND (
-      has_function_privilege('anon', p.oid, 'EXECUTE')
-      OR has_function_privilege('authenticated', p.oid, 'EXECUTE')
+    AND has_function_privilege('anon', p.oid, 'EXECUTE')
+), 0, 'anon cannot execute any public/private functions');
+
+SELECT is((
+  SELECT count(*)::integer
+  FROM pg_catalog.pg_proc AS p
+  JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'private'
+    AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+), 0, 'authenticated cannot execute private functions');
+
+SELECT is((
+  SELECT count(*)::integer
+  FROM pg_catalog.pg_proc AS p
+  JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public'
+    AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+    AND p.proname IN (
+      'register_adult_session',
+      'validate_adult_session',
+      'revoke_all_adult_sessions_for_caller',
+      'revoke_adult_session',
+      'validate_device_credential',
+      'revoke_household_device'
     )
-), 0, 'anon and authenticated cannot execute any public/private functions');
+), 6, 'authenticated can execute exactly the six approved public RPC wrappers');
+
+SELECT is((
+  SELECT count(*)::integer
+  FROM pg_catalog.pg_proc AS p
+  JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public'
+    AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+    AND p.proname NOT IN (
+      'register_adult_session',
+      'validate_adult_session',
+      'revoke_all_adult_sessions_for_caller',
+      'revoke_adult_session',
+      'validate_device_credential',
+      'revoke_household_device'
+    )
+), 0, 'authenticated has no EXECUTE on unreviewed public functions');
 
 SELECT is((
   SELECT count(*)::integer
@@ -219,10 +283,9 @@ SELECT is((
   WHERE n.nspname NOT IN ('pg_catalog', 'information_schema', 'auth', 'storage',
                           'extensions', 'graphql', 'graphql_public', 'realtime',
                           'vault', 'supabase_functions', 'net', 'cron', 'pgbouncer',
-                          'pgsodium', 'pgsodium_masks')
-    AND n.nspname NOT IN ('public', 'private')
+                          'pgsodium', 'pgsodium_masks', 'public', 'private')
     AND p.prosecdef
-), 0, 'no additional SECURITY DEFINER functions are introduced in application schemas');
+), 0, 'no additional SECURITY DEFINER functions are introduced outside public/private');
 
 SELECT * FROM finish();
 ROLLBACK;
