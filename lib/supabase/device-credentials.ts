@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import {
   type ValidatedDevice,
-  validateDeviceCredentialViaService,
+  validateKidDeviceCredentialViaService,
 } from "./device-credential-registry";
 
 /**
@@ -25,6 +25,7 @@ export {
   revokeHouseholdDevice,
   validateDeviceCredential,
   validateDeviceCredentialViaService,
+  validateKidDeviceCredentialViaService,
   revokeAllHouseholdDevicesForCaller,
 } from "./device-credential-registry";
 
@@ -76,7 +77,7 @@ export async function validateReturningDeviceCredential(): Promise<ValidatedDevi
 
   try {
     const service = createSupabaseServiceRoleClient();
-    return await validateDeviceCredentialViaService(service, raw);
+    return await validateKidDeviceCredentialViaService(service, raw);
   } catch {
     return null;
   }
