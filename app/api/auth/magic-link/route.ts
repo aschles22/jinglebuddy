@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
+import { getConfiguredSiteUrl, safeInternalPath } from "@/lib/supabase/auth-redirect";
 
 export const dynamic = "force-dynamic";
 
@@ -18,9 +18,11 @@ export async function POST(request: Request) {
   }
 
   let email = "";
+  let next = "/auth/complete";
   try {
     const form = await request.formData();
     email = String(form.get("email") ?? "").trim().toLowerCase();
+    next = safeInternalPath(String(form.get("next") ?? "/auth/complete"));
   } catch {
     return privateAuthResponse(NextResponse.json({ error: "Enter a valid email address." }, { status: 400 }));
   }
@@ -31,11 +33,13 @@ export async function POST(request: Request) {
 
   try {
     const supabase = await createSupabaseServerClient();
+    const callback = new URL("/auth/callback", siteUrl);
+    callback.searchParams.set("next", next);
     await supabase.auth.signInWithOtp({
       email,
       options: {
         shouldCreateUser: false,
-        emailRedirectTo: new URL("/auth/callback?next=%2Fauth%2Fcomplete", siteUrl).toString(),
+        emailRedirectTo: callback.toString(),
       },
     });
     // Supabase may return an error for an unknown or ineligible address.
