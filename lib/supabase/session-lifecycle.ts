@@ -9,11 +9,6 @@ import {
 
 /**
  * Server-only adult session cookie binding (Issue #75 Slice 4).
- *
- * Registry logic lives in session-registry.ts (unit-testable, no server-only).
- * This module must not be imported from client components. Route handlers and
- * other server modules may import it. Unit tests should import session-registry
- * (or mock this module) rather than loading it under Vitest.
  */
 
 export {
@@ -26,6 +21,7 @@ export {
   revokeAdultSession,
   revokeAllAdultSessions,
   validateAdultSession,
+  sessionKeyHashForRpc,
 } from "./session-registry";
 
 export const ADULT_SESSION_COOKIE = "jb_as";
