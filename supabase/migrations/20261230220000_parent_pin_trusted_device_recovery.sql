@@ -266,6 +266,19 @@ BEGIN
     RETURN false;
   END IF;
 
+  INSERT INTO private.parent_pin_recovery_rate_limits(user_id, device_id)
+  VALUES (p_user_id, p_approving_device_id)
+  ON CONFLICT (user_id, device_id) DO NOTHING;
+
+  SELECT approval_failures INTO v_failures
+  FROM private.parent_pin_recovery_rate_limits
+  WHERE user_id = p_user_id AND device_id = p_approving_device_id
+  FOR UPDATE;
+  IF EXISTS (
+    SELECT 1 FROM private.parent_pin_recovery_rate_limits
+    WHERE user_id = p_user_id AND device_id = p_approving_device_id AND locked_until > now()
+  ) THEN RETURN false; END IF;
+
   SELECT * INTO v_request
   FROM private.parent_pin_recovery_requests
   WHERE id = p_request_id
@@ -282,21 +295,13 @@ BEGIN
        p_user_id, p_household_id, v_request.requesting_device_id,
        v_request.requesting_session_key_hash
      ) THEN
+    UPDATE private.parent_pin_recovery_rate_limits
+    SET approval_failures = approval_failures + 1,
+        locked_until = CASE WHEN approval_failures + 1 >= 8
+          THEN now() + interval '15 minutes' ELSE locked_until END
+    WHERE user_id = p_user_id AND device_id = p_approving_device_id;
     RETURN false;
   END IF;
-
-  INSERT INTO private.parent_pin_recovery_rate_limits(user_id, device_id)
-  VALUES (p_user_id, p_approving_device_id)
-  ON CONFLICT (user_id, device_id) DO NOTHING;
-
-  SELECT approval_failures INTO v_failures
-  FROM private.parent_pin_recovery_rate_limits
-  WHERE user_id = p_user_id AND device_id = p_approving_device_id
-  FOR UPDATE;
-  IF EXISTS (
-    SELECT 1 FROM private.parent_pin_recovery_rate_limits
-    WHERE user_id = p_user_id AND device_id = p_approving_device_id AND locked_until > now()
-  ) THEN RETURN false; END IF;
 
   UPDATE private.parent_pin_recovery_requests
   SET approved_at = now(),
@@ -304,7 +309,19 @@ BEGIN
       approved_session_key_hash = p_approving_session_key_hash
   WHERE id = p_request_id AND approved_at IS NULL
     AND completed_at IS NULL AND cancelled_at IS NULL;
-  RETURN FOUND;
+  IF NOT FOUND THEN
+    UPDATE private.parent_pin_recovery_rate_limits
+    SET approval_failures = approval_failures + 1,
+        locked_until = CASE WHEN approval_failures + 1 >= 8
+          THEN now() + interval '15 minutes' ELSE locked_until END
+    WHERE user_id = p_user_id AND device_id = p_approving_device_id;
+    RETURN false;
+  END IF;
+
+  UPDATE private.parent_pin_recovery_rate_limits
+  SET approval_failures = 0, locked_until = NULL
+  WHERE user_id = p_user_id AND device_id = p_approving_device_id;
+  RETURN true;
 END;
 $$;
 
