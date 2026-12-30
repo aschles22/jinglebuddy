@@ -61,7 +61,7 @@ Database CI uses only the repository's migrations and synthetic test fixtures. I
 
 ## Local configuration
 
-No environment variables are currently required. If local-only configuration becomes necessary, use an untracked `.env.local`. Never commit tokens, credentials, or real household/child data.
+The prototype pages need no environment variables. For parent sign-in and device pairing against a local database, see [Local parent sign-in and device pairing](LOCAL-DEVELOPMENT.md), which writes an untracked `.env.local`. Never commit tokens, credentials, or real household/child data.
 
 ## Troubleshooting
 

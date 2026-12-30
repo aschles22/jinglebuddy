@@ -65,3 +65,12 @@ jobs:
         continue-on-error: true
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      # Runs last so the generated .env.local cannot affect the build or e2e tests.
+      - name: Verify the local development bootstrap end to end
+        run: |
+          git checkout -- supabase/config.jsonc
+          npm run test:local
+      - name: Stop the bootstrap verification stack
+        if: always()
+        run: npx supabase stop --no-backup
+        continue-on-error: true
