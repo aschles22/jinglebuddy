@@ -389,7 +389,9 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM private.parent_pin_recovery_rate_limits
     WHERE user_id = p_user_id AND device_id = p_approving_device_id AND locked_until > now()
-  ) THEN RETURN false; END IF;
+  ) THEN
+    RAISE EXCEPTION 'Parent PIN recovery attempt rate limit exceeded' USING ERRCODE = '54000';
+  END IF;
 
   SELECT * INTO v_request
   FROM private.parent_pin_recovery_requests
