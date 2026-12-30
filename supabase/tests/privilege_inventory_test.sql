@@ -94,7 +94,7 @@ SELECT is((
       'revoke_adult_session', 'validate_device_credential', 'revoke_household_device',
       'issue_household_device', 'validate_device_credential_server',
       'revoke_all_household_devices_for_caller', 'submit_mission_for_device','establish_parent_pin','get_parent_pin_hash','reserve_parent_pin_attempt','record_parent_pin_failure','record_parent_pin_success','create_parent_step_up','validate_parent_step_up',
-      'create_device_pairing_request','approve_device_pairing_request','claim_device_pairing_request','cancel_device_pairing_request','list_household_devices')
+      'create_device_pairing_request','approve_device_pairing_request','claim_device_pairing_request','cancel_device_pairing_request','list_household_devices','validate_kid_device_credential_server','revoke_device_after_failed_claim','rename_household_device')
 ), 0, 'no unreviewed public functions exist beyond approved operation RPCs');
 
 SELECT is((
@@ -173,7 +173,7 @@ SELECT is((
       'revoke_adult_session', 'validate_device_credential', 'revoke_household_device',
       'issue_household_device', 'validate_device_credential_server',
       'revoke_all_household_devices_for_caller', 'submit_mission_for_device','establish_parent_pin','get_parent_pin_hash','reserve_parent_pin_attempt','record_parent_pin_failure','record_parent_pin_success','create_parent_step_up','validate_parent_step_up',
-      'create_device_pairing_request','approve_device_pairing_request','claim_device_pairing_request','cancel_device_pairing_request','list_household_devices')
+      'create_device_pairing_request','approve_device_pairing_request','claim_device_pairing_request','cancel_device_pairing_request','list_household_devices','validate_kid_device_credential_server','revoke_device_after_failed_claim','rename_household_device')
 ), 0, 'authenticated has no EXECUTE on unreviewed public functions');
 
 SELECT is((
