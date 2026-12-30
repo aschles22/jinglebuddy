@@ -2,7 +2,7 @@ name: Sync native issue priority
 
 on:
   issues:
-    types: [opened, edited, reopened]
+    types: [opened]
   pull_request:
     types: [closed]
 
