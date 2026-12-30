@@ -1,10 +1,18 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
+import {
+  readAdultSessionKeyFromCookies,
+  validateAdultSession,
+} from "@/lib/supabase/session-lifecycle";
 
 /**
  * Resolve the current adult identity from Supabase Auth on the server.
  *
  * getUser() performs a server request and detects revoked sessions; do not
  * replace it with getSession() or treat proxy getClaims() as equivalent.
+ *
+ * This helper does not enforce the application session registry (inactivity /
+ * absolute lifetime). Protected operations must use
+ * resolveActiveAdultHouseholdContext or resolveAuthenticatedAdultWithSession.
  */
 export async function resolveAuthenticatedAdult(
   supabase: Pick<SupabaseClient, "auth">,
@@ -14,26 +22,36 @@ export async function resolveAuthenticatedAdult(
   return data.user;
 }
 
-
 export type ActiveAdultHouseholdContext = {
   userId: string;
   householdId: string;
   membershipId: string;
 };
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /**
- * Resolve an adult's active membership in one requested household.
+ * Resolve an adult's active membership in one requested household, enforcing
+ * the application session registry when an rpc-capable client is supplied.
  *
  * householdId is an untrusted resource selector, never authority. The adult
- * identity is obtained from Auth, and the membership lookup is performed with
- * the caller's cookie-backed client under the household_members RLS policy.
+ * identity is obtained from Auth, the application session key is validated
+ * against private.adult_sessions (inactivity + absolute lifetime + revocation),
+ * and the membership lookup is performed with the caller's cookie-backed client
+ * under the household_members RLS policy.
+ *
  * No service-role credential or client-supplied user ID is accepted.
+ * Device credentials never satisfy this resolver.
  */
 export async function resolveActiveAdultHouseholdContext(
-  supabase: Pick<SupabaseClient, "auth" | "from">,
+  supabase: Pick<SupabaseClient, "auth" | "from"> &
+    Partial<Pick<SupabaseClient, "rpc">>,
   requestedHouseholdId: string,
+  options: {
+    requireApplicationSession?: boolean;
+    sessionKey?: string | null;
+  } = {},
 ): Promise<ActiveAdultHouseholdContext | null> {
   if (!UUID_PATTERN.test(requestedHouseholdId)) return null;
 
@@ -41,6 +59,21 @@ export async function resolveActiveAdultHouseholdContext(
     const { data: userData, error: userError } = await supabase.auth.getUser();
     const user = userData.user;
     if (userError || !user) return null;
+
+    const requireSession = options.requireApplicationSession !== false;
+    if (requireSession) {
+      if (typeof supabase.rpc !== "function") {
+        return null;
+      }
+      const rawKey =
+        options.sessionKey !== undefined
+          ? options.sessionKey
+          : await readAdultSessionKeyFromCookies();
+      const sessionValid = await validateAdultSession(supabase, rawKey, {
+        touch: true,
+      });
+      if (!sessionValid) return null;
+    }
 
     const householdId = requestedHouseholdId.toLowerCase();
     const { data: membership, error: membershipError } = await supabase
@@ -67,7 +100,6 @@ export async function resolveActiveAdultHouseholdContext(
       membershipId: membership.id,
     };
   } catch {
-    // Missing, expired, revoked, inconsistent, or unverifiable context fails closed.
     return null;
   }
 }
