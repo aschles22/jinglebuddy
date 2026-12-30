@@ -136,7 +136,7 @@ export function ParentPinRecovery({ initialHouseholdId = "", initialMode = "requ
       window.sessionStorage.removeItem("jb_parent_pin_recovery_expires_at");
       setPin("");
       setConfirmPin("");
-      setMessage("Your parent PIN has been replaced. You can now use it to unlock parent actions.");
+      setMessage("The server-side parent PIN verifier was updated. The current prototype dashboard still uses its separate demo gate; authenticated parent access integration is tracked in Issue #135.");
     });
   }
 
@@ -209,7 +209,7 @@ export function ParentPinRecovery({ initialHouseholdId = "", initialMode = "requ
 
       {message && <p role="status" className="mt-4 rounded-lg bg-white p-3 text-landing-pine">{message}</p>}
       {error && <p role="alert" className="mt-4 rounded-lg bg-white p-3 text-landing-cranberry">{error}</p>}
-      <p className="mt-6 text-sm text-stone-600">Recovery requests expire after 15 minutes and can be used once. Approval never displays or transfers the PIN or any recovery secret. If a request is rejected, expired, or locked, start again after the indicated wait.</p>
+      <p className="mt-6 text-sm text-stone-600">This integration preview requires an active adult session, household membership, and paired parent-device credential on each device. Recovery requests expire after 15 minutes and can be used once. Approval never displays or transfers the PIN or any recovery secret. The current prototype dashboard gate is separate from the server-side PIN verifier; Issue #135 tracks connecting authenticated parent access.</p>
     </main>
   );
 }
