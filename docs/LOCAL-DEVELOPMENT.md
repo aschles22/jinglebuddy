@@ -13,9 +13,10 @@
 ```bash
 npm run local:setup   # start Supabase, apply migrations, write .env.local, seed
 npm run local:dev     # app at http://127.0.0.1:3000
+# or npm run dev       # app at http://localhost:3000
 ```
 
-Use `127.0.0.1`, not `localhost`: cookies and the sign-in link are tied to that address. The first run downloads images and takes several minutes.
+Both `http://127.0.0.1:3000` and `http://localhost:3000` are supported for local development. Magic links return to the same hostname that requested them; the two hostnames have separate browser cookies, so keep a test session on one address rather than switching mid-session. `127.0.0.1` remains the canonical address used by `local:dev`. The first run downloads images and takes several minutes.
 
 `local:setup` writes these to the untracked `.env.local`, from `supabase status`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`.
 
@@ -29,7 +30,7 @@ Seeded data:
 
 ## Sign in
 
-1. Open http://127.0.0.1:3000/sign-in and enter the seeded email.
+1. Open http://127.0.0.1:3000/sign-in (or http://localhost:3000/sign-in if you started with `npm run dev`) and enter the seeded email.
 2. Open the local mail inbox at http://127.0.0.1:54324. No real email is sent.
 3. Click the link in the message **in the same browser profile** that asked for it.
 
@@ -37,7 +38,7 @@ Seeded data:
 
 A new device is normally approved from a trusted one, so the first needs a local command.
 
-Until the parent app screens (PR #137) are merged, run this in the browser console on http://127.0.0.1:3000:
+Until the parent app screens (PR #137) are merged, run this in the browser console on the same local app address you used to sign in:
 
 ```js
 const post = (path, body) =>
@@ -79,7 +80,7 @@ npm run local:reset   # wipe the local database, then seed
 npx supabase stop     # stop the stack
 ```
 
-After a reset, clear site data for `127.0.0.1` in each browser profile.
+After a reset, clear site data for the hostname you used (`127.0.0.1` or `localhost`) in each browser profile.
 
 ## Check the whole flow
 
