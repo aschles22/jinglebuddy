@@ -78,14 +78,22 @@ VALUES (
 SELECT ok(
   NOT has_table_privilege('authenticated', 'private.parent_pin_recovery_requests', 'SELECT')
   AND NOT has_table_privilege('service_role', 'private.parent_pin_recovery_requests', 'SELECT')
-  AND NOT has_table_privilege('authenticated', 'private.parent_pin_recovery_rate_limits', 'SELECT'),
+  AND NOT has_table_privilege('authenticated', 'private.parent_pin_recovery_rate_limits', 'SELECT')
+  AND NOT has_table_privilege('service_role', 'private.parent_pin_recovery_audit_events', 'SELECT'),
   'recovery tables are not directly readable by client or service roles'
 );
 
 SELECT ok(
   has_function_privilege('service_role', 'public.create_parent_pin_recovery_request(uuid,uuid,uuid,bytea,bytea)', 'EXECUTE')
+  AND has_function_privilege('service_role', 'public.list_parent_pin_recovery_requests(uuid,uuid,uuid,bytea)', 'EXECUTE')
+  AND has_function_privilege('service_role', 'public.list_parent_pin_recovery_notifications(uuid,uuid,uuid,bytea)', 'EXECUTE')
   AND has_function_privilege('service_role', 'public.approve_parent_pin_recovery_request(uuid,uuid,uuid,bytea,uuid)', 'EXECUTE')
-  AND NOT has_function_privilege('authenticated', 'public.complete_parent_pin_recovery(uuid,uuid,uuid,bytea,bytea,text)', 'EXECUTE'),
+  AND has_function_privilege('service_role', 'public.complete_parent_pin_recovery(uuid,uuid,uuid,bytea,bytea,text)', 'EXECUTE')
+  AND has_function_privilege('service_role', 'public.cancel_parent_pin_recovery_request(uuid,uuid,uuid,bytea,bytea)', 'EXECUTE')
+  AND has_function_privilege('service_role', 'public.bind_adult_session_to_parent_device(uuid,bytea,uuid,uuid)', 'EXECUTE')
+  AND has_function_privilege('service_role', 'public.validate_parent_device_credential_server(bytea)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.complete_parent_pin_recovery(uuid,uuid,uuid,bytea,bytea,text)', 'EXECUTE')
+  AND NOT has_function_privilege('anon', 'public.approve_parent_pin_recovery_request(uuid,uuid,uuid,bytea,uuid)', 'EXECUTE'),
   'recovery RPCs are service-role-only'
 );
 
