@@ -15,7 +15,7 @@ BEGIN
   RAISE EXCEPTION 'Valid installation identity required' USING ERRCODE='22023'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended(encode(p_installation_hash,'hex'),0));
  UPDATE private.device_pairing_requests SET cancelled_at=now()
-  WHERE installation_hash=p_installation_hash AND approved_at IS NULL AND claimed_at IS NULL AND cancelled_at IS NULL;
+  WHERE installation_hash=p_installation_hash AND claimed_at IS NULL AND cancelled_at IS NULL;
  SELECT * INTO created FROM private.create_device_pairing_request(p_token_hash,p_intended_mode,p_display_name,p_rate_bucket_hash);
  UPDATE private.device_pairing_requests SET installation_hash=p_installation_hash WHERE id=created.request_id;
  request_id:=created.request_id; expires_at:=created.expires_at; RETURN NEXT;
