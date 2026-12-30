@@ -87,27 +87,27 @@ VALUES
    now() - interval '1 day', now() - interval '1 hour',
    now() + interval '20 days', now() + interval '80 days', NULL);
 
--- validate_adult_session requires auth.uid() via JWT claim (same pattern as RLS tests).
+-- public.validate_adult_session (authenticated EXECUTE); JWT claim for auth.uid().
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
 
 SELECT ok(
-  private.validate_adult_session(decode(repeat('01', 32), 'hex'), false),
+  public.validate_adult_session(decode(repeat('01', 32), 'hex'), false),
   'session within inactivity and absolute windows validates'
 );
 
 SELECT ok(
-  NOT private.validate_adult_session(decode(repeat('02', 32), 'hex'), false),
+  NOT public.validate_adult_session(decode(repeat('02', 32), 'hex'), false),
   'session past 12-hour inactivity window fails closed'
 );
 
 SELECT ok(
-  NOT private.validate_adult_session(decode(repeat('03', 32), 'hex'), false),
+  NOT public.validate_adult_session(decode(repeat('03', 32), 'hex'), false),
   'session past 7-day absolute expiry fails closed'
 );
 
 SELECT ok(
-  private.validate_adult_session(decode(repeat('01', 32), 'hex'), true),
+  public.validate_adult_session(decode(repeat('01', 32), 'hex'), true),
   'touch validation succeeds for active session'
 );
 
@@ -148,7 +148,7 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
 
 SELECT ok(
-  NOT private.validate_adult_session(decode(repeat('04', 32), 'hex'), false),
+  NOT public.validate_adult_session(decode(repeat('04', 32), 'hex'), false),
   'revoked session fails subsequent validation (local sign-out effect)'
 );
 
@@ -165,7 +165,7 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
 
 SELECT ok(
-  NOT private.validate_adult_session(decode(repeat('01', 32), 'hex'), false),
+  NOT public.validate_adult_session(decode(repeat('01', 32), 'hex'), false),
   'after revoke-all, previously active session fails validation'
 );
 
@@ -175,7 +175,7 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000002', true);
 
 SELECT ok(
-  private.validate_adult_session(decode(repeat('05', 32), 'hex'), false),
+  public.validate_adult_session(decode(repeat('05', 32), 'hex'), false),
   'revoke-all for adult A does not revoke adult B sessions'
 );
 
