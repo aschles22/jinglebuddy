@@ -6,6 +6,34 @@
 
 Implement recovery of the adult-account PIN step-up credential. This does not recover an adult account, pair a device, grant membership, or bypass the normal adult session/device trust checks.
 
+## Threat model
+
+### Assets to protect
+
+- Adult-account PIN verifier and PIN version.
+- Request token and its server-side hash.
+- Requesting and approving adult application-session bindings.
+- Household/device trust state and approval/completion state.
+- Existing step-up authorizations and the private recovery audit trail.
+
+### Threat actors and abuse cases
+
+- A different household adult attempting to reset another adult's PIN.
+- A child or Kid Mode device attempting to initiate or approve adult recovery.
+- An attacker controlling only one of the two required device/session contexts.
+- A stale, revoked, expired, or cross-household device/session.
+- Cross-site request forgery, guessed/replayed request identifiers, stolen/replayed tokens, concurrent approval/completion races, and online guessing/denial-of-service attempts.
+
+### Trust assumptions and controls
+
+- Supabase Auth `getUser()` is the adult identity source; client-supplied adult IDs are never trusted.
+- The `jb_as` application session is independently registered at magic-link callback and is bound to one parent-mode device on first PIN/recovery use.
+- Device trust is independently checked through the parent-mode device credential verifier; a Kid Mode credential cannot satisfy the parent recovery context.
+- Service-role-only RPCs recheck session, membership, household, device, expiry, and single-use state in the database.
+- Request token is 256-bit random and persisted only as a hash; approval and completion are atomic and replay-resistant.
+- Same-origin POST checks, bounded bodies, per-device/account request limits, pre-hash completion reservation, progressive failure lockout, and private audit records reduce CSRF, guessing, and abuse risks.
+- A failure of auth, device validation, session binding, rate-limit persistence, or database state fails closed.
+
 ## Session model change
 
 The previous session-registration function revoked every other adult session on fresh authentication. That made the approved two-device flow impossible: authenticating on the approving device revoked the requesting device's session.
