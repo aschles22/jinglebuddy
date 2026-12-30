@@ -40,9 +40,13 @@ describe("local-only bootstrap boundary", () => {
   });
 
   it("uses DOCKER_HOST when no explicit context overrides it", () => {
-    const inspect = () => "unix:///var/run/docker.sock";
+    let inspected = false;
+    const inspect = () => {
+      inspected = true;
+      return "unix:///var/run/docker.sock";
+    };
     expect(resolveDockerHost({ DOCKER_HOST: "unix:///custom/docker.sock" }, inspect)).toBe("unix:///custom/docker.sock");
-    expect(inspect).not.toHaveBeenCalled();
+    expect(inspected).toBe(false);
   });
 
   it("inspects the selected context when neither environment override is set", () => {
