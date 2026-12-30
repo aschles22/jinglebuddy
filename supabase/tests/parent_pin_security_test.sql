@@ -2,7 +2,7 @@
 -- Synthetic fixtures only. Transaction rolled back.
 BEGIN;
 
-SELECT plan(18);
+SELECT plan(21);
 
 INSERT INTO auth.users (id, aud, role, email)
 VALUES ('b1000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'pin-parent@example.invalid');
@@ -59,6 +59,17 @@ SELECT ok(
   AND NOT has_function_privilege('authenticated', 'public.validate_parent_step_up(uuid,uuid,uuid,bytea,bytea)', 'EXECUTE')
   AND has_function_privilege('service_role', 'public.validate_parent_step_up(uuid,uuid,uuid,bytea,bytea)', 'EXECUTE'),
   'step-up validation RPC is service_role-only'
+);
+
+SELECT ok(
+  has_function_privilege('service_role', 'public.get_parent_pin_hash(uuid)', 'EXECUTE')
+  AND has_function_privilege('service_role', 'public.reserve_parent_pin_attempt(uuid,uuid)', 'EXECUTE')
+  AND has_function_privilege('service_role', 'public.record_parent_pin_failure(uuid,uuid)', 'EXECUTE')
+  AND has_function_privilege('service_role', 'public.record_parent_pin_success(uuid,uuid)', 'EXECUTE')
+  AND has_function_privilege('service_role', 'public.create_parent_step_up(uuid,uuid,uuid,bytea,bytea)', 'EXECUTE')
+  AND NOT has_function_privilege('anon', 'public.get_parent_pin_hash(uuid)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.get_parent_pin_hash(uuid)', 'EXECUTE'),
+  'supporting PIN and rate-limit RPCs are service_role-only'
 );
 
 SET LOCAL ROLE service_role;
@@ -157,21 +168,26 @@ SELECT lives_ok(
   'failure counters can be updated after a successful verification'
 );
 
+RESET ROLE;
+
 SELECT ok(
   NOT has_table_privilege('authenticated', 'private.parent_pin_rate_limits', 'SELECT')
-  AND NOT has_table_privilege('authenticated', 'private.parent_step_up_authorizations', 'SELECT'),
+  AND NOT has_table_privilege('authenticated', 'private.parent_step_up_authorizations', 'SELECT')
+  AND NOT has_table_privilege('service_role', 'private.parent_pin_rate_limits', 'SELECT')
+  AND NOT has_table_privilege('service_role', 'private.parent_step_up_authorizations', 'SELECT'),
   'rate-limit and step-up records are not client-readable'
 );
 
+SET LOCAL ROLE service_role;
 
 SELECT throws_ok(
-  $SELECT public.establish_parent_pin(
+  $$SELECT public.establish_parent_pin(
     'b1000000-0000-4000-8000-000000000001',
     'b2000000-0000-4000-8000-000000000001',
     'b5000000-0000-4000-8000-000000000001',
     decode(repeat('a2', 32), 'hex'),
     'scrypt$1$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
-  )$,
+   )$$,
   '42501',
   'Parent authorization context is invalid',
   'invalid application session cannot establish a PIN'
@@ -222,6 +238,44 @@ SELECT ok(
   'revoked device invalidates previously issued step-up'
 );
 
+RESET ROLE;
+
+UPDATE public.household_devices
+SET revoked_at = NULL
+WHERE id = 'b5000000-0000-4000-8000-000000000001';
+UPDATE public.household_members
+SET status = 'revoked', revoked_at = now()
+WHERE id = 'b3000000-0000-4000-8000-000000000001';
+SET LOCAL ROLE service_role;
+SELECT ok(
+  NOT public.validate_parent_step_up(
+    'b1000000-0000-4000-8000-000000000001',
+    'b2000000-0000-4000-8000-000000000001',
+    'b5000000-0000-4000-8000-000000000001',
+    decode(repeat('a1', 32), 'hex'),
+    decode(repeat('c1', 32), 'hex')
+  ),
+  'revoked household membership invalidates previously issued step-up'
+);
+RESET ROLE;
+
+UPDATE public.household_members
+SET status = 'active', revoked_at = NULL
+WHERE id = 'b3000000-0000-4000-8000-000000000001';
+UPDATE private.adult_sessions
+SET revoked_at = now()
+WHERE id = 'b4000000-0000-4000-8000-000000000001';
+SET LOCAL ROLE service_role;
+SELECT ok(
+  NOT public.validate_parent_step_up(
+    'b1000000-0000-4000-8000-000000000001',
+    'b2000000-0000-4000-8000-000000000001',
+    'b5000000-0000-4000-8000-000000000001',
+    decode(repeat('a1', 32), 'hex'),
+    decode(repeat('c1', 32), 'hex')
+  ),
+  'revoked adult session invalidates previously issued step-up'
+);
 RESET ROLE;
 
 SELECT * FROM finish();
