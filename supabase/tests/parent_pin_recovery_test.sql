@@ -273,7 +273,7537 @@ SELECT is(
     'c4000000-0000-4000-8000-000000000001',
     decode(repeat('51',32),'hex'),
     decode(repeat('71',32),'hex'),
-    'scrypt$1$16384$8$1$BBBBBBBBBBBBBBBBBBBBBB$BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'
+    'scrypt$1$16384$8$1
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('C',22) || '
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('C',86)
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('D',22) || ''
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('C',22) || '
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('C',86)
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('D',86)'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('C',22) || '
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('C',86)
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('E',22) || ''
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('C',22) || '
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('C',86)
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('D',22) || ''
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('C',22) || '
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('C',86)
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('D',86)'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('C',22) || '
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('C',86)
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('E',86)'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('C',22) || '
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('C',86)
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('D',22) || ''
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('C',22) || '
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('C',86)
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('D',86)'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('C',22) || '
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('C',86)
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',22) || '
+  ),
+  2,
+  'requesting device completes recovery and PIN version increments'
+);
+
+SELECT ok(
+  (SELECT revoked_at IS NOT NULL FROM private.parent_step_up_authorizations
+   WHERE token_hash = decode(repeat('61',32),'hex')),
+  'PIN replacement revokes all prior step-up authorizations'
+);
+
+SELECT ok(
+  (SELECT completed_at IS NOT NULL FROM private.parent_pin_recovery_requests
+   WHERE token_hash = decode(repeat('71',32),'hex')),
+  'recovery request is consumed after completion'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
+  5,
+  'request, rejected approval, approval, and completion are audited without secrets'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.list_parent_pin_recovery_notifications(
+    'c1000000-0000-4000-8000-000000000002',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000003',
+    decode(repeat('53',32),'hex')
+  )),
+  5,
+  'another active household adult can poll non-secret recovery notifications'
+);
+
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('72',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('73',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('74',32),'hex')
+);
+SELECT * FROM public.create_parent_pin_recovery_request(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002',
+  decode(repeat('52',32),'hex'),
+  decode(repeat('75',32),'hex')
+);
+
+SELECT throws_ok(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
+);
+
+SELECT public.complete_parent_pin_recovery(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  decode(repeat('71',32),'hex'),
+  'scrypt$1$16384$8$1$DDDDDDDDDDDDDDDDDDDDDD$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'
+) FROM generate_series(1,7);
+
+SELECT throws_ok(
+  $sql$SELECT public.complete_parent_pin_recovery(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex'),
+    decode(repeat('71',32),'hex'),
+    'scrypt$1$16384$8$1$EEEEEEEEEEEEEEEEEEEEEE$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  )$sql$,
+  '54000',
+  'Parent PIN recovery attempt rate limit exceeded',
+  'repeated failed completion attempts trigger a temporary lockout'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
+ || repeat('B',86)
   ),
   2,
   'requesting device completes recovery and PIN version increments'
