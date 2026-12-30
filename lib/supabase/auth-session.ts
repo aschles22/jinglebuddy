@@ -1,8 +1,5 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-import {
-  readAdultSessionKeyFromCookies,
-  validateAdultSession,
-} from "./session-lifecycle";
+import { validateAdultSession } from "./session-registry";
 
 /**
  * Resolve the current adult identity from Supabase Auth on the server.
@@ -31,9 +28,25 @@ export type ActiveAdultHouseholdContext = {
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+export type ResolveHouseholdContextOptions = {
+  /**
+   * When false, skip application session registry checks.
+   * Production protected routes must leave this at the default (true).
+   * Unit tests that isolate membership logic may set false.
+   */
+  requireApplicationSession?: boolean;
+  /**
+   * Application session key. Production callers should pass the value from the
+   * HttpOnly jb_as cookie (read in the route layer). Tests may inject a key.
+   * When requireApplicationSession is true and sessionKey is omitted/null,
+   * the resolver fails closed.
+   */
+  sessionKey?: string | null;
+};
+
 /**
  * Resolve an adult's active membership in one requested household, enforcing
- * the application session registry when an rpc-capable client is supplied.
+ * the application session registry when required.
  *
  * householdId is an untrusted resource selector, never authority. The adult
  * identity is obtained from Auth, the application session key is validated
@@ -41,17 +54,17 @@ const UUID_PATTERN =
  * and the membership lookup is performed with the caller's cookie-backed client
  * under the household_members RLS policy.
  *
+ * Cookie reading is intentionally not performed here so this module stays free
+ * of server-only / next/headers imports and remains unit-testable. Route
+ * handlers must read the jb_as cookie and pass sessionKey.
+ *
  * No service-role credential or client-supplied user ID is accepted.
  * Device credentials never satisfy this resolver.
  */
 export async function resolveActiveAdultHouseholdContext(
-  supabase: Pick<SupabaseClient, "auth" | "from"> &
-    Partial<Pick<SupabaseClient, "rpc">>,
+  supabase: Pick<SupabaseClient, "auth" | "from" | "rpc">,
   requestedHouseholdId: string,
-  options: {
-    requireApplicationSession?: boolean;
-    sessionKey?: string | null;
-  } = {},
+  options: ResolveHouseholdContextOptions = {},
 ): Promise<ActiveAdultHouseholdContext | null> {
   if (!UUID_PATTERN.test(requestedHouseholdId)) return null;
 
@@ -62,20 +75,11 @@ export async function resolveActiveAdultHouseholdContext(
 
     const requireSession = options.requireApplicationSession !== false;
     if (requireSession) {
-      if (typeof supabase.rpc !== "function") {
-        return null;
-      }
-      const rawKey =
-        options.sessionKey !== undefined
-          ? options.sessionKey
-          : await readAdultSessionKeyFromCookies();
-      // The runtime guard above proves rpc is present. Narrow to the concrete
-      // Supabase RPC signature because Partial<Pick<...>> otherwise preserves
-      // an optional method type that is incompatible with validateAdultSession.
-      const rpcClient = supabase as Pick<SupabaseClient, "rpc">;
-      const sessionValid = await validateAdultSession(rpcClient, rawKey, {
-        touch: true,
-      });
+      const sessionValid = await validateAdultSession(
+        supabase,
+        options.sessionKey,
+        { touch: true },
+      );
       if (!sessionValid) return null;
     }
 
