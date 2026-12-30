@@ -16,7 +16,7 @@ This is a local implementation foundation for adult Supabase Auth. It is not pro
 - Next.js 16 `proxy.ts` refreshes cookie-backed sessions on sign-in, auth, and auth API paths using `auth.getClaims()`; refreshed cookies are synchronized to the request and response, with private/no-store cache headers.
 - A shared adult resolver uses `auth.getUser()` for a fresh Auth-server identity check and fails closed for missing, expired, invalid, or revoked sessions.
 - `resolveActiveAdultHouseholdContext()` derives the adult ID from `getUser()`, then checks the requested household selector against that adult's active `household_members` row through the cookie-backed Supabase client and existing RLS policy. It returns only the verified user, household, and membership IDs; it never accepts a client-supplied user ID or uses service-role access.
-- `GET /api/parent/household-context?householdId=...` is the first protected HTTP read. It calls the active-adult-household resolver on every request, fails closed when identity or membership cannot be verified, and returns only an authorization confirmation plus the verified household ID. Responses are private/no-store. It exposes no general data access and does not accept client-supplied actor or role claims.
+- `GET /api/parent/household-context?householdId=...` is the first protected HTTP read. It calls the active-adult-household resolver on every request, fails closed when identity or membership cannot be verified, and returns only an authorization confirmation plus the verified household ID. Responses are private/no-store. Route-level HTTP tests cover missing and malformed selectors, failed membership resolution, resolver/server setup errors, successful resolution, and forged actor/role/mode query parameters being ignored.
 
 ## Environment
 
@@ -36,7 +36,7 @@ Configure the Supabase Auth site URL and allowed redirect URL to match the local
 
 - Parent registration, account recovery and recovery assurance.
 - Household onboarding, household data operations, mission operations, and migration/protection of the existing prototype.
-- Kid Mode allowlisted endpoints and direct API negative tests.
+- Kid Mode server endpoints and an API allowlist. The current Kid Mode is still a client-side fictional-data prototype; its UI restrictions are not server authorization and must not be represented as such. No child-originated Supabase access is implemented.
 - Household-device credentials, pairing, expiry and revocation.
 - Parent PIN hashing, step-up verification, rate limits and lockout.
 - Application-enforced 1-hour access-token, 12-hour inactivity and 7-day absolute session limits; Supabase token/cookie expiry is not a substitute for those policy controls.
