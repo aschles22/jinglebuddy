@@ -37,9 +37,24 @@ export function assertLocalEnvironment(sources) {
   }
 }
 
+/**
+ * Docker's DOCKER_CONTEXT takes precedence over DOCKER_HOST. Resolve the
+ * selected context explicitly before validating its endpoint; otherwise a
+ * local DOCKER_HOST can mask a remote context and make destructive commands
+ * target a remote daemon.
+ *
+ * inspectContext receives the explicitly selected context name, or undefined
+ * when Docker's current context should be inspected.
+ */
+export function resolveDockerHost(env, inspectContext) {
+  if (env.DOCKER_CONTEXT) return inspectContext(env.DOCKER_CONTEXT);
+  if (env.DOCKER_HOST) return env.DOCKER_HOST;
+  return inspectContext(undefined);
+}
+
 /** The database is reached with `docker exec`, so the Docker daemon must be on this machine. */
 export function assertLocalDockerHost(host) {
-  if (!host.startsWith("unix://") && !host.startsWith("npipe://")) {
+  if (typeof host !== "string" || (!host.startsWith("unix://") && !host.startsWith("npipe://"))) {
     throw new LocalOnlyError("Refusing to use a remote Docker daemon.");
   }
 }
