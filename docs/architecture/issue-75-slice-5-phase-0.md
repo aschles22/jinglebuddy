@@ -1,6 +1,6 @@
 # Issue #75 Slice 5: Parent PIN trust-boundary audit
 
-**Status:** Phase 0 source inspection complete. PIN establishment and verification are implemented in this branch; local CI and database tests are pending. Recovery remains intentionally blocked pending a founder-approved independent verification method. Local/synthetic only; no hosted changes.
+**Status:** Phase 0 source inspection and PIN establishment/verification/step-up implementation are merged in PR #117. Recovery direction is now founder-approved and tracked for implementation in [Issue #119](https://github.com/aschles22/jinglebuddy/issues/119). Local/synthetic only; no hosted changes.
 
 ## Existing primitives inspected
 
@@ -37,26 +37,28 @@
 ## Slice 5 implementation decisions
 
 - One PIN is stored per adult account, not per household. This gives each parent an independent PIN while allowing the same adult to access multiple active households.
+- PIN is a secondary step-up credential, not the adult login credential. Adult login uses magic-link authentication; valid adult session, active membership, and trusted-device validation authorize ordinary access. PIN is required only for operations explicitly designated as step-up protected.
+- A previously paired device does not require PIN entry merely to sign in. A new device must complete separate household device pairing; PIN knowledge cannot pair a device or override device expiry/revocation.
 - A successful step-up is bound to the verified adult, household, device, application-session hash, and current PIN version.
 - Step-up lifetime is five minutes. The browser receives only an opaque random token in an HttpOnly, Secure-in-production, SameSite=Strict cookie scoped to /api/parent; only its SHA-256 hash is stored.
 - Every future protected parent operation must independently revalidate adult Auth, application session, active household membership, linked device state, and the step-up record. validateParentStepUpForHousehold provides the shared server helper; step-up is not an Auth role, JWT claim, membership grant, or database privilege.
 - PIN input is 6–12 numeric digits. The request parser accepts only householdId and pin, rejects extra authority fields, requires same-origin POST, and caps request bodies at 1 KiB.
 - Argon2id is not available as a native node:crypto operation in the target Cloudflare Workers runtime. The runtime supports node:crypto scrypt, and approved Q9 explicitly permits scrypt when Argon2id is impractical. The implementation therefore uses fixed scrypt parameters (N=16384, r=8, p=1), a random 16-byte salt, and a 64-byte derived key. Parameters are encoded in the verifier and are not client-controlled.
 - Rate limiting is durable in Postgres and scoped to both adult account and device. All verification requests are capped at 20 per five-minute window per scope. Failed PINs add progressive delays from the fourth failure (2 seconds, doubling to a 30-second cap); eight failures trigger a temporary five-minute lock. Failure state expires after 30 minutes and a successful verification clears failure delays without resetting the request quota. Database/rate-limit failures return a service error; verification fails closed.
-- PIN establishment is one-time. No PIN replacement endpoint is exposed until an approved recovery proof exists.
+- PIN establishment is one-time. Replacement remains disabled until the trusted-device recovery flow in Issue #119 is implemented and tested.
 
-## Recovery decision gate
+## Approved PIN recovery decision
 
-Q9 requires magic-link-assisted adult identity verification plus a separate adult recovery-verification step. The approved architecture does not select the independent proof mechanism. Passkeys are excluded at this stage. Therefore:
-- No magic-link-only reset or bypass is implemented.
-- No alternative recovery proof is invented.
-- PIN recovery/replacement remains blocked until the founder explicitly approves a distinct proof mechanism.
-- This does not block independent PIN establishment, verification, rate limiting, or step-up implementation.
+Founder approval (2026-12-30): normal PIN recovery uses a different, already-paired household device to approve the reset. The approval must be bound to the same verified adult account that requested it; shared household-device possession or approval by the other parent is not sufficient. The approving device must independently confirm the same adult's identity. Approval is one-time, short-lived, replay-resistant, rate-limited, and invalidates all existing step-up authorizations when the PIN is replaced.
+
+If no other trusted device is accessible, recovery must use a separately designed support-assisted adult verification process. Magic-link-only recovery is not permitted; support fallback must not be enabled until assurance, staffing, evidence handling, notification, audit, and abuse controls are documented. Recovery never pairs a new device or overrides device expiry/revocation. Children cannot participate in adult recovery.
+
+Implementation ticket: [#119](https://github.com/aschles22/jinglebuddy/issues/119).
 
 ## Known integration dependency
 
-The repository does not yet expose a parent device-pairing endpoint. PIN establishment and verification therefore require a valid existing jb_device cookie for the selected household; the endpoint is ready to integrate with the household-device pairing work tracked under Issue #85. This implementation does not add pairing UX or broaden device-revocation authority.
+The repository does not yet expose the complete parent device-pairing workflow. PIN establishment and verification require a valid existing jb_device cookie for the selected household. Issue #85 owns pairing and revocation business workflows; Issue #119 depends on #85 to address an already-paired device for same-adult recovery approval. Pairing remains distinct from adult identity and PIN step-up.
 
 ## Verification status
 
-The source-level audit is complete. Automated tests have been added for PIN hashing, request boundaries, route behavior, SQL privilege boundaries, rate limits, and step-up invalidation. They must pass in the repository's local Supabase CI before this PR is considered ready. No hosted Supabase project, production configuration, real account, or real household data was touched.
+PR #117 merged with all required CI checks passing, including lint, typecheck, unit tests, clean local Supabase migrations, schema lint, privilege inventory, pgTAP, and Playwright end-to-end tests. No hosted Supabase project, production configuration, real account, or real household data was touched.
