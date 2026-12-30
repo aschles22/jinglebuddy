@@ -59,7 +59,7 @@ describe("strict parent-mode device validation", () => {
     ).resolves.toEqual({ deviceId, householdId });
     expect(rpc).toHaveBeenCalledWith(
       "validate_parent_device_credential_server",
-      expect.objectContaining({ p_credential_hash: expect.stringMatching(/^\\\\x[0-9a-f]{64}$/) }),
+      expect.objectContaining({ p_credential_hash: expect.stringMatching(/^\\x[0-9a-f]{64}$/) }),
     );
   });
 
