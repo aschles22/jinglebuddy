@@ -74,6 +74,13 @@ SELECT ok(
 
 SET LOCAL ROLE service_role;
 
+SELECT public.bind_adult_session_to_parent_device(
+  'b1000000-0000-4000-8000-000000000001',
+  decode(repeat('a1', 32), 'hex'),
+  'b2000000-0000-4000-8000-000000000001',
+  'b5000000-0000-4000-8000-000000000001'
+);
+
 SELECT is(
   public.establish_parent_pin(
     'b1000000-0000-4000-8000-000000000001',
