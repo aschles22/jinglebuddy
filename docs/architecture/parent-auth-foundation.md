@@ -13,6 +13,8 @@ This is a local implementation foundation for adult Supabase Auth. It is not pro
 - Local sign-out.
 - Exact-origin checks on state-changing form endpoints and local-only redirect validation.
 - Dynamic auth routes to prevent shared caching of session-bearing responses.
+- Next.js 16 `proxy.ts` refreshes cookie-backed sessions on sign-in, auth, and auth API paths using `auth.getClaims()`; refreshed cookies are synchronized to the request and response, with private/no-store cache headers.
+- A shared server-only adult resolver uses `auth.getUser()` for a fresh Auth-server identity check and fails closed for missing, expired, invalid, or revoked sessions.
 
 ## Environment
 
@@ -38,4 +40,4 @@ Configure the Supabase Auth site URL and allowed redirect URL to match the local
 - Sign-out-everywhere and server-managed session inventory/revocation.
 - HTTP/API authorization matrix and Kid Mode restrictions.
 
-These require follow-on implementation and security review under Issue #75 and related authorization work. A successful email verification alone grants no JingleBuddy household or application permissions.
+The proxy only maintains the Supabase cookie session; it is not an authorization gate and does not protect `/parent` or any household operation. Every future protected Route Handler or Server Action must call the server-side `getUser()` resolver and separately validate current membership, device linkage, and operation permissions. These require follow-on implementation and security review under Issue #75 and related authorization work. A successful email verification alone grants no JingleBuddy household or application permissions.
