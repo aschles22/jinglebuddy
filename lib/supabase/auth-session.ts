@@ -2,7 +2,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import {
   readAdultSessionKeyFromCookies,
   validateAdultSession,
-} from "@/lib/supabase/session-lifecycle";
+} from "./session-lifecycle";
 
 /**
  * Resolve the current adult identity from Supabase Auth on the server.
