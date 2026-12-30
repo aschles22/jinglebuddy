@@ -3,7 +3,7 @@ ALTER TABLE private.device_pairing_requests ADD COLUMN installation_hash bytea
   CHECK (installation_hash IS NULL OR octet_length(installation_hash)=32);
 CREATE INDEX device_pairing_requests_installation_pending_idx
   ON private.device_pairing_requests(installation_hash)
-  WHERE installation_hash IS NOT NULL AND approved_at IS NULL AND claimed_at IS NULL AND cancelled_at IS NULL;
+  WHERE installation_hash IS NOT NULL AND claimed_at IS NULL AND cancelled_at IS NULL;
 
 CREATE OR REPLACE FUNCTION private.create_device_pairing_request(
  p_token_hash bytea,p_intended_mode text,p_display_name text,p_rate_bucket_hash bytea,p_installation_hash bytea
