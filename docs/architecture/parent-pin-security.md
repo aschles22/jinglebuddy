@@ -1,13 +1,13 @@
 # Parent PIN security (Issue #75 Slice 5)
 
-**Status:** PIN establishment and step-up are implemented locally with synthetic data. PIN recovery direction is founder-approved and tracked in [Issue #119](https://github.com/aschles22/jinglebuddy/issues/119); recovery implementation is not yet complete. No hosted changes.
+**Status:** PIN establishment, step-up, and trusted-device recovery backend are implemented locally with synthetic data. Recovery is available through server endpoints; a client UI and push/email notification delivery are not included. Support-assisted recovery remains documentation-only. No hosted changes.
 
 ## Trust model
 
 The parent PIN is a secondary step-up gate, not a login credential. It is layered on top of, and never substitutes for:
 
 1. Supabase adult identity verified with auth.getUser().
-2. A valid server-managed adult application session (jb_as) within inactivity and absolute lifetime.
+2. A valid server-managed adult application session (jb_as) within inactivity and absolute lifetime. Adults may hold multiple independently revocable sessions (up to ten active sessions) across trusted devices; one device's fresh sign-in does not revoke another device's session.
 3. Current active membership in the selected household.
 4. A valid, unexpired, unrevoked household-linked device credential (jb_device).
 5. The short-lived PIN step-up record when an operation requires it.
@@ -62,7 +62,7 @@ Rate-limit state is stored durably in private.parent_pin_rate_limits, scoped ind
 
 These are initial engineering parameters, not production security certification. Revisit them with operational monitoring and abuse testing before real household data is introduced.
 
-## Approved recovery direction (implementation tracked in #119)
+## Implemented trusted-device recovery (Issue #119)
 
 PIN recovery is recovery of a secondary step-up credential, not recovery of the adult account and not authorization to pair a new device.
 
@@ -82,7 +82,7 @@ PIN recovery is recovery of a secondary step-up credential, not recovery of the 
 - Children cannot initiate, approve, or complete adult PIN recovery.
 - Recovery cannot create/extend an adult session, grant membership, pair a device, override device expiry/revocation, bypass RLS, or grant database permissions.
 - Approval is opaque, short-lived, single-use, replay-resistant, bound to adult/household/requesting and approving devices and relevant sessions, and stored only as a hash where persisted.
-- Rate-limit recovery request and approval paths; fail closed on persistence or verification errors.
+- Recovery requests are limited to three per hour per requesting device. Failed approval attempts trigger a 15-minute device-scoped lock after eight failures. Persistence or verification errors fail closed.
 - Notify the adult and household about request, approval, completion, cancellation, and suspicious/expired attempts without including secrets.
 - Never log PINs, raw tokens, recovery proof, or reusable secrets.
 
@@ -94,4 +94,4 @@ PIN recovery is recovery of a secondary step-up credential, not recovery of the 
 - Kid Mode receives no direct Supabase table, Data API, or RPC access.
 - Parent browser Data API access remains SELECT-only on the approved tables.
 - No generic privileged query/mutation endpoint.
-- No hosted Supabase changes or real data in this implementation.
+- No hosted Supabase changes or real data in this implementation. The exceptional support-assisted fallback is not available; do not bypass the second-device requirement.
