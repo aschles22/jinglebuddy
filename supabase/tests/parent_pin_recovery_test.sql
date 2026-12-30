@@ -2,7 +2,7 @@
 -- Synthetic fixtures only; transaction is rolled back.
 BEGIN;
 
-SELECT plan(12);
+SELECT plan(13);
 
 INSERT INTO auth.users (id, aud, role, email)
 VALUES
@@ -37,7 +37,11 @@ VALUES
   ('c4000000-0000-4000-8000-000000000003',
    'c2000000-0000-4000-8000-000000000001', decode(repeat('43',32),'hex'),
    'c1000000-0000-4000-8000-000000000002', now(), now(),
-   now() + interval '20 days', now() + interval '80 days', NULL, 'parent', 'Other parent device');
+   now() + interval '20 days', now() + interval '80 days', NULL, 'parent', 'Other parent device'),
+  ('c4000000-0000-4000-8000-000000000004',
+   'c2000000-0000-4000-8000-000000000001', decode(repeat('44',32),'hex'),
+   'c1000000-0000-4000-8000-000000000001', now(), now(),
+   now() + interval '20 days', now() + interval '80 days', NULL, 'kid', 'Kid device');
 
 INSERT INTO private.adult_sessions (
   id, user_id, session_key_hash, created_at, last_activity_at, absolute_expires_at, revoked_at
@@ -86,6 +90,25 @@ SELECT ok(
 );
 
 SET LOCAL ROLE service_role;
+
+SELECT public.bind_adult_session_to_parent_device(
+  'c1000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex'),
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001'
+);
+SELECT public.bind_adult_session_to_parent_device(
+  'c1000000-0000-4000-8000-000000000001',
+  decode(repeat('52',32),'hex'),
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000002'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.validate_parent_device_credential_server(decode(repeat('44',32),'hex'))),
+  0,
+  'Kid Mode device credential cannot establish parent recovery context'
+);
 
 SELECT lives_ok(
   $$SELECT * FROM public.create_parent_pin_recovery_request(
