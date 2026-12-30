@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   approveDevicePairingRequest,
   claimDevicePairingRequest,
@@ -8,17 +9,10 @@ import {
   listHouseholdDevices,
 } from "@/lib/supabase/device-pairing-registry";
 
-function mockRpc(impl: (name: string, args: Record<string, unknown>) => unknown) {
-  return {
-    rpc: vi.fn(async (name: string, args: Record<string, unknown>) => {
-      try {
-        const data = await impl(name, args);
-        return { data, error: null };
-      } catch (error) {
-        return { data: null, error };
-      }
-    }),
-  };
+type RpcPick = Pick<SupabaseClient, "rpc">;
+
+function asRpc(rpc: ReturnType<typeof vi.fn>): RpcPick {
+  return { rpc } as unknown as RpcPick;
 }
 
 describe("device-pairing-registry", () => {
@@ -32,45 +26,56 @@ describe("device-pairing-registry", () => {
   });
 
   it("createDevicePairingRequest returns request id and raw token", async () => {
-    const client = mockRpc((name) => {
-      expect(name).toBe("create_device_pairing_request");
-      return [{ request_id: "req-1", expires_at: "2030-01-01T00:00:00.000Z" }];
+    const rpc = vi.fn().mockResolvedValue({
+      data: [{ request_id: "req-1", expires_at: "2030-01-01T00:00:00.000Z" }],
+      error: null,
     });
-    const created = await createDevicePairingRequest(client, "kid", {
+    const created = await createDevicePairingRequest(asRpc(rpc), "kid", {
       displayName: "Tablet",
     });
     expect(created?.requestId).toBe("req-1");
     expect(created?.rawToken.length).toBeGreaterThanOrEqual(32);
     expect(created?.expiresAt).toContain("2030");
+    expect(rpc).toHaveBeenCalledWith(
+      "create_device_pairing_request",
+      expect.objectContaining({ p_intended_mode: "kid" }),
+    );
   });
 
   it("createDevicePairingRequest rejects invalid mode", async () => {
-    const client = mockRpc(() => {
-      throw new Error("should not call");
-    });
+    const rpc = vi.fn();
     // @ts-expect-error intentional invalid mode
-    expect(await createDevicePairingRequest(client, "admin")).toBeNull();
+    expect(await createDevicePairingRequest(asRpc(rpc), "admin")).toBeNull();
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("approveDevicePairingRequest requires session material", async () => {
-    const client = mockRpc(() => true);
+    const rpc = vi.fn().mockResolvedValue({ data: true, error: null });
     expect(
-      await approveDevicePairingRequest(client, "u", "short", "h", "r", "token-long-enough"),
+      await approveDevicePairingRequest(
+        asRpc(rpc),
+        "u",
+        "short",
+        "h",
+        "r",
+        "token-long-enough",
+      ),
     ).toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("claimDevicePairingRequest maps issued device fields", async () => {
-    const client = mockRpc((name) => {
-      expect(name).toBe("claim_device_pairing_request");
-      return [
+    const rpc = vi.fn().mockResolvedValue({
+      data: [
         {
           device_id: "dev-1",
           household_id: "hh-1",
           intended_mode: "parent",
         },
-      ];
+      ],
+      error: null,
     });
-    const claimed = await claimDevicePairingRequest(client, "token-long-enough-value");
+    const claimed = await claimDevicePairingRequest(asRpc(rpc), "token-long-enough-value");
     expect(claimed).toEqual({
       deviceId: "dev-1",
       householdId: "hh-1",
@@ -81,9 +86,9 @@ describe("device-pairing-registry", () => {
   });
 
   it("listHouseholdDevices returns empty array for empty RPC payload", async () => {
-    const client = mockRpc(() => []);
+    const rpc = vi.fn().mockResolvedValue({ data: [], error: null });
     const rows = await listHouseholdDevices(
-      client,
+      asRpc(rpc),
       "user-id",
       "session-key-long-enough",
       "household-id",
