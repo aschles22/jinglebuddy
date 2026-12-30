@@ -210,3 +210,14 @@ The new `supabase/tests/rls_write_denials_test.sql` suite exercises the database
 This complements (does not replace) the existing row-visibility and forged-identifier tests, and the catalog inventory. The matrix explicitly records the boundary of this evidence: SQL tests cannot prove Kid Mode capability enforcement, device/session lifecycle, PIN binding, HTTP handler authorization, or safe use of `service_role`. Those remain server/API work coordinated with #75 and #85.
 
 No migration, grant, RLS policy, hosted project, or production setting was changed. The new tests run only in the disposable local Supabase stack used by required CI, with no real household or child data. This work is a bounded increment toward #74, not completion of its full acceptance criteria or security certification.
+
+
+## 10. Supabase environment assessment
+
+The read-only environment assessment is recorded in `docs/architecture/supabase-environment-assessment.md` (reviewed 2026-12-29). It captures the existing development project's identity, Free Plan, region, Postgres version, hosted schema inventory, Auth settings reported by the founder, provider email limits, SMTP deferral, environment strategy, and explicit approval gates.
+
+The assessment confirms that the hosted project contains the initial eight-table schema with zero rows and RLS enabled, but currently has no application RLS policies and no grants to `anon`, `authenticated`, or `service_role`. The merged RLS migration in PR #91 is not present in the hosted migration history. This is an important deployment distinction: merge status does not imply hosted migration application.
+
+No hosted settings, schema, grants, policies, functions, Auth configuration, secrets, plan, or region were changed. The project remains development-only. Local synthetic CI remains the default for database implementation work. Any future hosted database change must name this exact development project and its bounded change set in a separate founder approval. A separate production project and explicit region/plan/recovery decision are required before real household data or friends-and-family beta.
+
+The exact current Auth Site URL/redirect allowlist and several Auth/SMTP settings remain Dashboard-verification items. SMTP/domain work remains deferred to #80. Accordingly, this assessment advances #72 but does not mark every acceptance criterion complete or authorize live authentication, external onboarding, production provisioning, or hosted changes.
