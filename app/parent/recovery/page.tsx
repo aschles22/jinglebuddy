@@ -5,8 +5,8 @@ export const dynamic = "force-dynamic";
 export default async function ParentPinRecoveryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ householdId?: string; mode?: string }>;
+  searchParams: Promise<{ mode?: string }>;
 }) {
   const params = await searchParams;
-  return <ParentPinRecovery initialHouseholdId={params.householdId ?? ""} initialMode={params.mode === "approve" ? "approve" : "request"} />;
+  return <ParentPinRecovery initialMode={params.mode === "approve" ? "approve" : "request"} />;
 }
