@@ -112,6 +112,8 @@ CREATE TABLE private.parent_pin_recovery_rate_limits (
   device_id uuid NOT NULL REFERENCES public.household_devices(id) ON DELETE CASCADE,
   window_started_at timestamptz NOT NULL DEFAULT now(),
   request_count integer NOT NULL DEFAULT 0 CHECK (request_count >= 0),
+  completion_window_started_at timestamptz NOT NULL DEFAULT now(),
+  completion_attempt_count integer NOT NULL DEFAULT 0 CHECK (completion_attempt_count >= 0),
   approval_failures integer NOT NULL DEFAULT 0 CHECK (approval_failures >= 0),
   locked_until timestamptz,
   PRIMARY KEY(user_id, device_id)
@@ -278,6 +280,59 @@ BEGIN
   RETURN QUERY SELECT v_id, v_expires;
 END;
 $$;
+
+CREATE OR REPLACE FUNCTION public.reserve_parent_pin_recovery_completion_attempt(
+  p_user_id uuid, p_household_id uuid, p_device_id uuid, p_session_key_hash bytea
+)
+RETURNS TABLE(allowed boolean, retry_after_seconds integer)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog
+AS $reserve$
+DECLARE
+  v_window_started timestamptz;
+  v_count integer;
+  v_locked_until timestamptz;
+  v_retry integer := 0;
+  v_now timestamptz := now();
+BEGIN
+  IF NOT private.parent_pin_recovery_context_valid(
+    p_user_id, p_household_id, p_device_id, p_session_key_hash
+  ) THEN
+    RAISE EXCEPTION 'Parent recovery context is invalid' USING ERRCODE = '42501';
+  END IF;
+
+  INSERT INTO private.parent_pin_recovery_rate_limits(user_id, device_id)
+  VALUES (p_user_id, p_device_id)
+  ON CONFLICT (user_id, device_id) DO NOTHING;
+
+  SELECT completion_window_started_at, completion_attempt_count, locked_until
+  INTO v_window_started, v_count, v_locked_until
+  FROM private.parent_pin_recovery_rate_limits
+  WHERE user_id = p_user_id AND device_id = p_device_id
+  FOR UPDATE;
+
+  IF v_window_started <= v_now - interval '5 minutes' THEN
+    UPDATE private.parent_pin_recovery_rate_limits
+    SET completion_window_started_at = v_now, completion_attempt_count = 0
+    WHERE user_id = p_user_id AND device_id = p_device_id;
+    v_window_started := v_now;
+    v_count := 0;
+  END IF;
+
+  IF v_locked_until > v_now THEN
+    v_retry := ceil(extract(epoch FROM (v_locked_until - v_now))::numeric)::integer;
+  ELSIF v_count >= 10 THEN
+    v_retry := ceil(extract(epoch FROM (v_window_started + interval '5 minutes' - v_now))::numeric)::integer;
+  ELSE
+    UPDATE private.parent_pin_recovery_rate_limits
+    SET completion_attempt_count = completion_attempt_count + 1
+    WHERE user_id = p_user_id AND device_id = p_device_id;
+  END IF;
+
+  allowed := v_retry = 0;
+  retry_after_seconds := v_retry;
+  RETURN NEXT;
+END;
+$reserve$;
 
 CREATE OR REPLACE FUNCTION public.list_parent_pin_recovery_requests(
   p_user_id uuid, p_household_id uuid, p_device_id uuid, p_session_key_hash bytea
@@ -568,7 +623,7 @@ $$;
 
 REVOKE ALL ON FUNCTION public.create_parent_pin_recovery_request(uuid,uuid,uuid,bytea,bytea)
   FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.list_parent_pin_recovery_requests(uuid,uuid,uuid,bytea)
+REVOKE ALL ON FUNCTION public.reserve_parent_pin_recovery_completion_attempt(uuid,uuid,uuid,bytea)\n  FROM PUBLIC, anon, authenticated;\nREVOKE ALL ON FUNCTION public.list_parent_pin_recovery_requests(uuid,uuid,uuid,bytea)
   FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.list_parent_pin_recovery_notifications(uuid,uuid,uuid,bytea)\n  FROM PUBLIC, anon, authenticated;\nREVOKE ALL ON FUNCTION public.approve_parent_pin_recovery_request(uuid,uuid,uuid,bytea,uuid)
   FROM PUBLIC, anon, authenticated;
@@ -577,7 +632,7 @@ REVOKE ALL ON FUNCTION public.complete_parent_pin_recovery(uuid,uuid,uuid,bytea,
 REVOKE ALL ON FUNCTION public.cancel_parent_pin_recovery_request(uuid,uuid,uuid,bytea,bytea)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_parent_pin_recovery_request(uuid,uuid,uuid,bytea,bytea) TO service_role;
-GRANT EXECUTE ON FUNCTION public.list_parent_pin_recovery_requests(uuid,uuid,uuid,bytea) TO service_role;
+GRANT EXECUTE ON FUNCTION public.reserve_parent_pin_recovery_completion_attempt(uuid,uuid,uuid,bytea) TO service_role;\nGRANT EXECUTE ON FUNCTION public.list_parent_pin_recovery_requests(uuid,uuid,uuid,bytea) TO service_role;
 GRANT EXECUTE ON FUNCTION public.list_parent_pin_recovery_notifications(uuid,uuid,uuid,bytea) TO service_role;\nGRANT EXECUTE ON FUNCTION public.approve_parent_pin_recovery_request(uuid,uuid,uuid,bytea,uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.complete_parent_pin_recovery(uuid,uuid,uuid,bytea,bytea,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.cancel_parent_pin_recovery_request(uuid,uuid,uuid,bytea,bytea) TO service_role;
