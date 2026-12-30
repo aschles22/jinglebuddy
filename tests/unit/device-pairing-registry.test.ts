@@ -31,14 +31,14 @@ describe("device-pairing-registry", () => {
       error: null,
     });
     const created = await createDevicePairingRequest(asRpc(rpc), "kid", {
-      displayName: "Tablet",
+      displayName: "Tablet",\n      installationId: "A".repeat(43),
     });
     expect(created?.requestId).toBe("req-1");
     expect(created?.rawToken.length).toBeGreaterThanOrEqual(32);
     expect(created?.expiresAt).toContain("2030");
     expect(rpc).toHaveBeenCalledWith(
       "create_device_pairing_request",
-      expect.objectContaining({ p_intended_mode: "kid" }),
+      expect.objectContaining({ p_intended_mode: "kid", p_installation_hash: expect.any(String) }),
     );
   });
 
