@@ -38,7 +38,8 @@ export function ParentPinRecovery({ initialHouseholdId = "", initialMode = "requ
   const [confirmPin, setConfirmPin] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);\n  const [now, setNow] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState(0);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
