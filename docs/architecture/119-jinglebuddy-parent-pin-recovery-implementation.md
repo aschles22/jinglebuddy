@@ -10,11 +10,11 @@ Implement recovery of the adult-account PIN step-up credential. This does not re
 
 The previous session-registration function revoked every other adult session on fresh authentication. That made the approved two-device flow impossible: authenticating on the approving device revoked the requesting device's session.
 
-The new migration keeps per-user transaction serialization, per-session hashes, 12-hour inactivity expiry, seven-day absolute expiry, and independent revocation, but preserves other valid sessions. Up to ten active sessions per adult are allowed. Current-device sign-out revokes its own session; sign-out-everywhere revokes all sessions and continues to clear paired device credentials according to the existing behavior. Expired/inactive rows are revoked during registration.
+The new migration keeps per-user transaction serialization, per-session hashes, 12-hour inactivity expiry, seven-day absolute expiry, and independent revocation, but preserves other valid sessions. Up to ten active sessions per adult are allowed. A session is bound to exactly one active parent-mode device on its first parent PIN/recovery context; it cannot subsequently be reused with a different device. Current-device sign-out revokes its own session; sign-out-everywhere revokes all sessions and continues to clear paired device credentials according to the existing behavior. Expired/inactive rows are revoked during registration.
 
 ## Recovery lifecycle
 
-1. The requesting device must have a verified adult Auth identity, valid `jb_as` session, active household membership, and an active **parent-mode** household device credential.
+1. The requesting device must have a verified adult Auth identity, valid `jb_as` session bound to that device, active household membership, and an active **parent-mode** household device credential.
 2. The request endpoint creates a random 256-bit token. Only its SHA-256 hash is persisted. The raw token is placed in a Secure-in-production, HttpOnly, SameSite=Strict cookie scoped to the recovery endpoints.
 3. The recovery request expires after 15 minutes. Requests are limited to three per hour per adult/device. A new request invalidates prior outstanding requests for that adult.
 4. A different parent-mode device in the same household can poll the authenticated request-list endpoint. Only pending requests belonging to the same adult are returned; the requesting device is excluded.
