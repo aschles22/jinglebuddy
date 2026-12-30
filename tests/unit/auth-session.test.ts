@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-import { resolveAuthenticatedAdult } from "../../lib/supabase/auth-session";
+import { resolveActiveAdultHouseholdContext, resolveAuthenticatedAdult } from "../../lib/supabase/auth-session";
 
 function clientWithGetUser(getUser: ReturnType<typeof vi.fn>) {
   return { auth: { getUser } } as unknown as Pick<SupabaseClient, "auth">;
