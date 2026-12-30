@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { ParentApplication } from "@/components/parent-application";
+import { buildHouseholdOptions } from "@/lib/household-options";
 import { resolveAuthenticatedAdultWithSession } from "@/lib/supabase/session-lifecycle";
 import {
   readDeviceCredentialFromCookies,
@@ -40,15 +41,8 @@ export default async function ParentPage() {
     );
   }
 
-  const householdIds = [...new Set(
-    data
-      .map((row) => row?.household_id)
-      .filter((id): id is string => typeof id === "string" && id.length > 0),
-  )];
-  const households = householdIds.map((householdId, index) => ({
-    householdId,
-    label: `Household ${index + 1}`,
-  }));
+  const households = buildHouseholdOptions(data);
+  const householdIds = households.map(({ householdId }) => householdId);
 
   let pairedHouseholdId: string | null = null;
   let pairedDeviceId: string | null = null;
