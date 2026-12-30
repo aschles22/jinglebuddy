@@ -55,7 +55,7 @@ async function waitFor(label, probe) {
 /** Fresh magic-link sign-in through the local mail inbox. */
 async function signIn(browser) {
   await fetch(`${MAIL}/api/v1/messages`, { method: "DELETE" });
-  const sent = await browser.fetch("/api/auth/magic-link", { method: "POST", body: new URLSearchParams({ email: SEED.email }) });
+  const sent = await browser.fetch("/api/auth/magic-link", { method: "POST", body: new URLSearchParams({ email: SEED.email, next: "/parent" }) });
   assert.equal(sent.status, 303, "magic link requested");
 
   const link = await waitFor("the magic-link email", async () => {
@@ -66,7 +66,7 @@ async function signIn(browser) {
   });
   const verified = await fetch(link, { redirect: "manual" });
   const callback = await browser.fetch(verified.headers.get("location"));
-  assert.equal(callback.headers.get("location"), `${SITE}/auth/complete`, "signed in");
+  assert.equal(callback.headers.get("location"), `${SITE}/parent`, "signed in and returned to the parent dashboard");
   assert.ok(browser.jar.has("jb_as"), "application session issued");
 }
 
