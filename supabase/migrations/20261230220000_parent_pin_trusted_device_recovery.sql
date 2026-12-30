@@ -530,7 +530,9 @@ BEGIN
   FROM private.parent_pin_recovery_rate_limits
   WHERE user_id = p_user_id AND device_id = p_requesting_device_id
   FOR UPDATE;
-  IF v_locked_until > now() THEN\n    RAISE EXCEPTION 'Parent PIN recovery attempt rate limit exceeded' USING ERRCODE = '54000';\n  END IF;
+  IF v_locked_until > now() THEN
+    RAISE EXCEPTION 'Parent PIN recovery attempt rate limit exceeded' USING ERRCODE = '54000';
+  END IF;
 
   SELECT * INTO v_request
   FROM private.parent_pin_recovery_requests
@@ -623,16 +625,22 @@ $$;
 
 REVOKE ALL ON FUNCTION public.create_parent_pin_recovery_request(uuid,uuid,uuid,bytea,bytea)
   FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.reserve_parent_pin_recovery_completion_attempt(uuid,uuid,uuid,bytea)\n  FROM PUBLIC, anon, authenticated;\nREVOKE ALL ON FUNCTION public.list_parent_pin_recovery_requests(uuid,uuid,uuid,bytea)
+REVOKE ALL ON FUNCTION public.reserve_parent_pin_recovery_completion_attempt(uuid,uuid,uuid,bytea)
   FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.list_parent_pin_recovery_notifications(uuid,uuid,uuid,bytea)\n  FROM PUBLIC, anon, authenticated;\nREVOKE ALL ON FUNCTION public.approve_parent_pin_recovery_request(uuid,uuid,uuid,bytea,uuid)
+REVOKE ALL ON FUNCTION public.list_parent_pin_recovery_requests(uuid,uuid,uuid,bytea)
+  FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.list_parent_pin_recovery_notifications(uuid,uuid,uuid,bytea)
+  FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.approve_parent_pin_recovery_request(uuid,uuid,uuid,bytea,uuid)
   FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.complete_parent_pin_recovery(uuid,uuid,uuid,bytea,bytea,text)
   FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.cancel_parent_pin_recovery_request(uuid,uuid,uuid,bytea,bytea)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_parent_pin_recovery_request(uuid,uuid,uuid,bytea,bytea) TO service_role;
-GRANT EXECUTE ON FUNCTION public.reserve_parent_pin_recovery_completion_attempt(uuid,uuid,uuid,bytea) TO service_role;\nGRANT EXECUTE ON FUNCTION public.list_parent_pin_recovery_requests(uuid,uuid,uuid,bytea) TO service_role;
-GRANT EXECUTE ON FUNCTION public.list_parent_pin_recovery_notifications(uuid,uuid,uuid,bytea) TO service_role;\nGRANT EXECUTE ON FUNCTION public.approve_parent_pin_recovery_request(uuid,uuid,uuid,bytea,uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.reserve_parent_pin_recovery_completion_attempt(uuid,uuid,uuid,bytea) TO service_role;
+GRANT EXECUTE ON FUNCTION public.list_parent_pin_recovery_requests(uuid,uuid,uuid,bytea) TO service_role;
+GRANT EXECUTE ON FUNCTION public.list_parent_pin_recovery_notifications(uuid,uuid,uuid,bytea) TO service_role;
+GRANT EXECUTE ON FUNCTION public.approve_parent_pin_recovery_request(uuid,uuid,uuid,bytea,uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.complete_parent_pin_recovery(uuid,uuid,uuid,bytea,bytea,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.cancel_parent_pin_recovery_request(uuid,uuid,uuid,bytea,bytea) TO service_role;
