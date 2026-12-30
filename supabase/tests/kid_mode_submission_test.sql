@@ -2,7 +2,7 @@
 -- Synthetic fixtures only. Entire test rolls back.
 BEGIN;
 
-SELECT plan(17);
+SELECT plan(18);
 
 INSERT INTO auth.users (id, aud, role, email)
 VALUES
@@ -206,6 +206,21 @@ SELECT throws_ok(
   '42501',
   'Mission is not available for submission',
   'unassigned mission cannot be submitted'
+);
+
+UPDATE public.household_devices
+SET rolling_expires_at = now() - interval '1 minute'
+WHERE id = 'b4000000-0000-4000-8000-000000000002';
+
+SELECT throws_ok(
+  $SELECT private.submit_mission_for_device(
+    'b4000000-0000-4000-8000-000000000002',
+    'b2000000-0000-4000-8000-000000000001',
+    'b5000000-0000-4000-8000-000000000004'
+  )$,
+  '42501',
+  'Device context is not authorized',
+  'expired device cannot submit'
 );
 
 UPDATE public.household_devices
