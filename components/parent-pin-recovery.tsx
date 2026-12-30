@@ -40,6 +40,15 @@ export function ParentPinRecovery({ initialHouseholdId = "", initialMode = "requ
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    const savedId = window.sessionStorage.getItem("jb_parent_pin_recovery_request_id");
+    const savedExpiry = window.sessionStorage.getItem("jb_parent_pin_recovery_expires_at");
+    if (savedId && savedExpiry) {
+      setRequestId(savedId);
+      setExpiresAt(savedExpiry);
+    }
+  }, []);
+
   const approved = useMemo(
     () => notifications.some((item) => item.requestId === requestId && item.event === "approved"),
     [notifications, requestId],
@@ -87,6 +96,9 @@ export function ParentPinRecovery({ initialHouseholdId = "", initialMode = "requ
       const data = await post("/api/parent/pin/recovery/request", { householdId });
       setRequestId(data.requestId);
       setExpiresAt(data.expiresAt);
+      // Request identifiers are not recovery secrets; the opaque proof stays in the HttpOnly cookie.
+      window.sessionStorage.setItem("jb_parent_pin_recovery_request_id", data.requestId);
+      window.sessionStorage.setItem("jb_parent_pin_recovery_expires_at", data.expiresAt);
       setMessage("Request created. Approve it from a different paired parent device signed in to the same adult account.");
       await poll();
     });
@@ -105,6 +117,8 @@ export function ParentPinRecovery({ initialHouseholdId = "", initialMode = "requ
       await post("/api/parent/pin/recovery/cancel", { householdId });
       setRequestId("");
       setExpiresAt("");
+      window.sessionStorage.removeItem("jb_parent_pin_recovery_request_id");
+      window.sessionStorage.removeItem("jb_parent_pin_recovery_expires_at");
       setPin("");
       setConfirmPin("");
       setMessage("Recovery request cancelled.");
@@ -163,6 +177,8 @@ export function ParentPinRecovery({ initialHouseholdId = "", initialMode = "requ
                   <input id="confirm-pin" className={inputClass} type="password" inputMode="numeric" autoComplete="new-password" maxLength={12} value={confirmPin} onChange={(event) => setConfirmPin(event.target.value.replace(/\D/g, ""))} />
                   <button type="button" className={buttonClass} disabled={busy} onClick={complete}>Replace parent PIN</button>
                 </div>
+              ) : expired ? (
+                <button type="button" className={buttonClass + " mt-4"} disabled={busy} onClick={() => { setRequestId(""); setExpiresAt(""); window.sessionStorage.removeItem("jb_parent_pin_recovery_request_id"); window.sessionStorage.removeItem("jb_parent_pin_recovery_expires_at"); }}>Start a new request</button>
               ) : (
                 <button type="button" className={quietClass + " mt-4"} disabled={busy} onClick={cancel}>Cancel request</button>
               )}
