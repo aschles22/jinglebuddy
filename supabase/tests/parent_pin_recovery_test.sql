@@ -2,7 +2,7 @@
 -- Synthetic fixtures only; transaction is rolled back.
 BEGIN;
 
-SELECT plan(17);
+SELECT plan(18);
 
 INSERT INTO auth.users (id, aud, role, email)
 VALUES
@@ -287,17 +287,37 @@ SELECT throws_ok(
 );
 
 SELECT throws_ok(
-  $SELECT public.complete_parent_pin_recovery(
+  $sql$SELECT * FROM public.create_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('52',32),'hex'),
+    decode(repeat('76',32),'hex')
+  )$sql$,
+  '54000',
+  'Parent PIN recovery account rate limit exceeded',
+  'account-wide request limit applies across multiple trusted devices'
+);
+
+SELECT is(
+  public.complete_parent_pin_recovery(
     'c1000000-0000-4000-8000-000000000001',
     'c2000000-0000-4000-8000-000000000001',
     'c4000000-0000-4000-8000-000000000001',
     decode(repeat('51',32),'hex'),
     decode(repeat('71',32),'hex'),
     'scrypt$1$16384$8$1$CCCCCCCCCCCCCCCCCCCCCC$CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'
-  )$$,
-  '42501',
-  'Parent recovery approval is invalid or expired',
-  'recovery token cannot be replayed'
+  ),
+  0,
+  'recovery token cannot be replayed and failed completion is recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
+   WHERE user_id = 'c1000000-0000-4000-8000-000000000001'
+     AND event_type = 'completion_rejected'),
+  1,
+  'replayed recovery completion is audited'
 );
 
 RESET ROLE;
