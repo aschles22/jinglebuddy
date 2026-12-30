@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { resolveAuthenticatedAdultWithSession } from "@/lib/supabase/session-lifecycle";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { buildHouseholdOptions } from "@/lib/household-options";
 
 export const dynamic = "force-dynamic";
 
@@ -36,17 +37,8 @@ export async function GET() {
       );
     }
 
-    const householdIds = [...new Set(
-      data
-        .map((row) => row?.household_id)
-        .filter((id): id is string => typeof id === "string" && id.length > 0),
-    )];
-
     return privateAuthResponse(
-      NextResponse.json({ households: householdIds.map((householdId, index) => ({
-        householdId,
-        label: `Household ${index + 1}`,
-      })) }),
+      NextResponse.json({ households: buildHouseholdOptions(data) }),
     );
   } catch {
     return privateAuthResponse(
