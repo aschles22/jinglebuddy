@@ -23,7 +23,7 @@ jobs:
         with:
           script: |
             const body = context.payload.issue.body ?? "";
-            const match = body.match(/^### Priority\s*\r?\n\s*(High|Medium|Low)\s*$/im);
+            const match = body.match(/^### Priority\s*\r?\n\s*(Urgent|High|Medium|Low)\s*$/im);
             if (!match) {
               core.info("No recognized Project work item priority selection; leaving the native field unchanged.");
               return;
@@ -86,9 +86,23 @@ jobs:
               );
 
               if (entry.rationale) {
-                const body = issue.body ?? "";
-                if (!body.includes("## Priority rationale")) {
-                  const nextBody = body.trim() + "\n\n## Priority rationale\n" + entry.rationale + "\n";
+                const lines = (issue.body ?? "").split(/\r?\n/);
+                let firstPrioritySection = -1;
+                for (let index = 0; index < lines.length;) {
+                  if (!/^## Priority(?: rationale)?\s*$/.test(lines[index])) {
+                    index += 1;
+                    continue;
+                  }
+                  if (firstPrioritySection === -1) firstPrioritySection = index;
+                  let end = index + 1;
+                  while (end < lines.length && !/^##\s+/.test(lines[end])) end += 1;
+                  lines.splice(index, end - index);
+                }
+                const section = ["## Priority rationale", entry.rationale, ""];
+                if (firstPrioritySection === -1) lines.push("", ...section);
+                else lines.splice(firstPrioritySection, 0, ...section);
+                const nextBody = lines.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+                if (nextBody !== (issue.body ?? "")) {
                   await github.rest.issues.update({
                     owner: context.repo.owner,
                     repo: context.repo.repo,
