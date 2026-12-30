@@ -93,8 +93,8 @@ test("Forgot parent PIN navigates immediately from the locked PIN entry screen",
     await route.fulfill({ status: 401, json: { error: "A valid adult sign-in is required." } });
   });
 
-  await page.goto("/parent");
-  await expect(page.getByLabel("Parent PIN")).toBeVisible();
+  await page.goto("/sign-in");
+  await expect(page.getByLabel("Email address")).toBeVisible();
   await page.getByRole("link", { name: "Forgot parent PIN?" }).click();
 
   await expect.poll(() => new URL(page.url()).pathname).toBe("/parent/recovery");
