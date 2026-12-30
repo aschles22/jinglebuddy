@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getConfiguredSiteUrl, safeInternalPath } from "../../lib/supabase/auth-redirect";
+import { getConfiguredSiteUrl, getSafeCallbackOrigin, safeInternalPath } from "../../lib/supabase/auth-redirect";
 
 const originalSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 
@@ -18,6 +18,28 @@ describe("safeInternalPath", () => {
     "rejects unsafe redirect %s",
     (value) => expect(safeInternalPath(value)).toBe("/parent"),
   );
+});
+
+describe("getSafeCallbackOrigin", () => {
+  it("preserves either supported loopback origin in development", () => {
+    process.env.NEXT_PUBLIC_SITE_URL = "http://127.0.0.1:3000";
+    vi.stubEnv("NODE_ENV", "development");
+    expect(getSafeCallbackOrigin(new URL("http://127.0.0.1:3000/auth/callback"))?.origin).toBe("http://127.0.0.1:3000");
+    expect(getSafeCallbackOrigin(new URL("http://localhost:3000/auth/callback"))?.origin).toBe("http://localhost:3000");
+  });
+
+  it("rejects an untrusted callback host", () => {
+    process.env.NEXT_PUBLIC_SITE_URL = "http://127.0.0.1:3000";
+    vi.stubEnv("NODE_ENV", "development");
+    expect(getSafeCallbackOrigin(new URL("https://attacker.example/auth/callback"))).toBeNull();
+  });
+
+  it("accepts only the configured origin in production", () => {
+    process.env.NEXT_PUBLIC_SITE_URL = "https://jinglebuddy.example";
+    vi.stubEnv("NODE_ENV", "production");
+    expect(getSafeCallbackOrigin(new URL("https://jinglebuddy.example/auth/callback"))?.origin).toBe("https://jinglebuddy.example");
+    expect(getSafeCallbackOrigin(new URL("http://localhost:3000/auth/callback"))).toBeNull();
+  });
 });
 
 describe("getConfiguredSiteUrl", () => {
