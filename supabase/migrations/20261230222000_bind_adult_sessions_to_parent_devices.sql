@@ -4,7 +4,7 @@
 
 ALTER TABLE private.adult_sessions
   ADD COLUMN IF NOT EXISTS device_id uuid
-  REFERENCES public.household_devices(id) ON DELETE SET NULL;
+  REFERENCES public.household_devices(id) ON DELETE CASCADE;
 
 CREATE INDEX IF NOT EXISTS adult_sessions_device_active_idx
   ON private.adult_sessions(device_id)
