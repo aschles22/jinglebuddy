@@ -4,6 +4,7 @@ import { GET as listRecovery } from "../../app/api/parent/pin/recovery/requests/
 import { POST as approveRecovery } from "../../app/api/parent/pin/recovery/approve/route";
 import { POST as completeRecovery } from "../../app/api/parent/pin/recovery/complete/route";
 import { POST as cancelRecovery } from "../../app/api/parent/pin/recovery/cancel/route";
+import { GET as listNotifications } from "../../app/api/parent/pin/recovery/notifications/route";
 import { getConfiguredSiteUrl } from "../../lib/supabase/auth-redirect";
 import { resolveParentPinContext } from "../../lib/supabase/parent-pin-context";
 import { hashParentPin } from "../../lib/supabase/parent-pin";
@@ -65,6 +66,9 @@ describe("trusted-device parent PIN recovery routes", () => {
       if (name === "create_parent_pin_recovery_request") {
         return { data: [{ request_id: requestId, expires_at: "2026-12-30T18:15:00Z" }], error: null };
       }
+      if (name === "list_parent_pin_recovery_notifications") {
+        return { data: [{ event_type: "requested", request_id: requestId, device_id: context.deviceId, occurred_at: "2026-12-30T18:00:00Z" }], error: null };
+      }
       if (name === "list_parent_pin_recovery_requests") {
         return { data: [{ request_id: requestId, created_at: "2026-12-30T18:00:00Z", expires_at: "2026-12-30T18:15:00Z", requesting_device_id: "55555555-5555-4555-8555-555555555555", requesting_device_name: "Parent phone" }], error: null };
       }
@@ -101,6 +105,21 @@ describe("trusted-device parent PIN recovery routes", () => {
     ));
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ requests: [{ requestId, requestingDeviceName: "Parent phone" }] });
+  });
+
+  it("polls non-secret household recovery notifications", async () => {
+    const response = await listNotifications(new Request(
+      `https://jinglebuddy.test/api/parent/pin/recovery/notifications?householdId=${householdId}`,
+    ));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      notifications: [{ event: "requested", requestId }],
+    });
+    expect(service.rpc).toHaveBeenCalledWith("list_parent_pin_recovery_notifications", expect.objectContaining({
+      p_user_id: context.userId,
+      p_household_id: householdId,
+      p_device_id: context.deviceId,
+    }));
   });
 
   it("approves a request using the current device and adult session context", async () => {
