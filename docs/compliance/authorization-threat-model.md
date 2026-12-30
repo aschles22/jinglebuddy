@@ -1,7 +1,7 @@
 # JingleBuddy Authorization & Security Threat Model
 
 - Status: **PROPOSED / IN PROGRESS** — SEC-001, [Issue #44](https://github.com/aschles22/jinglebuddy/issues/44).
-- Snapshot reviewed: `main`, 2026-12-29.
+- Snapshot reviewed: authenticated parent foundation on `feat/135-authenticated-parent-shell`, 2026-12-30.
 - Method: STRIDE, with current-prototype facts separated from future architecture proposals.
 - This is not a completed security review, penetration test, legal opinion, or authorization to implement production systems.
 
@@ -14,11 +14,11 @@
 - Mission rules are pure client-side TypeScript functions. Their `Actor` checks model intended business rules; they do not establish identity or protect a server.
 - The parent gate uses a hardcoded, visible `1234` PIN in client code.
 - Mission state, point ledger, unlocked zones, and save timestamp are stored in browser localStorage under `jinglebuddy.prototype.v1`. The saved shape includes `missions[]` (with a `note` schema field that the visible UI does not collect and current create actions leave blank), `ledger[]`, `unlocked[]`, `unlockedGate`, and `savedAt`. `unlockedGate` is written but is not restored as the active gate state. `loadPersisted()` checks that the three collection fields are arrays, not the shape of every record; write errors are caught silently, so a save may fail without a visible error.
-- There is no database, real authentication, server-side authorization, household isolation, production session, or share-link implementation.
+- Supabase is the selected backend and adult-authentication provider. The application now includes server-side adult identity/application-session validation, active household membership lookup through the caller's RLS-scoped Supabase client, and parent-device credential validation against the Supabase device registry. The parent household endpoint returns only distinct opaque household selectors. These are implemented foundation paths, not evidence that production configuration or security/privacy launch gates are complete. The legacy mission loop remains prototype/localStorage-based; full server-backed mission operations and guest/share-link functionality are not established by this parent-auth foundation.
 
-**Current risk posture:** the prototype is a demonstration only. A user can inspect/modify client code and localStorage, bypass the PIN, impersonate either modeled role, and alter local mission state. Do not put real household or child data into it.
+**Current risk posture:** the legacy mission/Kid Mode experience remains a demonstration and its localStorage/client-side rules are not secure. The authenticated parent foundation adds server-side adult/session, household-membership and device checks, but production Supabase configuration, complete authorization coverage, independent security review, privacy/vendor review, retention/deletion and operational controls remain open. Do not treat the current app as production-ready or put real household/child data into it until the required gates are satisfied.
 
-### Proposed production actors and boundaries (not implemented)
+### Implemented foundation and remaining production actors/boundaries
 
 The table includes possible future actors for architecture completeness. View-only guests and share-link access are not part of the approved first mission-loop slice and are not authorized for implementation. They must not be interpreted as current product requirements or a prerequisite to the first-slice security baseline.
 
