@@ -39,6 +39,7 @@ npm run build
 
 - [Product and scope](docs/PRODUCT.md)
 - [Key decisions](docs/DECISIONS.md)
+- [Environment strategy and DEV → UAT → PROD promotion](docs/DEVELOPMENT.md#environment-strategy-and-promotion)
 - [Development guide](docs/DEVELOPMENT.md)
 - [Local parent sign-in and device pairing](docs/LOCAL-DEVELOPMENT.md)
 - [Mission-loop specification](product/requirements/mission-loop-mvp.md)
