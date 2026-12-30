@@ -4,18 +4,24 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
 import {
   clearAdultSessionCookie,
+  readAdultSessionKeyFromCookies,
   revokeAllAdultSessions,
 } from "@/lib/supabase/session-lifecycle";
+import {
+  clearDeviceCredentialCookie,
+  revokeAllHouseholdDevicesForCaller,
+} from "@/lib/supabase/device-credentials";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Sign-out-everywhere: revoke every application session for the current adult
- * and attempt a global Supabase Auth sign-out.
+ * Sign-out-everywhere: revoke every application session and every household
+ * device credential for households the adult belongs to, clear cookies, and
+ * attempt a global Supabase Auth sign-out.
  *
  * Limitations: already-issued access JWTs may remain valid until natural expiry
- * (~1 hour). Application registry checks fail closed immediately after revocation.
- * Device credentials are independent and are not revoked by this endpoint.
+ * (~1 hour). Application registry and device credential checks fail closed
+ * immediately after revocation.
  */
 export async function POST(request: Request) {
   let siteUrl: URL;
@@ -43,6 +49,26 @@ export async function POST(request: Request) {
       );
     }
 
+    const sessionKey = await readAdultSessionKeyFromCookies();
+
+    // Revoke device credentials while the application session is still valid.
+    let devicesRevoked = 0;
+    if (sessionKey) {
+      const deviceResult = await revokeAllHouseholdDevicesForCaller(
+        supabase,
+        sessionKey,
+      );
+      if (deviceResult === null) {
+        return privateAuthResponse(
+          NextResponse.json(
+            { error: "Unable to revoke household device credentials." },
+            { status: 502 },
+          ),
+        );
+      }
+      devicesRevoked = deviceResult;
+    }
+
     const revoked = await revokeAllAdultSessions(supabase);
     if (revoked === null) {
       return privateAuthResponse(
@@ -54,6 +80,7 @@ export async function POST(request: Request) {
     }
 
     await clearAdultSessionCookie();
+    await clearDeviceCredentialCookie();
 
     const { error: globalError } = await supabase.auth.signOut({
       scope: "global",
@@ -62,8 +89,10 @@ export async function POST(request: Request) {
       return privateAuthResponse(
         NextResponse.json(
           {
-            error: "Application sessions were revoked, but global Auth sign-out failed.",
+            error:
+              "Application sessions and device credentials were revoked, but global Auth sign-out failed.",
             applicationSessionsRevoked: revoked,
+            devicesRevoked,
           },
           { status: 502 },
         ),
@@ -74,6 +103,7 @@ export async function POST(request: Request) {
       NextResponse.json({
         ok: true,
         applicationSessionsRevoked: revoked,
+        devicesRevoked,
       }),
     );
   } catch {
