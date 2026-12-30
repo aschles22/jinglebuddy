@@ -8,10 +8,10 @@ vi.mock("@/lib/supabase/server", () => ({
 
 import { POST } from "@/app/api/auth/magic-link/route";
 
-function request(email: string) {
-  return new Request("http://127.0.0.1:3000/api/auth/magic-link", {
+function request(email: string, origin = "http://127.0.0.1:3000") {
+  return new Request(`${origin}/api/auth/magic-link`, {
     method: "POST",
-    headers: { origin: "http://127.0.0.1:3000" },
+    headers: { origin },
     body: new URLSearchParams({ email }),
   });
 }
