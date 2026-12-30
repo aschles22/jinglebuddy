@@ -2,7 +2,7 @@
 -- Synthetic fixtures only; transaction is rolled back.
 BEGIN;
 
-SELECT plan(23);
+SELECT plan(25);
 
 INSERT INTO auth.users (id, aud, role, email)
 VALUES
@@ -91,13 +91,19 @@ SELECT public.bind_adult_session_to_parent_device(
   'c1000000-0000-4000-8000-000000000001', decode(repeat('52',32),'hex'),
   'c2000000-0000-4000-8000-000000000001', 'c4000000-0000-4000-8000-000000000002'
 );
-SELECT public.bind_adult_session_to_parent_device(
-  'c1000000-0000-4000-8000-000000000002', decode(repeat('53',32),'hex'),
-  'c2000000-0000-4000-8000-000000000001', 'c4000000-0000-4000-8000-000000000003'
+SELECT ok(
+  public.bind_adult_session_to_parent_device(
+    'c1000000-0000-4000-8000-000000000002', decode(repeat('53',32),'hex'),
+    'c2000000-0000-4000-8000-000000000001', 'c4000000-0000-4000-8000-000000000003'
+  ),
+  'other adult session binds to its own parent-mode device'
 );
-SELECT public.bind_adult_session_to_parent_device(
-  'c1000000-0000-4000-8000-000000000001', decode(repeat('54',32),'hex'),
-  'c2000000-0000-4000-8000-000000000002', 'c4000000-0000-4000-8000-000000000005'
+SELECT ok(
+  public.bind_adult_session_to_parent_device(
+    'c1000000-0000-4000-8000-000000000001', decode(repeat('54',32),'hex'),
+    'c2000000-0000-4000-8000-000000000002', 'c4000000-0000-4000-8000-000000000005'
+  ),
+  'same adult can bind a separate session to a parent device in another household'
 );
 
 SELECT ok(
