@@ -117,9 +117,27 @@ CREATE TABLE private.parent_pin_recovery_rate_limits (
   PRIMARY KEY(user_id, device_id)
 );
 
+-- Security audit contains event metadata only; never store PINs, tokens, or proofs.
+CREATE TABLE private.parent_pin_recovery_audit_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_type text NOT NULL CHECK (event_type IN (
+    'requested', 'approved', 'approval_rejected', 'completed', 'cancelled', 'expired'
+  )),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  household_id uuid NOT NULL REFERENCES public.households(id) ON DELETE CASCADE,
+  device_id uuid REFERENCES public.household_devices(id) ON DELETE SET NULL,
+  request_id uuid,
+  occurred_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX parent_pin_recovery_audit_user_time_idx
+  ON private.parent_pin_recovery_audit_events(user_id, occurred_at DESC);
+
 REVOKE ALL ON TABLE private.parent_pin_recovery_requests
   FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON TABLE private.parent_pin_recovery_rate_limits
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE private.parent_pin_recovery_audit_events
   FROM PUBLIC, anon, authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION private.parent_pin_recovery_context_valid(
@@ -185,6 +203,22 @@ BEGIN
   SET request_count = request_count + 1
   WHERE user_id = p_user_id AND device_id = p_device_id;
 
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_user_id::text, 1)
+  );
+
+  WITH expired AS (
+    UPDATE private.parent_pin_recovery_requests
+    SET cancelled_at = now_ts
+    WHERE user_id = p_user_id AND completed_at IS NULL
+      AND cancelled_at IS NULL AND expires_at <= now_ts
+    RETURNING id, user_id, household_id, requesting_device_id
+  )
+  INSERT INTO private.parent_pin_recovery_audit_events(
+    event_type, user_id, household_id, device_id, request_id
+  )
+  SELECT 'expired', user_id, household_id, requesting_device_id, id FROM expired;
+
   UPDATE private.parent_pin_recovery_requests
   SET cancelled_at = now_ts
   WHERE user_id = p_user_id AND completed_at IS NULL AND cancelled_at IS NULL;
@@ -198,6 +232,10 @@ BEGIN
     p_session_key_hash, v_expires
   )
   RETURNING id INTO v_id;
+
+  INSERT INTO private.parent_pin_recovery_audit_events(
+    event_type, user_id, household_id, device_id, request_id
+  ) VALUES ('requested', p_user_id, p_household_id, p_device_id, v_id);
 
   RETURN QUERY SELECT v_id, v_expires;
 END;
@@ -300,6 +338,9 @@ BEGIN
         locked_until = CASE WHEN approval_failures + 1 >= 8
           THEN now() + interval '15 minutes' ELSE locked_until END
     WHERE user_id = p_user_id AND device_id = p_approving_device_id;
+    INSERT INTO private.parent_pin_recovery_audit_events(
+      event_type, user_id, household_id, device_id, request_id
+    ) VALUES ('approval_rejected', p_user_id, p_household_id, p_approving_device_id, p_request_id);
     RETURN false;
   END IF;
 
@@ -321,6 +362,9 @@ BEGIN
   UPDATE private.parent_pin_recovery_rate_limits
   SET approval_failures = 0, locked_until = NULL
   WHERE user_id = p_user_id AND device_id = p_approving_device_id;
+  INSERT INTO private.parent_pin_recovery_audit_events(
+    event_type, user_id, household_id, device_id, request_id
+  ) VALUES ('approved', p_user_id, p_household_id, p_approving_device_id, p_request_id);
   RETURN true;
 END;
 $$;
@@ -382,6 +426,10 @@ BEGIN
   SET completed_at = now()
   WHERE user_id = p_user_id AND completed_at IS NULL AND cancelled_at IS NULL;
 
+  INSERT INTO private.parent_pin_recovery_audit_events(
+    event_type, user_id, household_id, device_id, request_id
+  ) VALUES ('completed', p_user_id, p_household_id, p_requesting_device_id, v_request.id);
+
   RETURN v_version;
 END;
 $$;
@@ -406,7 +454,15 @@ BEGIN
     AND requesting_session_key_hash = p_session_key_hash
     AND approved_at IS NULL AND completed_at IS NULL AND cancelled_at IS NULL
     AND expires_at > now();
-  RETURN FOUND;
+  IF FOUND THEN
+    INSERT INTO private.parent_pin_recovery_audit_events(
+      event_type, user_id, household_id, device_id, request_id
+    )
+    SELECT 'cancelled', p_user_id, p_household_id, p_device_id, id
+    FROM private.parent_pin_recovery_requests WHERE token_hash = p_token_hash;
+    RETURN true;
+  END IF;
+  RETURN false;
 END;
 $$;
 
