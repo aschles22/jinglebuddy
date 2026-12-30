@@ -18,11 +18,9 @@ import {
 export const dynamic = "force-dynamic";
 
 /**
- * Sign-out-everywhere: revoke every application session and every device
- * credential paired by this adult, clear cookies, global Auth sign-out.
- *
- * Fails closed if the application session cookie is missing.
- * Device scope: paired_by_user_id = this adult only (not household-wide).
+ * Sign-out-everywhere: require application session cookie; revoke devices
+ * paired by this adult and all application sessions via service-role; clear
+ * cookies; global Auth sign-out. Fail closed on any revoke failure.
  */
 export async function POST(request: Request) {
   let siteUrl: URL;
@@ -42,7 +40,6 @@ export async function POST(request: Request) {
 
   try {
     const supabase = await createSupabaseServerClient();
-
     const { data: userData, error: userError } = await supabase.auth.getUser();
     if (userError || !userData.user) {
       return privateAuthResponse(
@@ -75,7 +72,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const revoked = await revokeAllAdultSessions(supabase);
+    const revoked = await revokeAllAdultSessions(service, userData.user.id);
     if (revoked === null) {
       return privateAuthResponse(
         NextResponse.json(
