@@ -1,7 +1,7 @@
 -- Issue #74: compare the live catalog privilege surface with the approved baseline.
--- Slice 4 (#75) and Kid Mode submission (#85): ten public operation-specific RPCs.
--- Only validate_adult_session remains authenticated. Device/session mutations and
--- Kid Mode submission are service_role-only. Thirteen private functions; nine SECURITY DEFINER implementations.
+-- Slice 4 (#75), Kid Mode submission (#85), and parent PIN step-up: seventeen public operation-specific RPCs.
+-- Only validate_adult_session remains authenticated. Device/session/PIN mutations are service_role-only.
+-- Fourteen private functions; ten SECURITY DEFINER implementations.
 BEGIN;
 SELECT plan(27);
 
@@ -82,8 +82,8 @@ SELECT is((
       'register_adult_session', 'validate_adult_session', 'revoke_all_adult_sessions_for_caller',
       'revoke_adult_session', 'validate_device_credential', 'revoke_household_device',
       'issue_household_device', 'validate_device_credential_server',
-      'revoke_all_household_devices_for_caller', 'submit_mission_for_device')
-), 10, 'ten approved session/device and Kid Mode public RPC wrappers exist');
+      'revoke_all_household_devices_for_caller', 'submit_mission_for_device','establish_parent_pin','get_parent_pin_hash','reserve_parent_pin_attempt','record_parent_pin_failure','record_parent_pin_success','create_parent_step_up','validate_parent_step_up')
+), 17, 'seventeen approved session/device, Kid Mode, and parent PIN public RPC wrappers exist');
 
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
@@ -92,7 +92,7 @@ SELECT is((
       'register_adult_session', 'validate_adult_session', 'revoke_all_adult_sessions_for_caller',
       'revoke_adult_session', 'validate_device_credential', 'revoke_household_device',
       'issue_household_device', 'validate_device_credential_server',
-      'revoke_all_household_devices_for_caller', 'submit_mission_for_device')
+      'revoke_all_household_devices_for_caller', 'submit_mission_for_device','establish_parent_pin','get_parent_pin_hash','reserve_parent_pin_attempt','record_parent_pin_failure','record_parent_pin_success','create_parent_step_up','validate_parent_step_up')
 ), 0, 'no unreviewed public functions exist beyond approved operation RPCs');
 
 SELECT is((
@@ -110,13 +110,13 @@ SELECT is((
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'private'
-), 13, 'private schema contains the thirteen reviewed functions');
+), 14, 'private schema contains the fourteen reviewed functions');
 
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
   WHERE n.nspname = 'private' AND p.prosecdef
-), 9, 'exactly nine private SECURITY DEFINER session/device and Kid Mode implementations');
+), 10, 'exactly ten private SECURITY DEFINER session/device, Kid Mode, and parent PIN implementations');
 
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
@@ -146,7 +146,14 @@ SELECT ok(
   AND NOT has_function_privilege('authenticated', 'public.issue_household_device(uuid,uuid,bytea,bytea)', 'EXECUTE')
   AND NOT has_function_privilege('authenticated', 'public.revoke_household_device(uuid,uuid,bytea)', 'EXECUTE')
   AND NOT has_function_privilege('authenticated', 'public.revoke_all_household_devices_for_caller(uuid,bytea)', 'EXECUTE')
-  AND NOT has_function_privilege('authenticated', 'public.submit_mission_for_device(uuid,uuid,uuid)', 'EXECUTE'),
+  AND NOT has_function_privilege('authenticated', 'public.submit_mission_for_device(uuid,uuid,uuid)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.establish_parent_pin(uuid,uuid,uuid,bytea,text)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.get_parent_pin_hash(uuid)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.reserve_parent_pin_attempt(uuid,uuid)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.record_parent_pin_failure(uuid,uuid)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.record_parent_pin_success(uuid,uuid)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.create_parent_step_up(uuid,uuid,uuid,bytea,bytea)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.validate_parent_step_up(uuid,uuid,uuid,bytea,bytea)', 'EXECUTE'),
   'register, device validate, session revoke, and device mutation RPCs are not granted to authenticated'
 );
 
@@ -158,7 +165,7 @@ SELECT is((
       'register_adult_session', 'validate_adult_session', 'revoke_all_adult_sessions_for_caller',
       'revoke_adult_session', 'validate_device_credential', 'revoke_household_device',
       'issue_household_device', 'validate_device_credential_server',
-      'revoke_all_household_devices_for_caller', 'submit_mission_for_device')
+      'revoke_all_household_devices_for_caller', 'submit_mission_for_device','establish_parent_pin','get_parent_pin_hash','reserve_parent_pin_attempt','record_parent_pin_failure','record_parent_pin_success','create_parent_step_up','validate_parent_step_up')
 ), 0, 'authenticated has no EXECUTE on unreviewed public functions');
 
 SELECT is((
