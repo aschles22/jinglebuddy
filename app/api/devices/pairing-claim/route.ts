@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
-import { claimDevicePairingRequest } from "@/lib/supabase/device-pairing-registry";
+import { claimDevicePairingRequest, revokeDeviceAfterFailedClaim } from "@/lib/supabase/device-pairing-registry";
 import { writeDeviceCredentialCookie } from "@/lib/supabase/device-credentials";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
@@ -69,7 +69,12 @@ export async function POST(request: Request) {
       );
     }
 
-    await writeDeviceCredentialCookie(claimed.rawCredential);
+    try { await writeDeviceCredentialCookie(claimed.rawCredential); }
+    catch {
+      const revoked = await revokeDeviceAfterFailedClaim(service, claimed.deviceId);
+      if (!revoked) throw new Error("Claim compensation failed; credential must be treated as unavailable.");
+      throw new Error("Device credential cookie could not be written.");
+    }
 
     return privateAuthResponse(
       NextResponse.json({
