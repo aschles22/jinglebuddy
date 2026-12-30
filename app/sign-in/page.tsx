@@ -23,7 +23,8 @@ export default async function SignInPage({
         <input id="email" name="email" type="email" autoComplete="email" required maxLength={254} className="rounded-lg border border-stone-400 bg-white px-3 py-3" />
         <button type="submit" className="rounded-lg bg-landing-pine px-4 py-3 font-semibold text-landing-cream">Email me a sign-in link</button>
       </form>
-      <p className="mt-5 text-sm">Authentication foundation only. The existing parent dashboard is still a fictional-data prototype and is not protected by this sign-in flow.</p>
+      <p className="mt-5 text-sm">Authentication uses the email address associated with your adult JingleBuddy account.</p>
+      <p className="mt-3 text-sm"><Link href="/parent/recovery" className="underline">Forgot parent PIN?</Link></p>
       <Link href="/" className="mt-4 underline">Back to home</Link>
     </main>
   );
