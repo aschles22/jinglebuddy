@@ -13,7 +13,11 @@ export async function POST(request: Request) {
     return privateAuthResponse(NextResponse.json({ error: "Sign-in is not configured." }, { status: 503 }));
   }
 
-  if (request.headers.get("origin") !== siteUrl.origin) {
+  const requestOrigin = request.headers.get("origin");
+  const allowedOrigins = process.env.NODE_ENV === "production"
+    ? [siteUrl.origin]
+    : [siteUrl.origin, "http://127.0.0.1:3000", "http://localhost:3000"];
+  if (!requestOrigin || !allowedOrigins.includes(requestOrigin)) {
     return privateAuthResponse(NextResponse.json({ error: "Invalid request origin." }, { status: 403 }));
   }
 
@@ -33,7 +37,7 @@ export async function POST(request: Request) {
 
   try {
     const supabase = await createSupabaseServerClient();
-    const callback = new URL("/auth/callback", siteUrl);
+    const callback = new URL("/auth/callback", requestOrigin);
     callback.searchParams.set("next", next);
     await supabase.auth.signInWithOtp({
       email,
@@ -48,5 +52,5 @@ export async function POST(request: Request) {
     return privateAuthResponse(NextResponse.json({ error: "Sign-in is temporarily unavailable." }, { status: 503 }));
   }
 
-  return privateAuthResponse(NextResponse.redirect(new URL("/auth/check-email", siteUrl), 303));
+  return privateAuthResponse(NextResponse.redirect(new URL("/auth/check-email", requestOrigin), 303));
 }
