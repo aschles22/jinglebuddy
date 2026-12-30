@@ -9,16 +9,17 @@ CREATE OR REPLACE FUNCTION private.create_device_pairing_request(
  p_token_hash bytea,p_intended_mode text,p_display_name text,p_rate_bucket_hash bytea,p_installation_hash bytea
 ) RETURNS TABLE(request_id uuid,expires_at timestamptz)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,private AS $$
-DECLARE created private.device_pairing_requests%ROWTYPE;
+DECLARE created_request_id uuid; created_expires_at timestamptz;
 BEGIN
  IF p_installation_hash IS NULL OR octet_length(p_installation_hash)<>32 THEN
   RAISE EXCEPTION 'Valid installation identity required' USING ERRCODE='22023'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended(encode(p_installation_hash,'hex'),0));
  UPDATE private.device_pairing_requests SET cancelled_at=now()
   WHERE installation_hash=p_installation_hash AND claimed_at IS NULL AND cancelled_at IS NULL;
- SELECT * INTO created FROM private.create_device_pairing_request(p_token_hash,p_intended_mode,p_display_name,p_rate_bucket_hash);
- UPDATE private.device_pairing_requests SET installation_hash=p_installation_hash WHERE id=created.request_id;
- request_id:=created.request_id; expires_at:=created.expires_at; RETURN NEXT;
+ SELECT created.request_id,created.expires_at INTO created_request_id,created_expires_at
+  FROM private.create_device_pairing_request(p_token_hash,p_intended_mode,p_display_name,p_rate_bucket_hash) AS created;
+ UPDATE private.device_pairing_requests SET installation_hash=p_installation_hash WHERE id=created_request_id;
+ request_id:=created_request_id; expires_at:=created_expires_at; RETURN NEXT;
 END $$;
 REVOKE ALL ON FUNCTION private.create_device_pairing_request(bytea,text,text,bytea,bytea) FROM PUBLIC,anon,authenticated,service_role;
 CREATE OR REPLACE FUNCTION public.create_device_pairing_request(
