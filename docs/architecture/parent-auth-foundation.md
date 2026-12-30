@@ -14,7 +14,8 @@ This is a local implementation foundation for adult Supabase Auth. It is not pro
 - Exact-origin checks on state-changing form endpoints and local-only redirect validation.
 - Dynamic auth routes to prevent shared caching of session-bearing responses.
 - Next.js 16 `proxy.ts` refreshes cookie-backed sessions on sign-in, auth, and auth API paths using `auth.getClaims()`; refreshed cookies are synchronized to the request and response, with private/no-store cache headers.
-- A shared server-only adult resolver uses `auth.getUser()` for a fresh Auth-server identity check and fails closed for missing, expired, invalid, or revoked sessions.
+- A shared adult resolver uses `auth.getUser()` for a fresh Auth-server identity check and fails closed for missing, expired, invalid, or revoked sessions.
+- `resolveActiveAdultHouseholdContext()` derives the adult ID from `getUser()`, then checks the requested household selector against that adult's active `household_members` row through the cookie-backed Supabase client and existing RLS policy. It returns only the verified user, household, and membership IDs; it never accepts a client-supplied user ID or uses service-role access.
 
 ## Environment
 
@@ -40,4 +41,4 @@ Configure the Supabase Auth site URL and allowed redirect URL to match the local
 - Sign-out-everywhere and server-managed session inventory/revocation.
 - HTTP/API authorization matrix and Kid Mode restrictions.
 
-The proxy only maintains the Supabase cookie session; it is not an authorization gate and does not protect `/parent` or any household operation. Every future protected Route Handler or Server Action must call the server-side `getUser()` resolver and separately validate current membership, device linkage, and operation permissions. These require follow-on implementation and security review under Issue #75 and related authorization work. A successful email verification alone grants no JingleBuddy household or application permissions.
+The proxy only maintains the Supabase cookie session; it is not an authorization gate and does not protect `/parent` or any household operation. The active-membership helper is an initial reusable authorization primitive, not a complete protected-operation implementation. Each protected Route Handler or Server Action must call it with a resource selector, separately enforce the operation-specific capability and resource relationships, and validate device/Kid Mode context where applicable. No endpoint is considered protected merely because this helper exists. These require follow-on implementation and security review under Issue #75 and related authorization work. A successful email verification alone grants no JingleBuddy household or application permissions.
