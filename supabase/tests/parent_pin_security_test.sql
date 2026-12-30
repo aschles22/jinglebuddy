@@ -30,14 +30,14 @@ VALUES (
 
 INSERT INTO public.household_devices (
   id, household_id, credential_hash, paired_by_user_id,
-  created_at, last_seen_at, rolling_expires_at, absolute_expires_at, revoked_at
+  created_at, last_seen_at, rolling_expires_at, absolute_expires_at, revoked_at, intended_mode
 )
 VALUES (
   'b5000000-0000-4000-8000-000000000001',
   'b2000000-0000-4000-8000-000000000001',
   decode(repeat('b1', 32), 'hex'),
   'b1000000-0000-4000-8000-000000000001',
-  now(), now(), now() + interval '20 days', now() + interval '80 days', NULL
+  now(), now(), now() + interval '20 days', now() + interval '80 days', NULL, 'parent'
 );
 
 SELECT ok(
@@ -73,6 +73,13 @@ SELECT ok(
 );
 
 SET LOCAL ROLE service_role;
+
+SELECT public.bind_adult_session_to_parent_device(
+  'b1000000-0000-4000-8000-000000000001',
+  decode(repeat('a1', 32), 'hex'),
+  'b2000000-0000-4000-8000-000000000001',
+  'b5000000-0000-4000-8000-000000000001'
+);
 
 SELECT is(
   public.establish_parent_pin(

@@ -36,13 +36,13 @@ PIN recovery replaces a secondary step-up credential; it is not adult-account re
 1. The adult completes fresh magic-link authentication.
 2. The server validates the adult's application session, active membership, and valid paired requesting device.
 3. The adult requests a PIN reset.
-4. A different already-paired device in the same household receives the approval request.
+4. A different already-paired device in the same household discovers the approval request through the authenticated recovery-request polling endpoint.
 5. The approval is bound to the exact same adult account that requested recovery. Because devices are shared at household level, device possession alone and approval by the other parent are insufficient.
-6. The approving device independently confirms the same adult's identity in its parent session before approval.
-7. The server issues a one-time, expiring authorization bound to the adult, household, requesting and approving devices, and relevant sessions. The requesting device can establish a replacement PIN only after this authorization is validated.
+6. The approving device independently confirms the same adult's identity through a fresh magic-link-created application session (created within the preceding five minutes) before approval.
+7. The server records a one-time, expiring approval bound to the adult, household, requesting and approving devices, and relevant sessions. The requesting device can establish a replacement PIN only while that approval and both device/session contexts remain valid.
 8. Replacing the PIN increments the PIN version and invalidates all existing step-up authorizations and pending recovery approvals.
 
-Approval must be single-use, replay-resistant, rate-limited, auditable, and fail closed. Persist only hashes of opaque approval tokens. Notifications must cover request, approval, completion, cancellation, and suspicious/expired attempts without disclosing secrets.
+Approval is single-use, replay-resistant, rate-limited, auditable, and fail closed. Requests are limited to three per hour per device and five per hour per adult account; eight failed approval/completion attempts cause a 15-minute device lock. Only SHA-256 hashes of opaque request tokens are persisted. The backend provides authenticated polling and a private audit trail. Push/email delivery and a user-facing recovery UI are not implemented because no notification subsystem or recovery UI currently exists; do not claim that polling is a notification.
 
 ### Exceptional path: no other trusted device
 
@@ -57,6 +57,7 @@ A support-assisted recovery process is the approved direction for the exceptiona
 - No offline recovery code, authenticator app, or SMS factor is required for the normal path.
 - PINs, raw approval tokens, session keys, device credentials, and recovery proof are never logged.
 - Recovery request and approval operations require strict origin/body validation, bounded inputs, durable rate limits, negative tests, and no-store responses.
+- Adult application sessions are independently revocable; up to ten active sessions are allowed per adult. A session binds to exactly one parent-mode device on first parent PIN/recovery use. Current-device sign-out revokes only its session; sign-out-everywhere revokes all sessions.
 
 ## Ownership and tracking
 
@@ -65,4 +66,4 @@ A support-assisted recovery process is the approved direction for the exceptiona
 - [Issue #119](https://github.com/aschles22/jinglebuddy/issues/119): implement trusted-device PIN recovery and define the support-assisted exceptional path.
 - [Issue #76](https://github.com/aschles22/jinglebuddy/issues/76): operational recovery, monitoring, support procedures, and incident readiness.
 
-All implementation remains local/synthetic until separately approved. No hosted Supabase changes, real household/child data, or production exposure are authorized by this decision.
+All implementation remains local/synthetic until separately approved. The support-assisted fallback remains unavailable and is not implemented. No hosted Supabase changes, real household/child data, or production exposure are authorized by this decision.

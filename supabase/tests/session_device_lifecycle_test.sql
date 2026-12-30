@@ -157,8 +157,8 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
 
 SELECT ok(
-  NOT public.validate_adult_session(decode(repeat('01', 32), 'hex'), false),
-  'fresh auth registration invalidates the previously active application session'
+  public.validate_adult_session(decode(repeat('01', 32), 'hex'), false),
+  'fresh auth registration on another device preserves the independent existing application session'
 );
 
 SELECT ok(
@@ -171,9 +171,11 @@ RESET ROLE;
 SELECT is(
   (SELECT count(*)::integer FROM private.adult_sessions
    WHERE user_id = 'a1000000-0000-4000-8000-000000000001'::uuid
-     AND revoked_at IS NULL),
-  1,
-  'registration replacement leaves exactly one active application session'
+     AND revoked_at IS NULL
+     AND absolute_expires_at > now()
+     AND last_activity_at + interval '12 hours' > now()),
+  2,
+  'registration preserves two independently valid adult application sessions'
 );
 
 SELECT ok(

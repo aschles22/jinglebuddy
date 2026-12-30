@@ -1,13 +1,13 @@
 # Issue #75 Slice 5: Parent PIN trust-boundary audit
 
-**Status:** Phase 0 source inspection and PIN establishment/verification/step-up implementation are merged in PR #117. Recovery direction is now founder-approved and tracked for implementation in [Issue #119](https://github.com/aschles22/jinglebuddy/issues/119). Local/synthetic only; no hosted changes.
+**Status:** Phase 0 source inspection and PIN establishment/verification/step-up implementation are merged in PR #117. Trusted-device recovery backend and multi-session support are implemented in the Issue #119 working branch; local/synthetic only, no hosted changes. Client UI, push/email notification delivery, and support-assisted recovery remain outside this implementation.
 
 ## Existing primitives inspected
 
 ### Adult identity and application session
 
 - lib/supabase/auth-session.ts: protected parent operations use Supabase auth.getUser() (server-verified identity), then validate the HttpOnly jb_as application-session cookie through validateAdultSession, then query the caller's active household_members row with the cookie-backed Supabase client under RLS.
-- lib/supabase/session-registry.ts: application session keys are 32 random bytes; only SHA-256 hashes are stored/passed to database RPCs. The database enforces revocation, 12-hour inactivity, and seven-day absolute expiry. Validation is bound to auth.uid() and can touch last activity as part of ordinary authenticated request activity.
+- lib/supabase/session-registry.ts: application session keys are 32 random bytes; only SHA-256 hashes are stored/passed to database RPCs. The database enforces per-session revocation, 12-hour inactivity, and seven-day absolute expiry. Fresh authentication on one device creates a separate session and does not revoke other device sessions; up to ten active sessions are permitted per adult. Validation is bound to auth.uid() and can touch last activity as part of ordinary authenticated request activity.
 - lib/supabase/session-lifecycle.ts: jb_as is HttpOnly, Secure in production, SameSite=Lax, path /. Cookie expiry is not treated as authoritative; the database registry is.
 - lib/supabase/proxy.ts: getClaims() is used for best-effort cookie refresh on auth routes. It is explicitly not an authorization gate; protected handlers must independently call getUser() and enforce application session and membership.
 
@@ -45,7 +45,7 @@
 - PIN input is 6–12 numeric digits. The request parser accepts only householdId and pin, rejects extra authority fields, requires same-origin POST, and caps request bodies at 1 KiB.
 - Argon2id is not available as a native node:crypto operation in the target Cloudflare Workers runtime. The runtime supports node:crypto scrypt, and approved Q9 explicitly permits scrypt when Argon2id is impractical. The implementation therefore uses fixed scrypt parameters (N=16384, r=8, p=1), a random 16-byte salt, and a 64-byte derived key. Parameters are encoded in the verifier and are not client-controlled.
 - Rate limiting is durable in Postgres and scoped to both adult account and device. All verification requests are capped at 20 per five-minute window per scope. Failed PINs add progressive delays from the fourth failure (2 seconds, doubling to a 30-second cap); eight failures trigger a temporary five-minute lock. Failure state expires after 30 minutes and a successful verification clears failure delays without resetting the request quota. Database/rate-limit failures return a service error; verification fails closed.
-- PIN establishment is one-time. Replacement remains disabled until the trusted-device recovery flow in Issue #119 is implemented and tested.
+- PIN establishment is one-time. Replacement is performed only by the Issue #119 trusted-device recovery flow after same-adult approval from a different paired device and one-time server authorization.
 
 ## Approved PIN recovery decision
 

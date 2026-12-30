@@ -6,7 +6,7 @@ import {
   readParentStepUpTokenFromCookies,
 } from "@/lib/supabase/parent-pin";
 import { readDeviceCredentialFromCookies } from "@/lib/supabase/device-credentials";
-import { validateDeviceCredentialViaServiceStrict } from "@/lib/supabase/device-credential-registry";
+import { validateParentDeviceCredentialViaServiceStrict } from "@/lib/supabase/device-credential-registry";
 import {
   readAdultSessionKeyFromCookies,
   sessionKeyHashForRpc,
@@ -30,11 +30,25 @@ export async function resolveParentPinContext(householdId: string) {
   if (!rawDeviceCredential) return null;
 
   const service = createSupabaseServiceRoleClient();
-  const device = await validateDeviceCredentialViaServiceStrict(
+  const device = await validateParentDeviceCredentialViaServiceStrict(
     service,
     rawDeviceCredential,
   );
   if (!device || device.householdId !== adult.householdId) return null;
+
+  // Bind this independently registered adult session to exactly one parent-mode
+  // device. A second device must complete a fresh magic-link sign-in and receive
+  // its own jb_as session before it can approve recovery.
+  const { data: bound, error: bindError } = await service.rpc(
+    "bind_adult_session_to_parent_device",
+    {
+      p_user_id: adult.userId,
+      p_session_key_hash: sessionKeyHashForRpc(sessionKey),
+      p_household_id: adult.householdId,
+      p_device_id: device.deviceId,
+    },
+  );
+  if (bindError || bound !== true) return null;
 
   return {
     userId: adult.userId,

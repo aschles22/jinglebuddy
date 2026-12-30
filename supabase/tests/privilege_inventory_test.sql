@@ -1,7 +1,7 @@
 -- Issue #74: compare the live catalog privilege surface with the approved baseline.
--- Slice 4 (#75), Kid Mode, parent PIN, and device pairing (#85): twenty-six public operation-specific RPCs.
+-- Slice 4 (#75), Kid Mode, parent PIN, and device pairing (#85): thirty-five public operation-specific RPCs.
 -- Only validate_adult_session remains authenticated. Device/session/PIN/pairing mutations are service_role-only.
--- Nineteen private functions; fifteen SECURITY DEFINER implementations.
+-- Twenty-six private functions; twenty-two SECURITY DEFINER implementations.
 BEGIN;
 SELECT plan(27);
 
@@ -83,8 +83,8 @@ SELECT is((
       'revoke_adult_session', 'validate_device_credential', 'revoke_household_device',
       'issue_household_device', 'validate_device_credential_server',
       'revoke_all_household_devices_for_caller', 'submit_mission_for_device','establish_parent_pin','get_parent_pin_hash','reserve_parent_pin_attempt','record_parent_pin_failure','record_parent_pin_success','create_parent_step_up','validate_parent_step_up',
-      'create_device_pairing_request','approve_device_pairing_request','claim_device_pairing_request','cancel_device_pairing_request','list_household_devices','validate_kid_device_credential_server','revoke_device_after_failed_claim','rename_household_device')
-), 26, 'twenty-six approved session/device, Kid Mode, parent PIN, and pairing public RPC wrappers exist');
+      'create_device_pairing_request','approve_device_pairing_request','claim_device_pairing_request','cancel_device_pairing_request','list_household_devices','validate_kid_device_credential_server','revoke_device_after_failed_claim','rename_household_device','bind_adult_session_to_parent_device','validate_parent_device_credential_server','create_parent_pin_recovery_request','reserve_parent_pin_recovery_completion_attempt','list_parent_pin_recovery_requests','list_parent_pin_recovery_notifications','approve_parent_pin_recovery_request','complete_parent_pin_recovery','cancel_parent_pin_recovery_request')
+), 35, 'thirty-five approved session/device, Kid Mode, parent PIN, recovery, and pairing public RPC wrappers exist');
 
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
@@ -94,7 +94,7 @@ SELECT is((
       'revoke_adult_session', 'validate_device_credential', 'revoke_household_device',
       'issue_household_device', 'validate_device_credential_server',
       'revoke_all_household_devices_for_caller', 'submit_mission_for_device','establish_parent_pin','get_parent_pin_hash','reserve_parent_pin_attempt','record_parent_pin_failure','record_parent_pin_success','create_parent_step_up','validate_parent_step_up',
-      'create_device_pairing_request','approve_device_pairing_request','claim_device_pairing_request','cancel_device_pairing_request','list_household_devices','validate_kid_device_credential_server','revoke_device_after_failed_claim','rename_household_device')
+      'create_device_pairing_request','approve_device_pairing_request','claim_device_pairing_request','cancel_device_pairing_request','list_household_devices','validate_kid_device_credential_server','revoke_device_after_failed_claim','rename_household_device','bind_adult_session_to_parent_device','validate_parent_device_credential_server','create_parent_pin_recovery_request','reserve_parent_pin_recovery_completion_attempt','list_parent_pin_recovery_requests','list_parent_pin_recovery_notifications','approve_parent_pin_recovery_request','complete_parent_pin_recovery','cancel_parent_pin_recovery_request')
 ), 0, 'no unreviewed public functions exist beyond approved operation RPCs');
 
 SELECT is((
@@ -112,13 +112,13 @@ SELECT is((
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'private'
-), 23, 'private schema contains the twenty-three reviewed functions');
+), 26, 'private schema contains the twenty-six reviewed functions');
 
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
   WHERE n.nspname = 'private' AND p.prosecdef
-), 19, 'exactly nineteen private SECURITY DEFINER session/device, Kid Mode, parent PIN, and pairing implementations');
+), 22, 'exactly twenty-two private SECURITY DEFINER session/device, Kid Mode, parent PIN, recovery, and pairing implementations');
 
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
@@ -161,6 +161,15 @@ SELECT ok(
   AND NOT has_function_privilege('authenticated', 'public.validate_kid_device_credential_server(bytea)', 'EXECUTE')
   AND NOT has_function_privilege('authenticated', 'public.revoke_device_after_failed_claim(uuid)', 'EXECUTE')
   AND NOT has_function_privilege('authenticated', 'public.rename_household_device(uuid,bytea,uuid,uuid,text)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.bind_adult_session_to_parent_device(uuid,bytea,uuid,uuid)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.validate_parent_device_credential_server(bytea)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.create_parent_pin_recovery_request(uuid,uuid,uuid,bytea,bytea)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.reserve_parent_pin_recovery_completion_attempt(uuid,uuid,uuid,bytea)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.list_parent_pin_recovery_requests(uuid,uuid,uuid,bytea)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.list_parent_pin_recovery_notifications(uuid,uuid,uuid,bytea)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.approve_parent_pin_recovery_request(uuid,uuid,uuid,bytea,uuid)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.complete_parent_pin_recovery(uuid,uuid,uuid,bytea,bytea,text)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.cancel_parent_pin_recovery_request(uuid,uuid,uuid,bytea,bytea)', 'EXECUTE')
   AND NOT has_function_privilege('authenticated', 'public.approve_device_pairing_request(uuid,bytea,uuid,uuid,bytea)', 'EXECUTE')
   AND NOT has_function_privilege('authenticated', 'public.claim_device_pairing_request(bytea,bytea)', 'EXECUTE')
   AND NOT has_function_privilege('authenticated', 'public.cancel_device_pairing_request(uuid,bytea,uuid,uuid)', 'EXECUTE')
@@ -177,7 +186,7 @@ SELECT is((
       'revoke_adult_session', 'validate_device_credential', 'revoke_household_device',
       'issue_household_device', 'validate_device_credential_server',
       'revoke_all_household_devices_for_caller', 'submit_mission_for_device','establish_parent_pin','get_parent_pin_hash','reserve_parent_pin_attempt','record_parent_pin_failure','record_parent_pin_success','create_parent_step_up','validate_parent_step_up',
-      'create_device_pairing_request','approve_device_pairing_request','claim_device_pairing_request','cancel_device_pairing_request','list_household_devices','validate_kid_device_credential_server','revoke_device_after_failed_claim','rename_household_device')
+      'create_device_pairing_request','approve_device_pairing_request','claim_device_pairing_request','cancel_device_pairing_request','list_household_devices','validate_kid_device_credential_server','revoke_device_after_failed_claim','rename_household_device','bind_adult_session_to_parent_device','validate_parent_device_credential_server','create_parent_pin_recovery_request','reserve_parent_pin_recovery_completion_attempt','list_parent_pin_recovery_requests','list_parent_pin_recovery_notifications','approve_parent_pin_recovery_request','complete_parent_pin_recovery','cancel_parent_pin_recovery_request')
 ), 0, 'authenticated has no EXECUTE on unreviewed public functions');
 
 SELECT is((

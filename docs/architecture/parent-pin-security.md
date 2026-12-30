@@ -1,15 +1,15 @@
 # Parent PIN security (Issue #75 Slice 5)
 
-**Status:** PIN establishment and step-up are implemented locally with synthetic data. PIN recovery direction is founder-approved and tracked in [Issue #119](https://github.com/aschles22/jinglebuddy/issues/119); recovery implementation is not yet complete. No hosted changes.
+**Status:** PIN establishment, step-up, and trusted-device recovery backend are implemented locally with synthetic data. Recovery is available through server endpoints; a client UI and push/email notification delivery are not included. Support-assisted recovery remains documentation-only. No hosted changes.
 
 ## Trust model
 
 The parent PIN is a secondary step-up gate, not a login credential. It is layered on top of, and never substitutes for:
 
 1. Supabase adult identity verified with auth.getUser().
-2. A valid server-managed adult application session (jb_as) within inactivity and absolute lifetime.
+2. A valid server-managed adult application session (jb_as) within inactivity and absolute lifetime. Adults may hold multiple independently revocable sessions (up to ten active sessions) across trusted devices; one device's fresh sign-in does not revoke another device's session. Each session is bound to exactly one parent-mode device on first use of the parent PIN/recovery context; a second device must complete a fresh magic-link sign-in and receive its own application session.
 3. Current active membership in the selected household.
-4. A valid, unexpired, unrevoked household-linked device credential (jb_device).
+4. A valid, unexpired, unrevoked household-linked parent-mode device credential (jb_device).
 5. The short-lived PIN step-up record when an operation requires it.
 
 The client supplies only a household selector and PIN. Adult identity, session, membership, and device context are resolved server-side. Client-provided user, role, device, household authority, mode, or verification claims are not accepted.
@@ -30,7 +30,7 @@ The client supplies only a household selector and PIN. Adult identity, session, 
 - Parameters: N=16384, r=8, p=1, 16-byte random salt, 64-byte derived key.
 - Only the encoded verifier and parameter metadata are persisted in private.parent_pins.
 - The private table has no direct grants, including to client roles or service_role. A narrow service-role-only RPC retrieves the verifier for server-side comparison.
-- Establishment is one-time until the approved recovery flow is implemented.
+- Establishment is one-time; replacement requires the approved trusted-device recovery flow.
 - Plaintext PINs and verifier material are never returned or logged.
 
 ## Verification and step-up
@@ -62,14 +62,14 @@ Rate-limit state is stored durably in private.parent_pin_rate_limits, scoped ind
 
 These are initial engineering parameters, not production security certification. Revisit them with operational monitoring and abuse testing before real household data is introduced.
 
-## Approved recovery direction (implementation tracked in #119)
+## Implemented trusted-device recovery (Issue #119)
 
 PIN recovery is recovery of a secondary step-up credential, not recovery of the adult account and not authorization to pair a new device.
 
 **Normal path — trusted-device approval:**
 1. The adult completes fresh magic-link authentication and the server verifies the adult's current application session, active household membership, and valid requesting-device pairing.
 2. The adult requests a PIN reset.
-3. A different, already-paired device in the same household receives an approval request.
+3. A different, already-paired parent-mode device in the same household discovers the request through authenticated polling.
 4. Approval is bound to the exact same adult account that requested recovery. Because household devices may be shared, device possession or approval by the other parent is not sufficient. The approving device must independently confirm the same adult's identity in its parent session.
 5. The requesting device may establish a replacement PIN only after the server validates a one-time, expiring approval.
 6. PIN replacement increments the PIN version and invalidates every existing step-up authorization and pending recovery approval.
@@ -82,8 +82,8 @@ PIN recovery is recovery of a secondary step-up credential, not recovery of the 
 - Children cannot initiate, approve, or complete adult PIN recovery.
 - Recovery cannot create/extend an adult session, grant membership, pair a device, override device expiry/revocation, bypass RLS, or grant database permissions.
 - Approval is opaque, short-lived, single-use, replay-resistant, bound to adult/household/requesting and approving devices and relevant sessions, and stored only as a hash where persisted.
-- Rate-limit recovery request and approval paths; fail closed on persistence or verification errors.
-- Notify the adult and household about request, approval, completion, cancellation, and suspicious/expired attempts without including secrets.
+- Recovery requests are limited to three per hour per requesting device and five per hour per adult account. Completion attempts are reserved before PIN hashing and limited to ten per five minutes per adult/device. Failed approval and completion attempts trigger a 15-minute device-scoped lock after eight failures. Persistence or verification errors fail closed.
+- Record request, approval, completion, cancellation, rejection, and observed expiry in the private audit log. Authenticated polling endpoints expose pending same-adult requests to a second device and non-secret audit notifications to active household adults. Push/email delivery and UI presentation are not implemented.
 - Never log PINs, raw tokens, recovery proof, or reusable secrets.
 
 ## Audit and operational boundaries
@@ -94,4 +94,4 @@ PIN recovery is recovery of a secondary step-up credential, not recovery of the 
 - Kid Mode receives no direct Supabase table, Data API, or RPC access.
 - Parent browser Data API access remains SELECT-only on the approved tables.
 - No generic privileged query/mutation endpoint.
-- No hosted Supabase changes or real data in this implementation.
+- No hosted Supabase changes or real data in this implementation. The exceptional support-assisted fallback is not available; do not bypass the second-device requirement.
