@@ -24,6 +24,21 @@ jobs:
           if [ ! -f supabase/config.toml ] && [ ! -f supabase/config.json ] && [ ! -f supabase/config.jsonc ]; then
             npx supabase init
           fi
+      - name: Disable local SMTP inbox in CI
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const path = "supabase/config.jsonc";
+          const config = fs.readFileSync(path, "utf8");
+          const start = config.indexOf('"local_smtp": {');
+          if (start === -1) throw new Error("Could not find local_smtp configuration");
+          const end = config.indexOf("\n  },", start);
+          if (end === -1) throw new Error("Could not find end of local_smtp configuration");
+          const section = config.slice(start, end);
+          const updated = section.replace(/"enabled": true/, '"enabled": false');
+          if (updated === section) throw new Error("Could not disable local_smtp in CI config");
+          fs.writeFileSync(path, config.slice(0, start) + updated + config.slice(end));
+          NODE
       - name: Start isolated local Supabase stack
         run: npx supabase start
       - name: Apply all migrations to a clean local database
