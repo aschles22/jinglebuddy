@@ -52,6 +52,24 @@ async function waitFor(label, probe) {
   throw new Error(`Timed out waiting for ${label}.`);
 }
 
+/** Fresh magic-link sign-in through the local mail inbox. */
+async function signIn(browser) {
+  await fetch(`${MAIL}/api/v1/messages`, { method: "DELETE" });
+  const sent = await browser.fetch("/api/auth/magic-link", { method: "POST", body: new URLSearchParams({ email: SEED.email }) });
+  assert.equal(sent.status, 303, "magic link requested");
+
+  const link = await waitFor("the magic-link email", async () => {
+    const { messages } = await (await fetch(`${MAIL}/api/v1/messages`)).json();
+    if (!messages?.length) return null;
+    const message = await (await fetch(`${MAIL}/api/v1/message/${messages[0].ID}`)).json();
+    return message.Text.match(/http:\/\/127\.0\.0\.1:54321\/auth\/v1\/verify[^\s)]+/)?.[0];
+  });
+  const verified = await fetch(link, { redirect: "manual" });
+  const callback = await browser.fetch(verified.headers.get("location"));
+  assert.equal(callback.headers.get("location"), `${SITE}/auth/complete`, "signed in");
+  assert.ok(browser.jar.has("jb_as"), "application session issued");
+}
+
 async function requestPairing(browser) {
   const response = await browser.post("/api/devices/pairing-request", {
     intendedMode: "parent",
@@ -76,22 +94,8 @@ assert.equal(
 const app = spawn("node_modules/.bin/next", ["dev", "-H", "127.0.0.1", "-p", "3000"], { stdio: "inherit" });
 try {
   await waitFor("the app", async () => (await fetch(`${SITE}/sign-in`)).ok);
-  await fetch(`${MAIL}/api/v1/messages`, { method: "DELETE" });
-
   const first = profile();
-  const sent = await first.fetch("/api/auth/magic-link", { method: "POST", body: new URLSearchParams({ email: SEED.email }) });
-  assert.equal(sent.status, 303, "magic link requested");
-
-  const link = await waitFor("the magic-link email", async () => {
-    const { messages } = await (await fetch(`${MAIL}/api/v1/messages`)).json();
-    if (!messages?.length) return null;
-    const message = await (await fetch(`${MAIL}/api/v1/message/${messages[0].ID}`)).json();
-    return message.Text.match(/http:\/\/127\.0\.0\.1:54321\/auth\/v1\/verify[^\s)]+/)?.[0];
-  });
-  const verified = await fetch(link, { redirect: "manual" });
-  const callback = await first.fetch(verified.headers.get("location"));
-  assert.equal(callback.headers.get("location"), `${SITE}/auth/complete`, "signed in");
-  assert.ok(first.jar.has("jb_as"), "application session issued");
+  await signIn(first);
 
   const context = await first.fetch(`/api/parent/household-context?householdId=${SEED.householdId}`);
   assert.equal(context.status, 200, "active membership in the seeded household");
@@ -113,10 +117,33 @@ try {
   const approval = { householdId: SEED.householdId, requestId: two.requestId, token: two.token };
   assert.equal((await second.post("/api/parent/devices/pairing-approve", approval)).status, 401, "approval needs sign-in");
   assert.equal((await first.post("/api/parent/devices/pairing-approve", approval)).status, 200, "approved");
-  assert.equal((await second.post("/api/devices/pairing-claim", { token: two.token })).status, 200, "second claim");
+  const claimed = await second.post("/api/devices/pairing-claim", { token: two.token });
+  assert.equal(claimed.status, 200, "second claim");
+  const { deviceId: secondDeviceId } = await claimed.json();
 
   const inventory = await (await first.fetch(`/api/parent/devices?householdId=${SEED.householdId}`)).json();
   assert.equal(inventory.devices.filter((device) => !device.revoked).length, 2, "two trusted devices");
+
+  // PIN recovery: requested on the first device, approved on the second after its own fresh sign-in.
+  const { householdId } = SEED;
+  await signIn(second);
+  const requested = await first.post("/api/parent/pin/recovery/request", { householdId });
+  assert.equal(requested.status, 201, "recovery requested");
+  const { requestId } = await requested.json();
+  const decision = { householdId, requestId };
+  assert.equal((await first.post("/api/parent/pin/recovery/approve", decision)).status, 409, "no self-approval");
+  const pending = await (await second.fetch(`/api/parent/pin/recovery/requests?householdId=${householdId}`)).json();
+  assert.ok(pending.requests?.some((request) => request.requestId === requestId), "second device sees the request");
+  assert.equal((await second.post("/api/parent/pin/recovery/approve", decision)).status, 200, "recovery approved");
+  assert.equal((await first.post("/api/parent/pin/recovery/complete", { householdId, pin: "864209" })).status, 200, "PIN replaced");
+  assert.equal((await first.post("/api/parent/pin/verify", { householdId, pin: "864209" })).status, 200, "new PIN works");
+  assert.equal((await first.post("/api/parent/pin/verify", { householdId, pin: "246802" })).status, 401, "old PIN refused");
+
+  // Revocation: the second device loses trust on its next request.
+  const revoked = await first.post("/api/parent/devices/revoke", { householdId, deviceId: secondDeviceId });
+  assert.equal(revoked.status, 200, "second device revoked");
+  assert.equal((await second.post("/api/parent/pin/verify", { householdId, pin: "864209" })).status, 403, "revoked device cannot use the PIN");
+  assert.equal((await second.post("/api/parent/pin/recovery/request", { householdId })).status, 403, "revoked device cannot start recovery");
 
   console.log("Local bootstrap acceptance passed.");
 } finally {

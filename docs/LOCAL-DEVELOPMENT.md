@@ -83,7 +83,7 @@ After a reset, clear site data for `127.0.0.1` in each browser profile.
 
 ## Check the whole flow
 
-`npm run test:local` **resets the local database**, then signs in through the mail inbox and pairs two devices. Stop `local:dev` first. CI runs it on every pull request.
+`npm run test:local` **resets the local database**, then signs in through the mail inbox, pairs two devices, recovers the parent PIN across them and revokes one. Stop `local:dev` first. CI runs it on every pull request.
 
 ## Troubleshooting
 
