@@ -80,7 +80,7 @@ export async function POST(request: Request) {
     const service = createSupabaseServiceRoleClient();
     const created = await createDevicePairingRequest(service, intendedMode, {
       displayName,
-      installationId: body.installationId,
+      installationId: body.installationId,\n      // Cloudflare overwrites CF-Connecting-IP at its trusted edge. Never\n      // derive security identity from caller-controlled X-Forwarded-For.\n      rateBucketFingerprint: request.headers.get(\"cf-connecting-ip\") || body.installationId,
     });
     if (!created) {
       return privateAuthResponse(
