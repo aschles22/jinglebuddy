@@ -16,6 +16,7 @@ This is a local implementation foundation for adult Supabase Auth. It is not pro
 - Next.js 16 `proxy.ts` refreshes cookie-backed sessions on sign-in, auth, and auth API paths using `auth.getClaims()`; refreshed cookies are synchronized to the request and response, with private/no-store cache headers.
 - A shared adult resolver uses `auth.getUser()` for a fresh Auth-server identity check and fails closed for missing, expired, invalid, or revoked sessions.
 - `resolveActiveAdultHouseholdContext()` derives the adult ID from `getUser()`, then checks the requested household selector against that adult's active `household_members` row through the cookie-backed Supabase client and existing RLS policy. It returns only the verified user, household, and membership IDs; it never accepts a client-supplied user ID or uses service-role access.
+- `GET /api/parent/household-context?householdId=...` is the first protected HTTP read. It calls the active-adult-household resolver on every request, fails closed when identity or membership cannot be verified, and returns only an authorization confirmation plus the verified household ID. Responses are private/no-store. It exposes no general data access and does not accept client-supplied actor or role claims.
 
 ## Environment
 
@@ -34,11 +35,12 @@ Configure the Supabase Auth site URL and allowed redirect URL to match the local
 ## Deliberately deferred
 
 - Parent registration, account recovery and recovery assurance.
-- Household membership, household-scoped authorization, protected parent operations and migration of the existing prototype.
+- Household onboarding, household data operations, mission operations, and migration/protection of the existing prototype.
+- Kid Mode allowlisted endpoints and direct API negative tests.
 - Household-device credentials, pairing, expiry and revocation.
 - Parent PIN hashing, step-up verification, rate limits and lockout.
 - Application-enforced 1-hour access-token, 12-hour inactivity and 7-day absolute session limits; Supabase token/cookie expiry is not a substitute for those policy controls.
 - Sign-out-everywhere and server-managed session inventory/revocation.
-- HTTP/API authorization matrix and Kid Mode restrictions.
+- Operation-specific capability and composite resource-relationship enforcement for future domain endpoints.
 
-The proxy only maintains the Supabase cookie session; it is not an authorization gate and does not protect `/parent` or any household operation. The active-membership helper is an initial reusable authorization primitive, not a complete protected-operation implementation. Each protected Route Handler or Server Action must call it with a resource selector, separately enforce the operation-specific capability and resource relationships, and validate device/Kid Mode context where applicable. No endpoint is considered protected merely because this helper exists. These require follow-on implementation and security review under Issue #75 and related authorization work. A successful email verification alone grants no JingleBuddy household or application permissions.
+The proxy only maintains the Supabase cookie session; it is not an authorization gate and does not protect `/parent` or any household operation. The new endpoint proves only that the current adult session and one active membership can be resolved for the requested household; it is not a general parent authorization API or proof of Kid Mode/device restrictions. Every future domain handler must independently call the relevant server-side resolver, enforce operation-specific capability and resource relationships, and validate device/Kid Mode context where applicable. SQL/RLS and HTTP/API authorization remain independent test layers. No endpoint is considered protected merely because a helper exists. No production exposure or real family/child data is authorized.
