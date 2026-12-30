@@ -83,7 +83,7 @@ export async function POST(request: Request) {
       installationId: body.installationId,
       // Cloudflare overwrites CF-Connecting-IP at its trusted edge. Never
       // derive security identity from caller-controlled X-Forwarded-For.
-      rateBucketFingerprint: request.headers.get(\"cf-connecting-ip\") || body.installationId,
+      rateBucketFingerprint: request.headers.get("cf-connecting-ip") || body.installationId,
     });
     if (!created) {
       return privateAuthResponse(
