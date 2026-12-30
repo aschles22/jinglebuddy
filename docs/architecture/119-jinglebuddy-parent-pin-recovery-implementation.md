@@ -32,6 +32,7 @@ The new migration keeps per-user transaction serialization, per-session hashes, 
 | `POST /api/parent/pin/recovery/approve` | Approve on a different device after fresh same-adult magic-link authentication |
 | `POST /api/parent/pin/recovery/complete` | Establish replacement PIN on the requesting device |
 | `POST /api/parent/pin/recovery/cancel` | Cancel the requesting device's pending unapproved request |
+| `GET /api/parent/pin/recovery/notifications?householdId=...` | Poll non-secret recovery audit events as an active household adult |
 
 All POST routes enforce same-origin, bounded JSON bodies, reject unexpected fields, derive adult/session/device context server-side, and fail closed on database errors. Kid-mode device credentials are rejected by the parent-device verifier.
 
@@ -44,7 +45,7 @@ All POST routes enforce same-origin, bounded JSON bodies, reject unexpected fiel
 
 ## Notification and UI boundary
 
-Repository inspection found no existing push/email notification-delivery subsystem or PIN-recovery UI. This backend therefore provides authenticated polling, not push/email notification. The parent device must poll the request endpoint and present the returned request to the adult. A client UI and a real-time/push delivery mechanism remain integration work; do not claim that the polling endpoint sends notifications. No external delivery provider or credentials are introduced.
+Repository inspection found no existing push/email notification-delivery subsystem or PIN-recovery UI. This backend therefore provides authenticated polling feeds for both pending same-adult approval requests and non-secret household audit notifications, not push/email delivery. A parent-device UI must poll and present those results to adults. A client UI and real-time/push delivery remain integration work; do not claim that the backend sends push/email notifications. No external delivery provider or credentials are introduced.
 
 ## Exceptional support-assisted recovery
 
