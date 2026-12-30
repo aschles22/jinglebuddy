@@ -25,7 +25,7 @@ SELECT jsonb_pretty(jsonb_build_object(
           'privilege', a.privilege_type,
           'grantable', a.is_grantable
         ) ORDER BY a.grantee, a.privilege_type)
-        FROM aclexplode(coalesce(n.nspacl, acldefault('n', n.nspowner))) AS a
+        FROM aclexplode(coalesce(n.nspacl, acldefault('n'::"char", n.nspowner))) AS a
       ), '[]'::jsonb)
     ) ORDER BY n.nspname), '[]'::jsonb)
     FROM pg_namespace AS n
@@ -46,7 +46,7 @@ SELECT jsonb_pretty(jsonb_build_object(
           'grantable', a.is_grantable
         ) ORDER BY a.grantee, a.privilege_type)
         FROM aclexplode(coalesce(c.relacl, acldefault(
-          CASE WHEN c.relkind = 'S' THEN 'S' ELSE 'r' END, c.relowner
+          CASE WHEN c.relkind = 'S' THEN 'S'::"char" ELSE 'r'::"char" END, c.relowner
         ))) AS a
       ), '[]'::jsonb),
       'effective', jsonb_build_object(
@@ -91,7 +91,7 @@ SELECT jsonb_pretty(jsonb_build_object(
           'privilege', a.privilege_type,
           'grantable', a.is_grantable
         ) ORDER BY a.grantee, a.privilege_type)
-        FROM aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) AS a
+        FROM aclexplode(coalesce(p.proacl, acldefault('f'::"char", p.proowner))) AS a
       ), '[]'::jsonb),
       'effective_execute', jsonb_build_object(
         'anon', has_function_privilege('anon', p.oid, 'EXECUTE'),
