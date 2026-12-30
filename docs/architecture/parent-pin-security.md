@@ -30,7 +30,7 @@ The client supplies only a household selector and PIN. Adult identity, session, 
 - Parameters: N=16384, r=8, p=1, 16-byte random salt, 64-byte derived key.
 - Only the encoded verifier and parameter metadata are persisted in private.parent_pins.
 - The private table has no direct grants, including to client roles or service_role. A narrow service-role-only RPC retrieves the verifier for server-side comparison.
-- Establishment is one-time until the approved recovery flow is implemented.
+- Establishment is one-time; replacement requires the approved trusted-device recovery flow.
 - Plaintext PINs and verifier material are never returned or logged.
 
 ## Verification and step-up
@@ -69,7 +69,7 @@ PIN recovery is recovery of a secondary step-up credential, not recovery of the 
 **Normal path — trusted-device approval:**
 1. The adult completes fresh magic-link authentication and the server verifies the adult's current application session, active household membership, and valid requesting-device pairing.
 2. The adult requests a PIN reset.
-3. A different, already-paired device in the same household receives an approval request.
+3. A different, already-paired parent-mode device in the same household discovers the request through authenticated polling.
 4. Approval is bound to the exact same adult account that requested recovery. Because household devices may be shared, device possession or approval by the other parent is not sufficient. The approving device must independently confirm the same adult's identity in its parent session.
 5. The requesting device may establish a replacement PIN only after the server validates a one-time, expiring approval.
 6. PIN replacement increments the PIN version and invalidates every existing step-up authorization and pending recovery approval.
@@ -82,8 +82,8 @@ PIN recovery is recovery of a secondary step-up credential, not recovery of the 
 - Children cannot initiate, approve, or complete adult PIN recovery.
 - Recovery cannot create/extend an adult session, grant membership, pair a device, override device expiry/revocation, bypass RLS, or grant database permissions.
 - Approval is opaque, short-lived, single-use, replay-resistant, bound to adult/household/requesting and approving devices and relevant sessions, and stored only as a hash where persisted.
-- Recovery requests are limited to three per hour per requesting device. Failed approval attempts trigger a 15-minute device-scoped lock after eight failures. Persistence or verification errors fail closed.
-- Notify the adult and household about request, approval, completion, cancellation, and suspicious/expired attempts without including secrets.
+- Recovery requests are limited to three per hour per requesting device and five per hour per adult account. Failed approval and completion attempts trigger a 15-minute device-scoped lock after eight failures. Persistence or verification errors fail closed.
+- Record request, approval, completion, cancellation, rejection, and observed expiry in the private audit log. Authenticated polling endpoints expose pending same-adult requests to a second device and non-secret audit notifications to active household adults. Push/email delivery and UI presentation are not implemented.
 - Never log PINs, raw tokens, recovery proof, or reusable secrets.
 
 ## Audit and operational boundaries
