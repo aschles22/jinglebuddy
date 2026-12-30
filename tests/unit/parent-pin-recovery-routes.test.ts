@@ -8,10 +8,8 @@ import { getConfiguredSiteUrl } from "../../lib/supabase/auth-redirect";
 import { resolveParentPinContext } from "../../lib/supabase/parent-pin-context";
 import { hashParentPin } from "../../lib/supabase/parent-pin";
 import {
-  generateParentPinRecoveryToken,
   hashParentPinRecoveryToken,
   writeParentPinRecoveryCookie,
-  readParentPinRecoveryToken,
   clearParentPinRecoveryCookie,
 } from "../../lib/supabase/parent-pin-recovery";
 import { clearParentStepUpCookie } from "../../lib/supabase/parent-pin";
