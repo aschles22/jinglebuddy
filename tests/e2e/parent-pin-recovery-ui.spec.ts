@@ -4,16 +4,13 @@ const householdId = "11111111-1111-4111-8111-111111111111";
 const requestId = "22222222-2222-4222-8222-222222222222";
 const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
 
-async function unlockPrototypeGate(page: Page) {
-  await page.getByLabel("Parent PIN").fill("1234");
-  await page.getByRole("button", { name: "Unlock" }).click();
-}
-
 async function openRecovery(browser: Browser, mode: "request" | "approve") {
   const context = await browser.newContext();
   const page = await context.newPage();
-  await page.goto(`/parent/recovery?householdId=${householdId}&mode=${mode}`);
-  await unlockPrototypeGate(page);
+  await page.route("**/api/parent/households", async (route) => {
+    await route.fulfill({ status: 200, json: { households: [{ householdId, label: "Household 1" }] } });
+  });
+  await page.goto(`/parent/recovery?mode=${mode}`);
   await expect(page.getByRole("heading", { name: "Recover parent PIN" })).toBeVisible();
   return { context, page };
 }
@@ -81,11 +78,39 @@ test("two isolated parent-device UIs complete the recovery journey without expos
   await requester.page.getByLabel("Confirm new PIN").fill("864209");
   await requester.page.getByRole("button", { name: "Replace parent PIN" }).click();
 
-  await expect(requester.page.getByRole("status").filter({ hasText: "The server-side parent PIN verifier was updated" })).toBeVisible();
+  await expect(requester.page.getByRole("status").filter({ hasText: "The PIN verifier is updated server-side" })).toBeVisible();
   expect(completed).toBe(true);
   expect(JSON.stringify(await requester.page.locator("body").innerText())).not.toContain("recovery token");
   expect(JSON.stringify(await approver.page.locator("body").innerText())).not.toContain("recovery token");
 
   await requester.context.close();
   await approver.context.close();
+});
+
+
+test("Forgot parent PIN navigates immediately from the locked PIN entry screen", async ({ page }) => {
+  await page.route("**/api/parent/households", async (route) => {
+    await route.fulfill({ status: 401, json: { error: "A valid adult sign-in is required." } });
+  });
+
+  await page.goto("/parent");
+  await expect(page.getByLabel("Parent PIN")).toBeVisible();
+  await page.getByRole("link", { name: "Forgot parent PIN?" }).click();
+
+  await expect(page).toHaveURL(/\\/parent\\/recovery$/);
+  await expect(page.getByRole("heading", { name: "Recover parent PIN" })).toBeVisible();
+  await expect(page.getByLabel("Adult account email")).toBeVisible();
+  await expect(page.getByLabel("Parent PIN")).toHaveCount(0);
+});
+
+test("recovery discovers household context without displaying a UUID input", async ({ page }) => {
+  await page.route("**/api/parent/households", async (route) => {
+    await route.fulfill({ status: 200, json: { households: [{ householdId, label: "Household 1" }] } });
+  });
+
+  await page.goto("/parent/recovery");
+  await expect(page.getByRole("heading", { name: "Recover parent PIN" })).toBeVisible();
+  await expect(page.getByText("Household access was resolved from your authenticated adult account.")).toBeVisible();
+  await expect(page.getByLabel("Household ID")).toHaveCount(0);
+  await expect(page.getByPlaceholder("Household UUID")).toHaveCount(0);
 });
