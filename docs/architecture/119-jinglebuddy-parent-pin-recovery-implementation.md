@@ -16,7 +16,7 @@ The new migration keeps per-user transaction serialization, per-session hashes, 
 
 1. The requesting device must have a verified adult Auth identity, valid `jb_as` session bound to that device, active household membership, and an active **parent-mode** household device credential.
 2. The request endpoint creates a random 256-bit token. Only its SHA-256 hash is persisted. The raw token is placed in a Secure-in-production, HttpOnly, SameSite=Strict cookie scoped to the recovery endpoints.
-3. The recovery request expires after 15 minutes. Requests are limited to three per hour per adult/device. A new request invalidates prior outstanding requests for that adult.
+3. The recovery request expires after 15 minutes. Requests are limited to three per hour per adult/device and five per hour across the adult account. A new request invalidates prior outstanding requests for that adult.
 4. A different parent-mode device in the same household can poll the authenticated request-list endpoint. Only pending requests belonging to the same adult are returned; the requesting device is excluded.
 5. Approval requires a separately authenticated session for the same adult on the other device. The approving application session must have been created by the magic-link callback within the preceding five minutes. The database rechecks the session, adult, membership, household, both devices, request expiry, and different-device constraint.
 6. Failed approval attempts are tracked per adult/device; eight failures cause a 15-minute lock. Approval is atomic and one-time.
