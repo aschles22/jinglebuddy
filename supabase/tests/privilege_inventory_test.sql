@@ -1,7 +1,7 @@
 -- Issue #74: compare the live catalog privilege surface with the approved baseline.
--- Slice 4 (#75): nine public session/device RPCs. Only validate_adult_session remains
--- authenticated. Register, device validate, session revoke, and device mutations are
--- service_role-only. Twelve private functions; eight SECURITY DEFINER implementations.
+-- Slice 4 (#75) and Kid Mode submission (#85): ten public operation-specific RPCs.
+-- Only validate_adult_session remains authenticated. Device/session mutations and
+-- Kid Mode submission are service_role-only. Thirteen private functions; nine SECURITY DEFINER implementations.
 BEGIN;
 SELECT plan(27);
 
@@ -82,8 +82,8 @@ SELECT is((
       'register_adult_session', 'validate_adult_session', 'revoke_all_adult_sessions_for_caller',
       'revoke_adult_session', 'validate_device_credential', 'revoke_household_device',
       'issue_household_device', 'validate_device_credential_server',
-      'revoke_all_household_devices_for_caller')
-), 9, 'nine approved session/device public RPC wrappers exist');
+      'revoke_all_household_devices_for_caller', 'submit_mission_for_device')
+), 10, 'ten approved session/device and Kid Mode public RPC wrappers exist');
 
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
@@ -92,8 +92,8 @@ SELECT is((
       'register_adult_session', 'validate_adult_session', 'revoke_all_adult_sessions_for_caller',
       'revoke_adult_session', 'validate_device_credential', 'revoke_household_device',
       'issue_household_device', 'validate_device_credential_server',
-      'revoke_all_household_devices_for_caller')
-), 0, 'no unreviewed public functions exist beyond session/device RPCs');
+      'revoke_all_household_devices_for_caller', 'submit_mission_for_device')
+), 0, 'no unreviewed public functions exist beyond approved operation RPCs');
 
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_class AS c
@@ -110,13 +110,13 @@ SELECT is((
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'private'
-), 12, 'private schema contains the twelve reviewed functions');
+), 13, 'private schema contains the thirteen reviewed functions');
 
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
   WHERE n.nspname = 'private' AND p.prosecdef
-), 8, 'exactly eight private SECURITY DEFINER session/device functions');
+), 9, 'exactly nine private SECURITY DEFINER session/device and Kid Mode implementations');
 
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
@@ -145,7 +145,8 @@ SELECT ok(
   AND NOT has_function_privilege('authenticated', 'public.revoke_all_adult_sessions_for_caller(uuid)', 'EXECUTE')
   AND NOT has_function_privilege('authenticated', 'public.issue_household_device(uuid,uuid,bytea,bytea)', 'EXECUTE')
   AND NOT has_function_privilege('authenticated', 'public.revoke_household_device(uuid,uuid,bytea)', 'EXECUTE')
-  AND NOT has_function_privilege('authenticated', 'public.revoke_all_household_devices_for_caller(uuid,bytea)', 'EXECUTE'),
+  AND NOT has_function_privilege('authenticated', 'public.revoke_all_household_devices_for_caller(uuid,bytea)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.submit_mission_for_device(uuid,uuid,uuid)', 'EXECUTE'),
   'register, device validate, session revoke, and device mutation RPCs are not granted to authenticated'
 );
 
@@ -157,7 +158,7 @@ SELECT is((
       'register_adult_session', 'validate_adult_session', 'revoke_all_adult_sessions_for_caller',
       'revoke_adult_session', 'validate_device_credential', 'revoke_household_device',
       'issue_household_device', 'validate_device_credential_server',
-      'revoke_all_household_devices_for_caller')
+      'revoke_all_household_devices_for_caller', 'submit_mission_for_device')
 ), 0, 'authenticated has no EXECUTE on unreviewed public functions');
 
 SELECT is((
