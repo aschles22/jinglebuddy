@@ -5,6 +5,7 @@ import {
   hashDeviceCredential,
   validateDeviceCredential,
   revokeHouseholdDevice,
+  issueHouseholdDevice,
   deviceCredentialCannotAuthorizeAdult,
 } from "../../lib/supabase/device-credential-registry";
 
@@ -91,6 +92,51 @@ describe("revokeHouseholdDevice", () => {
       revokeHouseholdDevice({ rpc } as unknown as Pick<SupabaseClient, "rpc">, ""),
     ).resolves.toBe(false);
     expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("issueHouseholdDevice", () => {
+  const householdId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const deviceId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+
+  it("returns device id and raw credential on success", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: deviceId, error: null });
+    const result = await issueHouseholdDevice(
+      { rpc } as unknown as Pick<SupabaseClient, "rpc">,
+      householdId,
+    );
+    expect(result).not.toBeNull();
+    expect(result!.deviceId).toBe(deviceId);
+    expect(result!.rawCredential.length).toBeGreaterThanOrEqual(32);
+    expect(rpc).toHaveBeenCalledWith(
+      "issue_household_device",
+      expect.objectContaining({
+        p_household_id: householdId,
+        p_credential_hash: expect.stringMatching(/^\\x[0-9a-f]{64}$/),
+      }),
+    );
+  });
+
+  it("fails closed for missing household id", async () => {
+    const rpc = vi.fn();
+    await expect(
+      issueHouseholdDevice({ rpc } as unknown as Pick<SupabaseClient, "rpc">, ""),
+    ).resolves.toBeNull();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["rpc error", null, new Error("denied")],
+    ["null data", null, null],
+    ["non-string data", 42, null],
+  ] as const)("fails closed for %s", async (_label, data, error) => {
+    const rpc = vi.fn().mockResolvedValue({ data, error });
+    await expect(
+      issueHouseholdDevice(
+        { rpc } as unknown as Pick<SupabaseClient, "rpc">,
+        householdId,
+      ),
+    ).resolves.toBeNull();
   });
 });
 

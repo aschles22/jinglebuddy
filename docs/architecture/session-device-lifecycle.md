@@ -24,18 +24,31 @@ Route handlers read the `jb_as` cookie and pass `sessionKey` into
 
 | Control | Target | Enforcement |
 | --- | --- | --- |
-| Access-token lifetime | 1 hour | Supabase JWT `exp` |
+| Access-token lifetime | 1 hour | Local Supabase `auth.jwt_expiry = 3600` in `supabase/config.jsonc` |
 | Inactivity timeout | 12 hours | `private.adult_sessions.last_activity_at` |
 | Absolute lifetime | 7 days | `absolute_expires_at` at registration |
 
 Refresh cannot extend absolute lifetime or revive inactivity-expired rows.
 
+### Registration trust boundary
+
+`public.register_adult_session` remains callable by `authenticated` so the
+auth callback (after `exchangeCodeForSession`) can use the cookie-backed client.
+Protection against late re-registration that would reset the 7-day absolute
+lifetime:
+
+1. The private function requires the JWT `iat` to be within the last 120 seconds
+   (recent authentication event). Older JWTs cannot create a new application
+   session.
+2. Successful registration revokes all prior non-revoked registry rows for the
+   same user (single active application session).
+
 ## Sign-out
 
 | Endpoint | Behavior |
 | --- | --- |
-| `POST /api/auth/sign-out` | Revoke this registry row, clear `jb_as`, local Auth sign-out |
-| `POST /api/auth/sign-out-everywhere` | Revoke all registry rows, clear cookie, global Auth sign-out |
+| `POST /api/auth/sign-out` | Revoke this registry row (**fail closed** if revocation fails), clear `jb_as`, local Auth sign-out |
+| `POST /api/auth/sign-out-everywhere` | Revoke all registry rows, clear cookie, global Auth sign-out (fail closed on registry failure) |
 
 **Limitation:** Already-issued access JWTs may remain valid until natural expiry
 (~1 hour). Application registry checks fail closed immediately.
@@ -45,9 +58,23 @@ Refresh cannot extend absolute lifetime or revive inactivity-expired rows.
 Opaque tokens; SHA-256 hashes only. Never restore adult privileges. Pairing UX
 deferred (#85).
 
-## Supabase Free plan
+| Operation | Path | Notes |
+| --- | --- | --- |
+| Issue | `issue_household_device` RPC + `writeDeviceCredentialCookie` | Requires active application session + membership. Server route only. |
+| Validate | `validate_device_credential` | Extends `rolling_expires_at` (30d window, capped by absolute 90d). **Not granted to `anon`**; server-mediated path for Kid Mode. |
+| Revoke | `revoke_household_device` | Requires active application session + membership. |
 
-Native inactivity/absolute Auth timeouts are Pro features. See #113 and #114.
+## Access-token lifetime verification
+
+Local config (`supabase/config.jsonc`):
+
+```jsonc
+"jwt_expiry": 3600
+```
+
+The TypeScript constant `ACCESS_TOKEN_TARGET_SECONDS` documents the same target.
+CI / local Supabase stack uses this config; Free-plan hosted projects cannot
+override native Auth timeouts (see #113 / #114).
 
 ## Remaining Issue #75 work
 
