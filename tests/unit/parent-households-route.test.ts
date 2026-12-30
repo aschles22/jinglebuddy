@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/parent/households/route";
-import { resolveAuthenticatedAdultWithSession } from "@/lib/supabase/session-lifecycle";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const mocks = vi.hoisted(() => ({
   resolveAuthenticatedAdultWithSession: vi.fn(),
