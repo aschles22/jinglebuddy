@@ -4,27 +4,29 @@
 
 Local, synthetic-data implementation. **Not production-ready.** No hosted changes.
 
-## Registration
+## Trust boundaries
 
-`register_adult_session` is **service_role only**. Auth callback proves identity
-via `exchangeCodeForSession` + `getUser()`, then registers through the service
-client. Authenticated clients cannot reset the 7-day absolute lifetime.
+| Operation | Grant | Notes |
+| --- | --- | --- |
+| `register_adult_session` | service_role only | Auth callback after code exchange |
+| `validate_adult_session` | authenticated | Request-path session check (may touch activity) |
+| `revoke_adult_session` | service_role only | `POST /api/auth/sign-out` |
+| `revoke_all_adult_sessions_for_caller` | service_role only | `POST /api/auth/sign-out-everywhere` |
+| `validate_device_credential` | service_role only | Mutates last_seen / rolling expiry |
+| `validate_device_credential_server` | service_role only | Kid Mode path |
+| `issue_household_device` | service_role only | Pairing (server endpoint) |
+| `revoke_household_device` | service_role only | **paired_by_user_id only** |
+| `revoke_all_household_devices_for_caller` | service_role only | paired_by_user_id only |
 
 ## Sign-out
 
 | Endpoint | Behavior |
 | --- | --- |
-| `POST /api/auth/sign-out` | Revoke this application session; clear adult cookie; local Auth sign-out. Device credentials remain. |
-| `POST /api/auth/sign-out-everywhere` | **Requires** application session cookie (fail closed if missing). Revokes devices **paired by this adult only** (`paired_by_user_id`), then all adult sessions; clears adult + device cookies; global Auth sign-out. |
+| `POST /api/auth/sign-out` | Require session cookie; service-role revoke this session; clear adult cookie; local Auth sign-out. Devices remain. |
+| `POST /api/auth/sign-out-everywhere` | Require session cookie; service-role revoke devices paired by this adult + all sessions; clear cookies; global Auth sign-out. |
 
-## Device credentials
+## Kid Mode
 
-| Operation | Grant | Notes |
-| --- | --- | --- |
-| Issue | service_role only | Server endpoint after proven user + session |
-| Revoke one | service_role only | Same |
-| Revoke all (paired by me) | service_role only | Sign-out-everywhere; not household-wide |
-| Validate (adult) | authenticated | Inventory / adult path |
-| Validate (Kid Mode) | service_role only | `GET /api/kid/device-context` |
+`POST /api/kid/device-context` — strict Origin; validates device cookie via service_role (updates activity). Not GET, because validation mutates rolling expiry.
 
 Kid Mode never receives direct database or RPC access.

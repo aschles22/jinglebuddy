@@ -4,13 +4,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 /**
  * Pure adult application-session registry helpers (Issue #75 Slice 4).
  *
- * Registration is a trusted server-only operation (service_role RPC). Callers
- * must prove identity via exchangeCodeForSession + getUser before invoking.
- * Authenticated clients cannot call register_adult_session, so a refreshable
- * JWT cannot reset the 7-day application-session lifetime.
+ * Registration and session revocation are service_role-only. Callers must
+ * prove identity on the server before invoking those helpers.
  */
 
-// Aligned with supabase/config.jsonc auth.jwt_expiry = 3600 (enforced by local Supabase stack).
 export const ACCESS_TOKEN_TARGET_SECONDS = 60 * 60;
 export const INACTIVITY_WINDOW_MS = 12 * 60 * 60 * 1000;
 export const ABSOLUTE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
@@ -29,11 +26,6 @@ function sessionKeyHashParam(rawKey: string): string {
 
 type RpcClient = Pick<SupabaseClient, "rpc">;
 
-/**
- * Register an application session for a proven user id.
- * Must be called with a service-role client after the auth callback has
- * exchanged the code and verified getUser().
- */
 export async function registerAdultSession(
   serviceRoleClient: RpcClient,
   userId: string,
@@ -79,11 +71,17 @@ export async function validateAdultSession(
 }
 
 export async function revokeAllAdultSessions(
-  supabase: RpcClient,
+  serviceRoleClient: RpcClient,
+  userId: string,
 ): Promise<number | null> {
+  if (!userId || typeof userId !== "string") {
+    return null;
+  }
+
   try {
-    const { data, error } = await supabase.rpc(
+    const { data, error } = await serviceRoleClient.rpc(
       "revoke_all_adult_sessions_for_caller",
+      { p_user_id: userId },
     );
     if (error || typeof data !== "number") {
       return null;
@@ -95,12 +93,14 @@ export async function revokeAllAdultSessions(
 }
 
 export async function revokeAdultSession(
-  supabase: RpcClient,
+  serviceRoleClient: RpcClient,
+  userId: string,
   rawKey: string | undefined | null,
 ): Promise<boolean> {
-  if (!rawKey) return false;
+  if (!userId || !rawKey) return false;
   try {
-    const { data, error } = await supabase.rpc("revoke_adult_session", {
+    const { data, error } = await serviceRoleClient.rpc("revoke_adult_session", {
+      p_user_id: userId,
       p_session_key_hash: sessionKeyHashParam(rawKey),
     });
     if (error) return false;
