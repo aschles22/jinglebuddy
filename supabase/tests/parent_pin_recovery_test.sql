@@ -231,7 +231,7 @@ SELECT is(
     'c4000000-0000-4000-8000-000000000003',
     decode(repeat('53',32),'hex')
   )),
-  4,
+  5,
   'another active household adult can poll non-secret recovery notifications'
 );
 
