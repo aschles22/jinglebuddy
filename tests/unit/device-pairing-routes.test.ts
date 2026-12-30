@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   getConfiguredSiteUrl: vi.fn(() => new URL("https://app.example.test")),
   createDevicePairingRequest: vi.fn(),
-  claimDevicePairingRequest: vi.fn(),
+  claimDevicePairingRequest: vi.fn(),\n  revokeDeviceAfterFailedClaim: vi.fn(),
   approveDevicePairingRequest: vi.fn(),
   listHouseholdDevices: vi.fn(),
   revokeHouseholdDevice: vi.fn(),
@@ -19,7 +19,7 @@ vi.mock("@/lib/supabase/auth-redirect", () => ({
 }));
 vi.mock("@/lib/supabase/device-pairing-registry", () => ({
   createDevicePairingRequest: mocks.createDevicePairingRequest,
-  claimDevicePairingRequest: mocks.claimDevicePairingRequest,
+  claimDevicePairingRequest: mocks.claimDevicePairingRequest,\n  revokeDeviceAfterFailedClaim: mocks.revokeDeviceAfterFailedClaim,
   approveDevicePairingRequest: mocks.approveDevicePairingRequest,
   listHouseholdDevices: mocks.listHouseholdDevices,
 }));
@@ -78,7 +78,7 @@ describe("device pairing routes", () => {
     const res = await createPairing(
       jsonRequest("https://app.example.test/api/devices/pairing-request", {
         intendedMode: "kid",
-        displayName: "Tablet",
+        displayName: "Tablet",\n        installationId: "A".repeat(43),
       }),
     );
     expect(res.status).toBe(200);
