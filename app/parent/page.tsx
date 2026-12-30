@@ -15,6 +15,12 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function ParentPage() {
+  // Without Auth configuration nobody can be signed in. Send visitors to sign-in
+  // instead of letting client creation throw.
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
+    redirect("/sign-in?next=%2Fparent");
+  }
+
   const supabase = await createSupabaseServerClient();
   const adult = await resolveAuthenticatedAdultWithSession(supabase);
   if (!adult) redirect("/sign-in?next=%2Fparent");
