@@ -14,6 +14,9 @@ export const dynamic = "force-dynamic";
  * Local sign-out: revoke this browser's application session registry entry,
  * clear the application session cookie, and sign out the local Supabase session.
  * Does not revoke other devices; use POST /api/auth/sign-out-everywhere for that.
+ *
+ * Fail closed: if a session key is present and registry revocation fails,
+ * do not report successful sign-out.
  */
 export async function POST(request: Request) {
   let siteUrl: URL;
@@ -35,7 +38,15 @@ export async function POST(request: Request) {
     const supabase = await createSupabaseServerClient();
     const rawKey = await readAdultSessionKeyFromCookies();
     if (rawKey) {
-      await revokeAdultSession(supabase, rawKey);
+      const revoked = await revokeAdultSession(supabase, rawKey);
+      if (!revoked) {
+        return privateAuthResponse(
+          NextResponse.json(
+            { error: "Unable to revoke application session." },
+            { status: 502 },
+          ),
+        );
+      }
     }
     await clearAdultSessionCookie();
 
