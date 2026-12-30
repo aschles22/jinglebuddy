@@ -1,6 +1,6 @@
 # Local parent sign-in and device pairing
 
-> **Local only.** Everything here uses a Supabase stack on your own computer and synthetic data. Never enter real names, emails or household details. None of these commands can target a hosted project, and none may be changed to.
+> **Local only.** Everything here uses a Supabase stack on your own computer and synthetic data. Never enter real names, emails or household details. The bootstrap commands are guarded against hosted Supabase URLs and remote Docker daemons.
 
 ## Prerequisites
 
@@ -18,7 +18,7 @@ npm run local:dev     # app at http://127.0.0.1:3000
 
 Both `http://127.0.0.1:3000` and `http://localhost:3000` are supported for local development. Magic links return to the same hostname that requested them; the two hostnames have separate browser cookies, so keep a test session on one address rather than switching mid-session. `127.0.0.1` remains the canonical address used by `local:dev`. The first run downloads images and takes several minutes.
 
-`local:setup` writes these to the untracked `.env.local`, from `supabase status`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`.
+`local:setup` writes these to the untracked `.env.local`, from `supabase status`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `NEXT_PUBLIC_SITE_URL`. It also sets `JINGLEBUDDY_LOCAL_PARENT_EMAIL` to the synthetic adult seed address; the sign-in page uses this only outside production and leaves the field editable.
 
 Seeded data:
 
@@ -30,47 +30,39 @@ Seeded data:
 
 ## Sign in
 
-1. Open http://127.0.0.1:3000/sign-in (or http://localhost:3000/sign-in if you started with `npm run dev`) and enter the seeded email.
-2. Open the local mail inbox at http://127.0.0.1:54324. No real email is sent.
-3. Click the link in the message **in the same browser profile** that asked for it.
+1. Open http://127.0.0.1:3000/sign-in (or http://localhost:3000/sign-in if you started with `npm run dev`).
+2. The local synthetic adult email is prefilled. It remains editable.
+3. Submit **Email me a sign-in link**.
+4. Open the local mail inbox at http://127.0.0.1:54324. No real email is sent.
+5. Click the link in the **same browser profile** that asked for it. A successful sign-in returns to `/parent`; the parent page still enforces adult session, active household membership, and trusted-device requirements.
 
 ## Trust the first device
 
-A new device is normally approved from a trusted one, so the first needs a local command.
+A new device is normally approved from an existing trusted device, so the first device needs a one-time local-only bootstrap approval. The request and claim still use the normal in-app workflow.
 
-Until the parent app screens (PR #137) are merged, run this in the browser console on the same local app address you used to sign in:
-
-```js
-const post = (path, body) =>
-  fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
-    .then(async (r) => console.log(r.status, await r.json()));
-const installationId = crypto.randomUUID().replaceAll("-", "") + crypto.randomUUID().replaceAll("-", "");
-await post("/api/devices/pairing-request", { intendedMode: "parent", installationId });
-```
-
-With PR #137, use **Create pairing request** on `/parent` instead.
-
-Within 5 minutes, approve it in a terminal:
+1. Sign in on the first browser profile and open `/parent`.
+2. Under **Pair this parent device**, choose a display name and click **Create pairing request**.
+3. Copy the displayed **Request ID**. Keep the one-time token private; the token is needed to finish pairing on this same browser.
+4. In the WSL terminal, run the local-only approval command:
 
 ```bash
 npm run local:trust-device -- <requestId>
 ```
 
-Then claim it in the same browser (`post("/api/devices/pairing-claim", { token: "<token>" })`, or **Check approval and finish pairing**).
+5. Return to the same browser and click **Check approval and finish pairing**.
 
-The command only approves the request. The credential is issued and validated by the same code as any other device. It refuses if the household already has a trusted parent device.
+The command approves only the pending, unexpired first parent-device request when the household has no trusted parent device. It does not issue or expose the device credential; the browser completes the claim through the normal application endpoint. It refuses if a trusted parent device already exists.
 
-## Pair a second device
+## Pair a second parent device
 
-Open a separate browser profile (a private window works) as device B.
+Use two separate browser profiles (a private window works). Both profiles sign in independently using the synthetic adult account.
 
-1. **B:** create a pairing request as above. No sign-in is needed.
-2. **A** (signed in): approve it.
-   ```js
-   await post("/api/parent/devices/pairing-approve", {
-     householdId: "11111111-1111-4111-8111-111111111111", requestId: "<requestId>", token: "<token>" });
-   ```
-3. **B:** claim it with `post("/api/devices/pairing-claim", { token: "<token>" })`.
+1. **Device B:** sign in, open `/parent`, and click **Create pairing request** under **Pair this parent device**. Copy the Request ID and one-time token. Keep the token private.
+2. **Device A:** while signed in and already paired, open `/parent`. Under **Approve another parent device**, enter B's Request ID and one-time token, then click **Approve parent device**.
+3. **Device B:** return to its pairing request and click **Check approval and finish pairing**.
+4. **Device A:** confirm B appears under **Trusted parent devices**. You can rename B or revoke its access from this section. The currently active device cannot revoke itself.
+
+The pairing request expires. If it does, create a new request from B. Do not paste pairing tokens into browser consoles or share them in logs/issues.
 
 ## Reset and reseed
 
