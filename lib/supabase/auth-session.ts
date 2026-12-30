@@ -69,7 +69,11 @@ export async function resolveActiveAdultHouseholdContext(
         options.sessionKey !== undefined
           ? options.sessionKey
           : await readAdultSessionKeyFromCookies();
-      const sessionValid = await validateAdultSession(supabase, rawKey, {
+      // The runtime guard above proves rpc is present. Narrow to the concrete
+      // Supabase RPC signature because Partial<Pick<...>> otherwise preserves
+      // an optional method type that is incompatible with validateAdultSession.
+      const rpcClient = supabase as Pick<SupabaseClient, "rpc">;
+      const sessionValid = await validateAdultSession(rpcClient, rawKey, {
         touch: true,
       });
       if (!sessionValid) return null;
