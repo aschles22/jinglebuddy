@@ -416,6 +416,8 @@ AS $$
 DECLARE
   v_created_at timestamptz;
   v_request private.parent_pin_recovery_requests%ROWTYPE;
+  v_failures integer;
+  v_locked_until timestamptz;
 BEGIN
   IF NOT private.parent_pin_recovery_context_valid(
     p_user_id, p_household_id, p_approving_device_id, p_approving_session_key_hash
@@ -438,10 +440,12 @@ BEGIN
   VALUES (p_user_id, p_approving_device_id)
   ON CONFLICT (user_id, device_id) DO NOTHING;
 
-  IF EXISTS (
-    SELECT 1 FROM private.parent_pin_recovery_rate_limits
-    WHERE user_id = p_user_id AND device_id = p_approving_device_id AND locked_until > now()
-  ) THEN
+  SELECT approval_failures, locked_until
+  INTO v_failures, v_locked_until
+  FROM private.parent_pin_recovery_rate_limits
+  WHERE user_id = p_user_id AND device_id = p_approving_device_id
+  FOR UPDATE;
+  IF v_failures >= 8 AND v_locked_until > now() THEN
     RAISE EXCEPTION 'Parent PIN recovery attempt rate limit exceeded' USING ERRCODE = '54000';
   END IF;
 
