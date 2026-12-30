@@ -2,6 +2,7 @@ import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { resolveAuthenticatedAdult } from "@/lib/supabase/auth-session";
 
 export async function createSupabaseServerClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -42,7 +43,5 @@ export async function createSupabaseServerClient() {
 
 export async function getAuthenticatedAdult() {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) return null;
-  return data.user;
+  return resolveAuthenticatedAdult(supabase);
 }
