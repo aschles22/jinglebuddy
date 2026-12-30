@@ -6,7 +6,7 @@ import {
   readParentStepUpTokenFromCookies,
 } from "@/lib/supabase/parent-pin";
 import { readDeviceCredentialFromCookies } from "@/lib/supabase/device-credentials";
-import { validateDeviceCredentialViaServiceStrict } from "@/lib/supabase/device-credential-registry";
+import { validateParentDeviceCredentialViaServiceStrict } from "@/lib/supabase/device-credential-registry";
 import {
   readAdultSessionKeyFromCookies,
   sessionKeyHashForRpc,
@@ -30,7 +30,7 @@ export async function resolveParentPinContext(householdId: string) {
   if (!rawDeviceCredential) return null;
 
   const service = createSupabaseServiceRoleClient();
-  const device = await validateDeviceCredentialViaServiceStrict(
+  const device = await validateParentDeviceCredentialViaServiceStrict(
     service,
     rawDeviceCredential,
   );
