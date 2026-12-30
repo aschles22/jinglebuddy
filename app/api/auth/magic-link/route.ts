@@ -25,22 +25,21 @@ export async function POST(request: Request) {
     return privateAuthResponse(NextResponse.json({ error: "Enter a valid email address." }, { status: 400 }));
   }
 
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
     return privateAuthResponse(NextResponse.json({ error: "Enter a valid email address." }, { status: 400 }));
   }
 
   try {
     const supabase = await createSupabaseServerClient();
-    const { error } = await supabase.auth.signInWithOtp({
+    await supabase.auth.signInWithOtp({
       email,
       options: {
         shouldCreateUser: false,
         emailRedirectTo: new URL("/auth/callback?next=%2Fauth%2Fcomplete", siteUrl).toString(),
       },
     });
-    if (error) {
-      return privateAuthResponse(NextResponse.json({ error: "We couldn't send a sign-in link. Please try again later." }, { status: 502 }));
-    }
+    // Supabase may return an error for an unknown or ineligible address.
+    // Keep the response identical to avoid exposing account existence.
   } catch {
     return privateAuthResponse(NextResponse.json({ error: "Sign-in is temporarily unavailable." }, { status: 503 }));
   }
