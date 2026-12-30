@@ -12,7 +12,8 @@
 
 ```bash
 npm run local:setup   # start Supabase, apply migrations, write .env.local, seed
-npm run local:dev     # app at http://127.0.0.1:3000\n# or npm run dev       # app at http://localhost:3000
+npm run local:dev     # app at http://127.0.0.1:3000
+# or npm run dev       # app at http://localhost:3000
 ```
 
 Both `http://127.0.0.1:3000` and `http://localhost:3000` are supported for local development. Magic links return to the same hostname that requested them; the two hostnames have separate browser cookies, so keep a test session on one address rather than switching mid-session. `127.0.0.1` remains the canonical address used by `local:dev`. The first run downloads images and takes several minutes.
