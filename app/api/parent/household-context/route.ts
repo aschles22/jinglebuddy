@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { privateAuthResponse } from "@/lib/supabase/auth-response";
-import { resolveActiveAdultHouseholdContext } from "@/lib/supabase/auth-session";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { privateAuthResponse } from "../../../../lib/supabase/auth-response";
+import { resolveActiveAdultHouseholdContext } from "../../../../lib/supabase/auth-session";
+import { createSupabaseServerClient } from "../../../../lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
