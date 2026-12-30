@@ -4,9 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 /**
  * Pure household-device credential helpers (Issue #75 Slice 4).
  *
- * Device mutation RPCs (issue / revoke / revoke-all) are service_role-only.
- * Callers must prove identity and application session on the server before
- * invoking these helpers with a service-role client.
+ * Device mutation RPCs (issue / revoke / revoke-all) and device validation are
+ * service_role-only. Callers must prove identity on the server first.
  */
 
 export type ValidatedDevice = {
@@ -37,8 +36,12 @@ function sessionKeyHashParam(rawKey: string): string {
 
 type RpcClient = Pick<SupabaseClient, "rpc">;
 
+/**
+ * Adult server path for device validation (service-role client required).
+ * Mutates last_seen_at / rolling_expires_at; not granted to authenticated.
+ */
 export async function validateDeviceCredential(
-  supabase: RpcClient,
+  serviceRoleClient: RpcClient,
   rawToken: string | undefined | null,
 ): Promise<ValidatedDevice | null> {
   if (!rawToken || typeof rawToken !== "string" || rawToken.length < 16) {
@@ -46,7 +49,7 @@ export async function validateDeviceCredential(
   }
 
   try {
-    const { data, error } = await supabase.rpc("validate_device_credential", {
+    const { data, error } = await serviceRoleClient.rpc("validate_device_credential", {
       p_credential_hash: credentialHashParam(rawToken),
     });
     if (error || !data) return null;
