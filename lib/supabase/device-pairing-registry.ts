@@ -81,7 +81,9 @@ export async function createDevicePairingRequest(
   const rawToken = generatePairingToken();
   if (!options.installationId || !/^[A-Za-z0-9_-]{40,64}$/.test(options.installationId)) return null;
   const installationHash = rateBucketHashFromFingerprint(options.installationId);
-  const rateBucket = options.rateBucketFingerprint\n    ? rateBucketHashFromFingerprint(options.rateBucketFingerprint)\n    : installationHash;
+  const rateBucket = options.rateBucketFingerprint
+    ? rateBucketHashFromFingerprint(options.rateBucketFingerprint)
+    : installationHash;
 
   try {
     const { data, error } = await serviceRoleClient.rpc("create_device_pairing_request", {
