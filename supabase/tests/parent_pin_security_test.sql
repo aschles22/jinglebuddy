@@ -2,7 +2,7 @@
 -- Synthetic fixtures only. Transaction rolled back.
 BEGIN;
 
-SELECT plan(21);
+SELECT plan(22);
 
 INSERT INTO auth.users (id, aud, role, email)
 VALUES ('b1000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'pin-parent@example.invalid');
@@ -204,6 +204,14 @@ SELECT ok(
     'b5000000-0000-4000-8000-000000000001'
   )),
   'repeated failures trigger a temporary account/device lockout'
+);
+
+SELECT ok(
+  NOT (SELECT allowed FROM public.reserve_parent_pin_attempt(
+    'b1000000-0000-4000-8000-000000000001',
+    'b5000000-0000-4000-8000-000000000002'
+  )),
+  'account-wide lockout prevents distributed guessing from another device'
 );
 
 SELECT public.record_parent_pin_success(

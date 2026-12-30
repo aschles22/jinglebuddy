@@ -6,26 +6,66 @@ export type ParentPinEnvelope =
   | { ok: true; householdId: string; pin: string }
   | { ok: false; status: number; error: string };
 
+async function readBoundedBody(request: Request): Promise<string | null> {
+  if (!request.body) return null;
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > MAX_BODY_BYTES) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
 export async function parseParentPinEnvelope(
   request: Request,
 ): Promise<ParentPinEnvelope> {
-  if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
+  const contentType = request.headers.get("content-type")
+    ?.split(";")[0]
+    .trim()
+    .toLowerCase();
+  if (contentType !== "application/json") {
     return { ok: false, status: 400, error: "A JSON request body is required." };
   }
 
-  const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (contentLength > MAX_BODY_BYTES) {
-    return { ok: false, status: 413, error: "Request body is too large." };
+  const contentLength = request.headers.get("content-length");
+  if (contentLength !== null) {
+    if (!/^\d+$/.test(contentLength)) {
+      return { ok: false, status: 400, error: "Invalid content length." };
+    }
+    if (Number(contentLength) > MAX_BODY_BYTES) {
+      return { ok: false, status: 413, error: "Request body is too large." };
+    }
   }
 
-  let raw: string;
-  try {
-    raw = await request.text();
-  } catch {
-    return { ok: false, status: 400, error: "Invalid request body." };
-  }
-  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
-    return { ok: false, status: 413, error: "Request body is too large." };
+  const raw = await readBoundedBody(request);
+  if (raw === null) {
+    return { ok: false, status: 413, error: "Request body is too large or invalid." };
   }
 
   let body: unknown;

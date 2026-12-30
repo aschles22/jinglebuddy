@@ -63,8 +63,9 @@ describe("parent PIN request boundary", () => {
     expect(result.ok).toBe(false);
   });
 
-  it("rejects non-JSON bodies and oversized payloads", async () => {
+  it("rejects non-JSON bodies, JSONP MIME types, and oversized payloads", async () => {
     expect((await parseParentPinEnvelope(request("pin=123456", "text/plain"))).ok).toBe(false);
+    expect((await parseParentPinEnvelope(request({ householdId: "11111111-1111-4111-8111-111111111111", pin: "123456" }, "application/jsonp"))).ok).toBe(false);
     const oversized = new Request("https://jinglebuddy.test", {
       method: "POST",
       headers: { "content-type": "application/json" },
