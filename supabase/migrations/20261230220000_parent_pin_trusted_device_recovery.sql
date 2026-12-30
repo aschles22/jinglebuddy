@@ -414,7 +414,6 @@ AS $$
 DECLARE
   v_created_at timestamptz;
   v_request private.parent_pin_recovery_requests%ROWTYPE;
-  v_failures integer;
 BEGIN
   IF NOT private.parent_pin_recovery_context_valid(
     p_user_id, p_household_id, p_approving_device_id, p_approving_session_key_hash
@@ -487,6 +486,9 @@ BEGIN
         locked_until = CASE WHEN approval_failures + 1 >= 8
           THEN now() + interval '15 minutes' ELSE locked_until END
     WHERE user_id = p_user_id AND device_id = p_approving_device_id;
+    INSERT INTO private.parent_pin_recovery_audit_events(
+      event_type, user_id, household_id, device_id, request_id
+    ) VALUES ('approval_rejected', p_user_id, p_household_id, p_approving_device_id, p_request_id);
     RETURN false;
   END IF;
 
