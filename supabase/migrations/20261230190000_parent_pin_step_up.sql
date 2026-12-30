@@ -272,7 +272,7 @@ RETURNS void
 LANGUAGE sql
 SECURITY DEFINER
 SET search_path = pg_catalog
-AS $
+AS $$
   UPDATE private.parent_pin_rate_limits
   SET failed_attempts = 0,
       failure_window_started_at = now(),
