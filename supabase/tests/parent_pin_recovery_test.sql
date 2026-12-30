@@ -2,7 +2,7 @@
 -- Synthetic fixtures only; transaction is rolled back.
 BEGIN;
 
-SELECT plan(21);
+SELECT plan(23);
 
 INSERT INTO auth.users (id, aud, role, email)
 VALUES
@@ -10,7 +10,9 @@ VALUES
   ('c1000000-0000-4000-8000-000000000002', 'authenticated', 'authenticated', 'other-parent@example.invalid');
 
 INSERT INTO public.households (id, time_zone)
-VALUES ('c2000000-0000-4000-8000-000000000001', 'America/New_York');
+VALUES
+  ('c2000000-0000-4000-8000-000000000001', 'America/New_York'),
+  ('c2000000-0000-4000-8000-000000000002', 'America/Chicago');
 
 INSERT INTO public.household_members (id, household_id, user_id, status, revoked_at)
 VALUES
@@ -19,7 +21,10 @@ VALUES
    'c1000000-0000-4000-8000-000000000001', 'active', NULL),
   ('c3000000-0000-4000-8000-000000000002',
    'c2000000-0000-4000-8000-000000000001',
-   'c1000000-0000-4000-8000-000000000002', 'active', NULL);
+   'c1000000-0000-4000-8000-000000000002', 'active', NULL),
+  ('c3000000-0000-4000-8000-000000000003',
+   'c2000000-0000-4000-8000-000000000002',
+   'c1000000-0000-4000-8000-000000000001', 'active', NULL);
 
 INSERT INTO public.household_devices (
   id, household_id, credential_hash, paired_by_user_id,
@@ -41,7 +46,11 @@ VALUES
   ('c4000000-0000-4000-8000-000000000004',
    'c2000000-0000-4000-8000-000000000001', decode(repeat('44',32),'hex'),
    'c1000000-0000-4000-8000-000000000001', now(), now(),
-   now() + interval '20 days', now() + interval '80 days', NULL, 'kid', 'Kid device');
+   now() + interval '20 days', now() + interval '80 days', NULL, 'kid', 'Kid device'),
+  ('c4000000-0000-4000-8000-000000000005',
+   'c2000000-0000-4000-8000-000000000002', decode(repeat('45',32),'hex'),
+   'c1000000-0000-4000-8000-000000000001', now(), now(),
+   now() + interval '20 days', now() + interval '80 days', NULL, 'parent', 'Other household device');
 
 INSERT INTO private.adult_sessions (
   id, user_id, session_key_hash, created_at, last_activity_at, absolute_expires_at, revoked_at
@@ -55,6 +64,9 @@ VALUES
    now(), now(), now() + interval '7 days', NULL),
   ('c5000000-0000-4000-8000-000000000003',
    'c1000000-0000-4000-8000-000000000002', decode(repeat('53',32),'hex'),
+   now(), now(), now() + interval '7 days', NULL),
+  ('c5000000-0000-4000-8000-000000000004',
+   'c1000000-0000-4000-8000-000000000001', decode(repeat('54',32),'hex'),
    now(), now(), now() + interval '7 days', NULL);
 
 INSERT INTO private.parent_pins(user_id, password_hash, version)
@@ -115,6 +127,12 @@ SELECT public.bind_adult_session_to_parent_device(
   decode(repeat('53',32),'hex'),
   'c2000000-0000-4000-8000-000000000001',
   'c4000000-0000-4000-8000-000000000003'
+);
+SELECT public.bind_adult_session_to_parent_device(
+  'c1000000-0000-4000-8000-000000000001',
+  decode(repeat('54',32),'hex'),
+  'c2000000-0000-4000-8000-000000000002',
+  'c4000000-0000-4000-8000-000000000005'
 );
 
 SELECT ok(
@@ -216,6 +234,28 @@ SELECT ok(
 );
 
 SELECT ok(
+  NOT public.approve_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000002',
+    decode(repeat('51',32),'hex'),
+    (SELECT id FROM private.parent_pin_recovery_requests WHERE token_hash = decode(repeat('71',32),'hex'))
+  ),
+  'requester session cannot be replayed as the approving device session'
+);
+
+SELECT ok(
+  NOT public.approve_parent_pin_recovery_request(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000002',
+    'c4000000-0000-4000-8000-000000000005',
+    decode(repeat('54',32),'hex'),
+    (SELECT id FROM private.parent_pin_recovery_requests WHERE token_hash = decode(repeat('71',32),'hex'))
+  ),
+  'approval cannot cross household boundaries'
+);
+
+SELECT ok(
   public.approve_parent_pin_recovery_request(
     'c1000000-0000-4000-8000-000000000001',
     'c2000000-0000-4000-8000-000000000001',
@@ -254,7 +294,7 @@ SELECT ok(
 SELECT is(
   (SELECT count(*)::integer FROM private.parent_pin_recovery_audit_events
    WHERE user_id = 'c1000000-0000-4000-8000-000000000001'),
-  4,
+  5,
   'request, rejected approval, approval, and completion are audited without secrets'
 );
 
