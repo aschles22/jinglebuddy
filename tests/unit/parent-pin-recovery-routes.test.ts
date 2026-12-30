@@ -66,6 +66,7 @@ describe("trusted-device parent PIN recovery routes", () => {
       if (name === "create_parent_pin_recovery_request") {
         return { data: [{ request_id: requestId, expires_at: "2026-12-30T18:15:00Z" }], error: null };
       }
+      if (name === "complete_parent_pin_recovery") return { data: 2, error: null };
       if (name === "list_parent_pin_recovery_notifications") {
         return { data: [{ event_type: "requested", request_id: requestId, device_id: context.deviceId, occurred_at: "2026-12-30T18:00:00Z" }], error: null };
       }
