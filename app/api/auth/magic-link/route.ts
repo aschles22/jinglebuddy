@@ -22,16 +22,16 @@ export async function POST(request: Request) {
   }
 
   let email = "";
-  let next = "/auth/complete";
+  let next = "/parent";
   try {
     const form = await request.formData();
     email = String(form.get("email") ?? "").trim().toLowerCase();
-    next = safeInternalPath(String(form.get("next") ?? "/auth/complete"));
+    next = safeInternalPath(String(form.get("next") ?? "/parent"));
   } catch {
     return privateAuthResponse(NextResponse.json({ error: "Enter a valid email address." }, { status: 400 }));
   }
 
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
     return privateAuthResponse(NextResponse.json({ error: "Enter a valid email address." }, { status: 400 }));
   }
 
@@ -46,8 +46,6 @@ export async function POST(request: Request) {
         emailRedirectTo: callback.toString(),
       },
     });
-    // Supabase may return an error for an unknown or ineligible address.
-    // Keep the response identical to avoid exposing account existence.
   } catch {
     return privateAuthResponse(NextResponse.json({ error: "Sign-in is temporarily unavailable." }, { status: 503 }));
   }
