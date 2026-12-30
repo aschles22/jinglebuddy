@@ -1,7 +1,7 @@
 -- Issue #74: compare the live catalog privilege surface with the approved baseline.
--- Slice 4 (#75), Kid Mode submission (#85), and parent PIN step-up: seventeen public operation-specific RPCs.
--- Only validate_adult_session remains authenticated. Device/session/PIN mutations are service_role-only.
--- Fourteen private functions; ten SECURITY DEFINER implementations.
+-- Slice 4 (#75), Kid Mode, parent PIN, and device pairing (#85): twenty-six public operation-specific RPCs.
+-- Only validate_adult_session remains authenticated. Device/session/PIN/pairing mutations are service_role-only.
+-- Nineteen private functions; fifteen SECURITY DEFINER implementations.
 BEGIN;
 SELECT plan(27);
 
@@ -82,8 +82,9 @@ SELECT is((
       'register_adult_session', 'validate_adult_session', 'revoke_all_adult_sessions_for_caller',
       'revoke_adult_session', 'validate_device_credential', 'revoke_household_device',
       'issue_household_device', 'validate_device_credential_server',
-      'revoke_all_household_devices_for_caller', 'submit_mission_for_device','establish_parent_pin','get_parent_pin_hash','reserve_parent_pin_attempt','record_parent_pin_failure','record_parent_pin_success','create_parent_step_up','validate_parent_step_up')
-), 17, 'seventeen approved session/device, Kid Mode, and parent PIN public RPC wrappers exist');
+      'revoke_all_household_devices_for_caller', 'submit_mission_for_device','establish_parent_pin','get_parent_pin_hash','reserve_parent_pin_attempt','record_parent_pin_failure','record_parent_pin_success','create_parent_step_up','validate_parent_step_up',
+      'create_device_pairing_request','approve_device_pairing_request','claim_device_pairing_request','cancel_device_pairing_request','list_household_devices','validate_kid_device_credential_server','revoke_device_after_failed_claim','rename_household_device')
+), 26, 'twenty-six approved session/device, Kid Mode, parent PIN, and pairing public RPC wrappers exist');
 
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
@@ -92,7 +93,8 @@ SELECT is((
       'register_adult_session', 'validate_adult_session', 'revoke_all_adult_sessions_for_caller',
       'revoke_adult_session', 'validate_device_credential', 'revoke_household_device',
       'issue_household_device', 'validate_device_credential_server',
-      'revoke_all_household_devices_for_caller', 'submit_mission_for_device','establish_parent_pin','get_parent_pin_hash','reserve_parent_pin_attempt','record_parent_pin_failure','record_parent_pin_success','create_parent_step_up','validate_parent_step_up')
+      'revoke_all_household_devices_for_caller', 'submit_mission_for_device','establish_parent_pin','get_parent_pin_hash','reserve_parent_pin_attempt','record_parent_pin_failure','record_parent_pin_success','create_parent_step_up','validate_parent_step_up',
+      'create_device_pairing_request','approve_device_pairing_request','claim_device_pairing_request','cancel_device_pairing_request','list_household_devices','validate_kid_device_credential_server','revoke_device_after_failed_claim','rename_household_device')
 ), 0, 'no unreviewed public functions exist beyond approved operation RPCs');
 
 SELECT is((
@@ -110,13 +112,13 @@ SELECT is((
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'private'
-), 14, 'private schema contains the fourteen reviewed functions');
+), 23, 'private schema contains the twenty-three reviewed functions');
 
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
   WHERE n.nspname = 'private' AND p.prosecdef
-), 10, 'exactly ten private SECURITY DEFINER session/device, Kid Mode, and parent PIN implementations');
+), 19, 'exactly nineteen private SECURITY DEFINER session/device, Kid Mode, parent PIN, and pairing implementations');
 
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
@@ -153,8 +155,17 @@ SELECT ok(
   AND NOT has_function_privilege('authenticated', 'public.record_parent_pin_failure(uuid,uuid)', 'EXECUTE')
   AND NOT has_function_privilege('authenticated', 'public.record_parent_pin_success(uuid,uuid)', 'EXECUTE')
   AND NOT has_function_privilege('authenticated', 'public.create_parent_step_up(uuid,uuid,uuid,bytea,bytea)', 'EXECUTE')
-  AND NOT has_function_privilege('authenticated', 'public.validate_parent_step_up(uuid,uuid,uuid,bytea,bytea)', 'EXECUTE'),
-  'register, device validate, session revoke, and device mutation RPCs are not granted to authenticated'
+  AND NOT has_function_privilege('authenticated', 'public.validate_parent_step_up(uuid,uuid,uuid,bytea,bytea)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.create_device_pairing_request(bytea,text,text,bytea)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.create_device_pairing_request(bytea,text,text,bytea,bytea)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.validate_kid_device_credential_server(bytea)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.revoke_device_after_failed_claim(uuid)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.rename_household_device(uuid,bytea,uuid,uuid,text)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.approve_device_pairing_request(uuid,bytea,uuid,uuid,bytea)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.claim_device_pairing_request(bytea,bytea)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.cancel_device_pairing_request(uuid,bytea,uuid,uuid)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.list_household_devices(uuid,bytea,uuid)', 'EXECUTE'),
+  'register, device validate, session revoke, device mutation, and pairing RPCs are not granted to authenticated'
 );
 
 SELECT is((
@@ -165,7 +176,8 @@ SELECT is((
       'register_adult_session', 'validate_adult_session', 'revoke_all_adult_sessions_for_caller',
       'revoke_adult_session', 'validate_device_credential', 'revoke_household_device',
       'issue_household_device', 'validate_device_credential_server',
-      'revoke_all_household_devices_for_caller', 'submit_mission_for_device','establish_parent_pin','get_parent_pin_hash','reserve_parent_pin_attempt','record_parent_pin_failure','record_parent_pin_success','create_parent_step_up','validate_parent_step_up')
+      'revoke_all_household_devices_for_caller', 'submit_mission_for_device','establish_parent_pin','get_parent_pin_hash','reserve_parent_pin_attempt','record_parent_pin_failure','record_parent_pin_success','create_parent_step_up','validate_parent_step_up',
+      'create_device_pairing_request','approve_device_pairing_request','claim_device_pairing_request','cancel_device_pairing_request','list_household_devices','validate_kid_device_credential_server','revoke_device_after_failed_claim','rename_household_device')
 ), 0, 'authenticated has no EXECUTE on unreviewed public functions');
 
 SELECT is((

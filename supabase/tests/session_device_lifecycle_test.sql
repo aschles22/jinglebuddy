@@ -119,7 +119,6 @@ SELECT ok(
   'successful touch updates last_activity_at'
 );
 
--- Local sign-out revoke before register (register clears peer sessions).
 SELECT ok(
   private.revoke_adult_session(
     'a1000000-0000-4000-8000-000000000001'::uuid,
@@ -254,21 +253,21 @@ SELECT lives_ok(
 );
 
 SELECT ok(
-  NOT private.revoke_household_device(
+  private.revoke_household_device(
     'a1000000-0000-4000-8000-000000000001'::uuid,
     'a5000000-0000-4000-8000-000000000005'::uuid,
     decode(repeat('bb', 32), 'hex')
   ),
-  'adult cannot revoke a device paired by another adult'
+  'any active household adult can revoke a device paired by another adult'
 );
 
 SELECT ok(
-  private.revoke_household_device(
+  NOT private.revoke_household_device(
     'a1000000-0000-4000-8000-000000000002'::uuid,
     'a5000000-0000-4000-8000-000000000005'::uuid,
     decode(repeat('05', 32), 'hex')
   ),
-  'pairing adult can revoke their own device'
+  'already-revoked device cannot be revoked again'
 );
 
 SELECT ok(
