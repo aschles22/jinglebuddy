@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { display } from "@/components/fonts";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,7 @@ export default async function SignInPage({
 
   return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-6 py-12 text-landing-ink">
-      <h1 className="font-display text-3xl font-semibold text-landing-pine">Parent sign-in</h1>
+      <h1 className={`${display.className} text-3xl font-semibold text-landing-pine`}>Parent sign-in</h1>
       <p className="mt-3">Enter your email address and we’ll send a sign-in link if an account is eligible.</p>
       {error && <p role="alert" className="mt-4 text-landing-cranberry">That link may be invalid or expired. Request a new one.</p>}
       <form action="/api/auth/magic-link" method="post" className="mt-6 flex flex-col gap-3">
