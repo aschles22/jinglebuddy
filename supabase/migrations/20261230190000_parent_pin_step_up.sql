@@ -155,7 +155,6 @@ DECLARE
   v_row private.parent_pin_rate_limits%ROWTYPE;
   v_now timestamptz := now();
   v_retry integer := 0;
-  v_window_reset boolean;
 BEGIN
   IF p_user_id IS NULL OR p_device_id IS NULL THEN
     RAISE EXCEPTION 'Invalid rate-limit context' USING ERRCODE = '22023';
@@ -226,6 +225,10 @@ DECLARE
   v_failures integer;
   v_delay integer;
 BEGIN
+  IF p_user_id IS NULL OR p_device_id IS NULL THEN
+    RAISE EXCEPTION 'Invalid rate-limit context' USING ERRCODE = '22023';
+  END IF;
+
   FOREACH v_scope IN ARRAY ARRAY['account', 'device:' || p_device_id::text] LOOP
     INSERT INTO private.parent_pin_rate_limits(user_id, scope_key)
     VALUES (p_user_id, v_scope)
@@ -269,7 +272,7 @@ RETURNS void
 LANGUAGE sql
 SECURITY DEFINER
 SET search_path = pg_catalog
-AS $$
+AS $
   UPDATE private.parent_pin_rate_limits
   SET failed_attempts = 0,
       failure_window_started_at = now(),
@@ -365,21 +368,21 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION public.establish_parent_pin(uuid, uuid, uuid, bytea, text)
-  FROM PUBLIC, anon, authenticated;
+  FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.establish_parent_pin(uuid, uuid, uuid, bytea, text) TO service_role;
-REVOKE ALL ON FUNCTION public.get_parent_pin_hash(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.get_parent_pin_hash(uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.get_parent_pin_hash(uuid) TO service_role;
-REVOKE ALL ON FUNCTION public.reserve_parent_pin_attempt(uuid, uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.reserve_parent_pin_attempt(uuid, uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.reserve_parent_pin_attempt(uuid, uuid) TO service_role;
-REVOKE ALL ON FUNCTION public.record_parent_pin_failure(uuid, uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.record_parent_pin_failure(uuid, uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.record_parent_pin_failure(uuid, uuid) TO service_role;
-REVOKE ALL ON FUNCTION public.record_parent_pin_success(uuid, uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.record_parent_pin_success(uuid, uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.record_parent_pin_success(uuid, uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.create_parent_step_up(uuid, uuid, uuid, bytea, bytea)
-  FROM PUBLIC, anon, authenticated;
+  FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.create_parent_step_up(uuid, uuid, uuid, bytea, bytea) TO service_role;
 REVOKE ALL ON FUNCTION public.validate_parent_step_up(uuid, uuid, uuid, bytea, bytea)
-  FROM PUBLIC, anon, authenticated;
+  FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.validate_parent_step_up(uuid, uuid, uuid, bytea, bytea) TO service_role;
 
 REVOKE ALL ON FUNCTION private.parent_pin_context_is_valid(uuid, uuid, uuid, bytea)

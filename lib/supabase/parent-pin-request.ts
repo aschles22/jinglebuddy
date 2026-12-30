@@ -40,8 +40,8 @@ export async function parseParentPinEnvelope(
     typeof body !== "object" ||
     Array.isArray(body) ||
     Object.keys(body).length !== 2 ||
-    !Object.hasOwn(body, "householdId") ||
-    !Object.hasOwn(body, "pin")
+    !Object.prototype.hasOwnProperty.call(body, "householdId") ||
+    !Object.prototype.hasOwnProperty.call(body, "pin")
   ) {
     return { ok: false, status: 400, error: "Only householdId and pin are accepted." };
   }
