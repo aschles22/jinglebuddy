@@ -228,13 +228,13 @@ SELECT is(
 
 -- A: a newer QR request from the same installation supersedes only its own pending request.
 SELECT lives_ok(
-  $$$SELECT * FROM private.create_device_pairing_request(
+  $$SELECT * FROM private.create_device_pairing_request(
       decode(repeat('e1',32),'hex'),'kid','Install A',decode(repeat('f1',32),'hex'),decode(repeat('ee',32),'hex')
     )$$,
   'installation-bound pairing request can be created'
 );
 SELECT lives_ok(
-  $$$SELECT * FROM private.create_device_pairing_request(
+  $$SELECT * FROM private.create_device_pairing_request(
       decode(repeat('e2',32),'hex'),'kid','Install A',decode(repeat('f1',32),'hex'),decode(repeat('ee',32),'hex')
     )$$,
   'second request from same installation supersedes the pending request'
