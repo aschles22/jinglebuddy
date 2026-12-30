@@ -4,11 +4,12 @@ import { getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
 import { resolveActiveAdultHouseholdContext } from "@/lib/supabase/auth-session";
 import { readAdultSessionKeyFromCookies } from "@/lib/supabase/session-lifecycle";
 import { createSupabaseServerClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { renameHouseholdDevice } from "@/lib/supabase/device-pairing-registry";
+
 export const dynamic = "force-dynamic";
 const MAX_BODY_BYTES = 2048;
-type Body = { householdId?: unknown; requestId?: unknown; displayName?: unknown; deviceId?: unknown };
+type Body = { householdId?: unknown; deviceId?: unknown; displayName?: unknown };
 
-import { renameHouseholdDevice } from "@/lib/supabase/device-pairing-registry";
 export async function POST(request: Request) {
   let siteUrl: URL;
   try { siteUrl = getConfiguredSiteUrl(); } catch {
@@ -26,9 +27,11 @@ export async function POST(request: Request) {
   try { body = raw ? JSON.parse(raw) as Body : {}; } catch {
     return privateAuthResponse(NextResponse.json({ error: "Invalid JSON body." }, { status: 400 }));
   }
-  if (typeof body.householdId !== "string" || body.householdId.length < 32 ||
-      typeof body.deviceId !== "string" ||
-      body.deviceId.length < 32 || typeof body.displayName !== "string" || body.displayName.trim().length < 1 || body.displayName.length > 80) {
+  if (!body || typeof body !== "object" || Array.isArray(body) ||
+      Object.keys(body).some((key) => key !== "householdId" && key !== "deviceId" && key !== "displayName") ||
+      typeof body.householdId !== "string" || body.householdId.length < 32 ||
+      typeof body.deviceId !== "string" || body.deviceId.length < 32 ||
+      typeof body.displayName !== "string" || body.displayName.trim().length < 1 || body.displayName.length > 80) {
     return privateAuthResponse(NextResponse.json({ error: "Invalid device management request." }, { status: 400 }));
   }
   try {
@@ -38,7 +41,7 @@ export async function POST(request: Request) {
     const context = await resolveActiveAdultHouseholdContext(supabase, body.householdId, { sessionKey });
     if (!context) return privateAuthResponse(NextResponse.json({ error: "Active household access could not be verified." }, { status: 403 }));
     const service = createSupabaseServiceRoleClient();
-    const ok = await renameHouseholdDevice(service, context.userId, sessionKey, context.householdId, body.deviceId as string, body.displayName as string);
+    const ok = await renameHouseholdDevice(service, context.userId, sessionKey, context.householdId, body.deviceId, body.displayName);
     if (!ok) return privateAuthResponse(NextResponse.json({ error: "Device management operation was not accepted." }, { status: 409 }));
     return privateAuthResponse(NextResponse.json({ renamed: true }));
   } catch {
