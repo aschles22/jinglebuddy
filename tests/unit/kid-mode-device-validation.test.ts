@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { generateDeviceCredential, validateDeviceCredentialViaServiceStrict } from "../../lib/supabase/device-credential-registry";
+import { generateDeviceCredential, validateDeviceCredentialViaServiceStrict, validateParentDeviceCredentialViaServiceStrict } from "../../lib/supabase/device-credential-registry";
 
 const deviceId = "22222222-2222-4222-8222-222222222222";
 const householdId = "11111111-1111-4111-8111-111111111111";
@@ -45,5 +45,33 @@ describe("strict Kid Mode device validation", () => {
     await expect(
       validateDeviceCredentialViaServiceStrict({ rpc } as never, generateDeviceCredential()),
     ).rejects.toThrow("invalid response");
+  });
+});
+
+describe("strict parent-mode device validation", () => {
+  it("uses the parent-only server verifier and returns trusted identifiers", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: [{ device_id: deviceId, household_id: householdId }],
+      error: null,
+    });
+    await expect(
+      validateParentDeviceCredentialViaServiceStrict({ rpc } as never, generateDeviceCredential()),
+    ).resolves.toEqual({ deviceId, householdId });
+    expect(rpc).toHaveBeenCalledWith(
+      "validate_parent_device_credential_server",
+      expect.objectContaining({ p_credential_hash: expect.stringMatching(/^\\\\x[0-9a-f]{64}$/) }),
+    );
+  });
+
+  it("fails closed for invalid credentials and verifier errors", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: [], error: null });
+    await expect(validateParentDeviceCredentialViaServiceStrict({ rpc } as never, null)).resolves.toBeNull();
+    await expect(
+      validateParentDeviceCredentialViaServiceStrict({ rpc } as never, generateDeviceCredential()),
+    ).resolves.toBeNull();
+    const failed = vi.fn().mockResolvedValue({ data: null, error: new Error("database down") });
+    await expect(
+      validateParentDeviceCredentialViaServiceStrict({ rpc: failed } as never, generateDeviceCredential()),
+    ).rejects.toThrow("Parent device credential verification failed.");
   });
 });
