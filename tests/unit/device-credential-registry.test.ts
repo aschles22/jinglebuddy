@@ -7,6 +7,7 @@ import {
   validateDeviceCredentialViaService,
   revokeHouseholdDevice,
   issueHouseholdDevice,
+  revokeAllHouseholdDevicesForCaller,
   deviceCredentialCannotAuthorizeAdult,
 } from "../../lib/supabase/device-credential-registry";
 
@@ -204,6 +205,47 @@ describe("issueHouseholdDevice", () => {
       issueHouseholdDevice(
         { rpc } as unknown as Pick<SupabaseClient, "rpc">,
         householdId,
+        sessionKey,
+      ),
+    ).resolves.toBeNull();
+  });
+});
+
+describe("revokeAllHouseholdDevicesForCaller", () => {
+  const sessionKey = "sess_" + "c".repeat(40);
+
+  it("returns revoked count on success", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: 3, error: null });
+    await expect(
+      revokeAllHouseholdDevicesForCaller(
+        { rpc } as unknown as Pick<SupabaseClient, "rpc">,
+        sessionKey,
+      ),
+    ).resolves.toBe(3);
+    expect(rpc).toHaveBeenCalledWith(
+      "revoke_all_household_devices_for_caller",
+      expect.objectContaining({
+        p_session_key_hash: expect.stringMatching(/^\\x[0-9a-f]{64}$/),
+      }),
+    );
+  });
+
+  it("fails closed for missing session key", async () => {
+    const rpc = vi.fn();
+    await expect(
+      revokeAllHouseholdDevicesForCaller(
+        { rpc } as unknown as Pick<SupabaseClient, "rpc">,
+        "",
+      ),
+    ).resolves.toBeNull();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("fails closed on RPC error", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: new Error("x") });
+    await expect(
+      revokeAllHouseholdDevicesForCaller(
+        { rpc } as unknown as Pick<SupabaseClient, "rpc">,
         sessionKey,
       ),
     ).resolves.toBeNull();
