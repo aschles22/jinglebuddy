@@ -28,7 +28,7 @@ This is the repository-wide standard for ranking work and expressing real delive
 
 ### Issue creation and synchronization
 
-GitHub issue forms cannot pre-fill native issue-field values. The Project work item form therefore asks for Urgent / High / Medium / Low and a rationale. The workflow at .github/workflows/sync-issue-priority.yml copies that selection into the native Priority field when an issue is opened or edited. The field remains authoritative after creation; founders may change it directly in the issue sidebar at any time.
+GitHub issue forms cannot pre-fill native issue-field values. The Project work item form therefore asks for Urgent / High / Medium / Low and a rationale. The workflow at .github/workflows/sync-issue-priority.yml copies that selection into the native Priority field when an issue is opened. The field remains authoritative after creation; founders may change it directly in the issue sidebar at any time.
 
 The workflow uses the repository owner's existing Priority issue field (ID 52168624) and its existing Urgent / High / Medium / Low options. It does not create, rename, or modify account-level issue fields. If that field is renamed or its options change, update the workflow mapping before changing the issue form.
 
