@@ -250,10 +250,12 @@ export function ParentApplication({
                     ) : (
                       <>
                         <p className="font-semibold">{device.displayName || "Unnamed parent device"}</p>
-                        <p className="mt-1 text-sm text-stone-600">Paired {device.createdAt ? new Date(device.createdAt).toLocaleDateString() : "date unavailable"} · Last seen {device.lastSeenAt ? new Date(device.lastSeenAt).toLocaleString() : "not yet recorded"}</p>
+                        <p className="mt-1 text-sm text-stone-600">{device.revoked ? "Revoked" : "Active"} · Paired {device.createdAt ? new Date(device.createdAt).toLocaleDateString() : "date unavailable"} · Last seen {device.lastSeenAt ? new Date(device.lastSeenAt).toLocaleString() : "not yet recorded"}</p>
                         <div className="mt-3 flex flex-wrap gap-2">
-                          <button type="button" className={quiet} onClick={() => { setRenameId(device.deviceId); setRenameValue(device.displayName || ""); }}>Rename</button>
-                          <button type="button" className={quiet} disabled={busy || device.deviceId === pairedDeviceId} onClick={() => revokeDevice(device)}>Revoke access</button>
+                          {!device.revoked && <>
+                            <button type="button" className={quiet} onClick={() => { setRenameId(device.deviceId); setRenameValue(device.displayName || ""); }}>Rename</button>
+                            <button type="button" className={quiet} disabled={busy || device.deviceId === pairedDeviceId} onClick={() => revokeDevice(device)}>Revoke access</button>
+                          </>}
                         </div>
                         {device.deviceId === pairedDeviceId && <p className="mt-2 text-xs text-stone-500">This device is currently in use and cannot revoke itself from this screen.</p>}
                       </>
