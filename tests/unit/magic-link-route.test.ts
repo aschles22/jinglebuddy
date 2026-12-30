@@ -27,6 +27,13 @@ describe("POST /api/auth/magic-link", () => {
     const response = await POST(request(email));
     expect(response.status).toBe(303);
     expect(signInWithOtp).toHaveBeenCalledOnce();
+    expect(signInWithOtp).toHaveBeenCalledWith({
+      email,
+      options: {
+        shouldCreateUser: false,
+        emailRedirectTo: "http://127.0.0.1:3000/auth/callback?next=%2Fauth%2Fcomplete",
+      },
+    });
   });
 
   it.each(["not-an-email", "two words@example.com", "a@b"])("rejects %s", async (email) => {
