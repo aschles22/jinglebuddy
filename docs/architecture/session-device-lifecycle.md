@@ -30,3 +30,14 @@ Local, synthetic-data implementation. **Not production-ready.** No hosted change
 `POST /api/kid/device-context` — strict Origin; validates device cookie via service_role (updates activity). Not GET, because validation mutates rolling expiry.
 
 Kid Mode never receives direct database or RPC access.
+
+## Behavioral coverage (local only)
+
+| Guarantee | Where enforced / tested |
+| --- | --- |
+| Access token 1 hour | `supabase/config.jsonc` `auth.jwt_expiry = 3600`; unit test `access-token-config.test.ts` |
+| 12h inactivity / 7d absolute | `private.validate_adult_session`; pgTAP `session_device_lifecycle_test.sql` |
+| Device rolling / absolute / revoke | `private.validate_device_credential` + revoke RPCs; same pgTAP suite |
+| Local / global sign-out | `POST /api/auth/sign-out` and `sign-out-everywhere`; unit `sign-out-routes.test.ts` + pgTAP revoke path |
+
+All security tests use synthetic fixtures on the local Supabase stack. No hosted or production changes.
