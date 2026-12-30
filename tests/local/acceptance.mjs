@@ -145,6 +145,19 @@ try {
   assert.equal((await second.post("/api/parent/pin/verify", { householdId, pin: "864209" })).status, 403, "revoked device cannot use the PIN");
   assert.equal((await second.post("/api/parent/pin/recovery/request", { householdId })).status, 403, "revoked device cannot start recovery");
 
+  // The revoked device is still signed in to Auth, but cannot manage devices or let itself back in.
+  const again = await requestPairing(second);
+  const selfApproval = { householdId, requestId: again.requestId, token: again.token };
+  assert.equal((await second.post("/api/parent/devices/pairing-approve", selfApproval)).status, 403, "cannot approve itself");
+  assert.equal((await second.fetch(`/api/parent/devices?householdId=${householdId}`)).status, 403, "cannot list devices");
+  const target = inventory.devices.find((device) => device.deviceId !== secondDeviceId).deviceId;
+  assert.equal((await second.post("/api/parent/devices/revoke", { householdId, deviceId: target })).status, 403, "cannot revoke");
+
+  // Signed in, but with no device credential at all.
+  const bare = profile();
+  for (const [name, value] of first.jar) if (name !== "jb_device") bare.jar.set(name, value);
+  assert.equal((await bare.post("/api/parent/devices/pairing-approve", selfApproval)).status, 403, "sign-in alone cannot approve");
+
   console.log("Local bootstrap acceptance passed.");
 } finally {
   app.kill();

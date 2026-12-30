@@ -1,7 +1,7 @@
 -- Issue #74: compare the live catalog privilege surface with the approved baseline.
 -- Slice 4 (#75), Kid Mode, parent PIN, and device pairing (#85): thirty-five public operation-specific RPCs.
 -- Only validate_adult_session remains authenticated. Device/session/PIN/pairing mutations are service_role-only.
--- Twenty-six private functions; twenty-two SECURITY DEFINER implementations.
+-- Twenty-seven private functions; twenty-three SECURITY DEFINER implementations.
 BEGIN;
 SELECT plan(27);
 
@@ -112,13 +112,13 @@ SELECT is((
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'private'
-), 26, 'private schema contains the twenty-six reviewed functions');
+), 27, 'private schema contains the twenty-seven reviewed functions');
 
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
   WHERE n.nspname = 'private' AND p.prosecdef
-), 22, 'exactly twenty-two private SECURITY DEFINER session/device, Kid Mode, parent PIN, recovery, and pairing implementations');
+), 23, 'exactly twenty-three private SECURITY DEFINER session/device, Kid Mode, parent PIN, recovery, and pairing implementations');
 
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p

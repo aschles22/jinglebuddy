@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   getConfiguredSiteUrl: vi.fn(() => new URL("https://app.example.test")),
   readAdultSessionKeyFromCookies: vi.fn(),
-  resolveActiveAdultHouseholdContext: vi.fn(),
+  resolveParentPinContext: vi.fn(),
   createSupabaseServerClient: vi.fn(async () => ({})),
   createSupabaseServiceRoleClient: vi.fn(() => ({})),
   cancelDevicePairingRequest: vi.fn(),
@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/supabase/auth-redirect", () => ({ getConfiguredSiteUrl: mocks.getConfiguredSiteUrl }));
 vi.mock("@/lib/supabase/session-lifecycle", () => ({ readAdultSessionKeyFromCookies: mocks.readAdultSessionKeyFromCookies }));
-vi.mock("@/lib/supabase/auth-session", () => ({ resolveActiveAdultHouseholdContext: mocks.resolveActiveAdultHouseholdContext }));
+vi.mock("@/lib/supabase/parent-pin-context", () => ({ resolveParentPinContext: mocks.resolveParentPinContext }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: mocks.createSupabaseServerClient,
   createSupabaseServiceRoleClient: mocks.createSupabaseServiceRoleClient,
@@ -43,7 +43,7 @@ describe("parent device management API authorization boundaries", () => {
     vi.clearAllMocks();
     mocks.getConfiguredSiteUrl.mockReturnValue(new URL("https://app.example.test"));
     mocks.readAdultSessionKeyFromCookies.mockResolvedValue("verified-session-key");
-    mocks.resolveActiveAdultHouseholdContext.mockResolvedValue(context);
+    mocks.resolveParentPinContext.mockResolvedValue(context);
     mocks.cancelDevicePairingRequest.mockResolvedValue(true);
     mocks.renameHouseholdDevice.mockResolvedValue(true);
   });
@@ -53,7 +53,7 @@ describe("parent device management API authorization boundaries", () => {
       householdId, requestId, userId: "attacker", role: "parent", intendedMode: "parent",
     }));
     expect(response.status).toBe(400);
-    expect(mocks.resolveActiveAdultHouseholdContext).not.toHaveBeenCalled();
+    expect(mocks.resolveParentPinContext).not.toHaveBeenCalled();
     expect(mocks.cancelDevicePairingRequest).not.toHaveBeenCalled();
   });
 
@@ -62,7 +62,7 @@ describe("parent device management API authorization boundaries", () => {
       householdId, deviceId, displayName: "Kitchen tablet", userId: "attacker", role: "parent",
     }));
     expect(response.status).toBe(400);
-    expect(mocks.resolveActiveAdultHouseholdContext).not.toHaveBeenCalled();
+    expect(mocks.resolveParentPinContext).not.toHaveBeenCalled();
     expect(mocks.renameHouseholdDevice).not.toHaveBeenCalled();
   });
 
@@ -74,7 +74,7 @@ describe("parent device management API authorization boundaries", () => {
   });
 
   it("fails closed when active household membership cannot be verified for rename", async () => {
-    mocks.resolveActiveAdultHouseholdContext.mockResolvedValue(null);
+    mocks.resolveParentPinContext.mockResolvedValue(null);
     const response = await rename(post("/api/parent/devices/rename", { householdId, deviceId, displayName: "Kitchen tablet" }));
     expect(response.status).toBe(403);
     expect(mocks.renameHouseholdDevice).not.toHaveBeenCalled();
