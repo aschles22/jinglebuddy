@@ -161,3 +161,27 @@ export async function revokeHouseholdDevice(
 export function deviceCredentialCannotAuthorizeAdult(): true {
   return true;
 }
+
+/**
+ * Revoke every non-revoked household device in households where the caller
+ * has an active membership. Requires the specific application session key.
+ */
+export async function revokeAllHouseholdDevicesForCaller(
+  supabase: RpcClient,
+  sessionKey: string,
+): Promise<number | null> {
+  if (!sessionKey || typeof sessionKey !== "string" || sessionKey.length < 16) {
+    return null;
+  }
+
+  try {
+    const { data, error } = await supabase.rpc(
+      "revoke_all_household_devices_for_caller",
+      { p_session_key_hash: sessionKeyHashParam(sessionKey) },
+    );
+    if (error || typeof data !== "number") return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
