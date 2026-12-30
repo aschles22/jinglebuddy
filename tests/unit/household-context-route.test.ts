@@ -11,6 +11,10 @@ vi.mock("../../lib/supabase/server", () => ({
   createSupabaseServerClient: vi.fn(),
 }));
 
+vi.mock("../../lib/supabase/session-lifecycle", () => ({
+  readAdultSessionKeyFromCookies: vi.fn().mockResolvedValue(null),
+}));
+
 const householdId = "11111111-1111-4111-8111-111111111111";
 
 function request(path: string) {
@@ -42,7 +46,7 @@ describe("GET /api/parent/household-context", () => {
     expect(await response.json()).toEqual({
       error: "Active household access could not be verified.",
     });
-    expect(resolveActiveAdultHouseholdContext).toHaveBeenCalledWith({}, householdId);
+    expect(resolveActiveAdultHouseholdContext).toHaveBeenCalledWith({}, householdId, { sessionKey: null });
     expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 
@@ -77,7 +81,7 @@ describe("GET /api/parent/household-context", () => {
 
     expect(response.status).toBe(200);
     expect(resolveActiveAdultHouseholdContext).toHaveBeenCalledOnce();
-    expect(resolveActiveAdultHouseholdContext).toHaveBeenCalledWith({}, householdId);
+    expect(resolveActiveAdultHouseholdContext).toHaveBeenCalledWith({}, householdId, { sessionKey: null });
     const body = await response.json();
     expect(body).toEqual({ authorized: true, householdId });
     expect(body).not.toHaveProperty("userId");
@@ -93,7 +97,7 @@ describe("GET /api/parent/household-context", () => {
 
     expect(response.status).toBe(403);
     expect(resolveActiveAdultHouseholdContext).toHaveBeenCalledOnce();
-    expect(resolveActiveAdultHouseholdContext).toHaveBeenCalledWith({}, "not-a-uuid");
+    expect(resolveActiveAdultHouseholdContext).toHaveBeenCalledWith({}, "not-a-uuid", { sessionKey: null });
     expect(await response.json()).toEqual({
       error: "Active household access could not be verified.",
     });

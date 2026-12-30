@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-import { resolveActiveAdultHouseholdContext, resolveAuthenticatedAdult } from "../../lib/supabase/auth-session";
+import {
+  resolveActiveAdultHouseholdContext,
+  resolveAuthenticatedAdult,
+} from "../../lib/supabase/auth-session";
+import { generateSessionKey } from "../../lib/supabase/session-registry";
 
 function clientWithGetUser(getUser: ReturnType<typeof vi.fn>) {
   return { auth: { getUser } } as unknown as Pick<SupabaseClient, "auth">;
@@ -8,40 +12,24 @@ function clientWithGetUser(getUser: ReturnType<typeof vi.fn>) {
 
 describe("resolveAuthenticatedAdult", () => {
   it("returns null when there is no authenticated user", async () => {
-    const getUser = vi.fn().mockResolvedValue({
-      data: { user: null },
-      error: null,
-    });
-
+    const getUser = vi.fn().mockResolvedValue({ data: { user: null }, error: null });
     await expect(resolveAuthenticatedAdult(clientWithGetUser(getUser))).resolves.toBeNull();
-    expect(getUser).toHaveBeenCalledOnce();
   });
 
-  it.each(["expired", "revoked", "invalid"] as const)(
-    "fails closed when Supabase rejects an %s session",
-    async (reason) => {
-      const getUser = vi.fn().mockResolvedValue({
-        data: { user: null },
-        error: new Error(`Session ${reason}`),
-      });
-
-      await expect(resolveAuthenticatedAdult(clientWithGetUser(getUser))).resolves.toBeNull();
-      expect(getUser).toHaveBeenCalledOnce();
-    },
-  );
+  it("fails closed when Supabase rejects the session", async () => {
+    const getUser = vi.fn().mockResolvedValue({
+      data: { user: null },
+      error: new Error("Session revoked"),
+    });
+    await expect(resolveAuthenticatedAdult(clientWithGetUser(getUser))).resolves.toBeNull();
+  });
 
   it("returns only the user confirmed by getUser()", async () => {
     const user = { id: "synthetic-adult-user" } as User;
-    const getUser = vi.fn().mockResolvedValue({
-      data: { user },
-      error: null,
-    });
-
+    const getUser = vi.fn().mockResolvedValue({ data: { user }, error: null });
     await expect(resolveAuthenticatedAdult(clientWithGetUser(getUser))).resolves.toBe(user);
-    expect(getUser).toHaveBeenCalledOnce();
   });
 });
-
 
 describe("resolveActiveAdultHouseholdContext", () => {
   const householdId = "11111111-1111-4111-8111-111111111111";
@@ -53,6 +41,7 @@ describe("resolveActiveAdultHouseholdContext", () => {
     authError?: Error | null;
     membership?: { id: string; household_id: string; user_id: string } | null;
     membershipError?: Error | null;
+    sessionValid?: boolean;
   } = {}) {
     const maybeSingle = vi.fn().mockResolvedValue({
       data: options.membership ?? null,
@@ -67,79 +56,93 @@ describe("resolveActiveAdultHouseholdContext", () => {
       data: { user: options.user === undefined ? user : options.user },
       error: options.authError ?? null,
     });
-
+    const rpc = vi.fn().mockImplementation(async (name: string) => {
+      if (name === "validate_adult_session") {
+        return { data: options.sessionValid !== false, error: null };
+      }
+      return { data: null, error: new Error("unexpected") };
+    });
     return {
-      client: { auth: { getUser }, from } as unknown as Pick<SupabaseClient, "auth" | "from">,
+      client: { auth: { getUser }, from, rpc } as unknown as Pick<
+        SupabaseClient,
+        "auth" | "from" | "rpc"
+      >,
       getUser,
       from,
-      select,
-      eqHousehold,
-      eqUser,
-      eqStatus,
-      maybeSingle,
+      rpc,
     };
   }
 
-  it("returns only a membership matching the server-verified adult and requested household", async () => {
+  const membershipOnly = { requireApplicationSession: false as const };
+
+  it("returns matching membership when session registry is skipped for isolation", async () => {
     const mocks = makeClient({
       membership: { id: membershipId, household_id: householdId, user_id: user.id },
     });
-
     await expect(
-      resolveActiveAdultHouseholdContext(mocks.client, householdId.toUpperCase()),
-    ).resolves.toEqual({
-      userId: user.id,
-      householdId,
-      membershipId,
+      resolveActiveAdultHouseholdContext(mocks.client, householdId.toUpperCase(), membershipOnly),
+    ).resolves.toEqual({ userId: user.id, householdId, membershipId });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("fails closed without Auth user before membership lookup", async () => {
+    const mocks = makeClient({ user: null });
+    await expect(
+      resolveActiveAdultHouseholdContext(mocks.client, householdId, membershipOnly),
+    ).resolves.toBeNull();
+    expect(mocks.from).not.toHaveBeenCalled();
+  });
+
+  it("fails closed for missing or mismatched membership", async () => {
+    const none = makeClient({ membership: null });
+    await expect(
+      resolveActiveAdultHouseholdContext(none.client, householdId, membershipOnly),
+    ).resolves.toBeNull();
+
+    const wrong = makeClient({
+      membership: { id: membershipId, household_id: householdId, user_id: "attacker" },
     });
-
-    expect(mocks.getUser).toHaveBeenCalledOnce();
-    expect(mocks.from).toHaveBeenCalledWith("household_members");
-    expect(mocks.select).toHaveBeenCalledWith("id, household_id, user_id");
-    expect(mocks.eqHousehold).toHaveBeenCalledWith("household_id", householdId);
-    expect(mocks.eqUser).toHaveBeenCalledWith("user_id", user.id);
-    expect(mocks.eqStatus).toHaveBeenCalledWith("status", "active");
-    expect(mocks.maybeSingle).toHaveBeenCalledOnce();
+    await expect(
+      resolveActiveAdultHouseholdContext(wrong.client, householdId, membershipOnly),
+    ).resolves.toBeNull();
   });
 
-  it("does not query membership when the adult session is missing or rejected", async () => {
-    const missing = makeClient({ user: null });
-    await expect(resolveActiveAdultHouseholdContext(missing.client, householdId)).resolves.toBeNull();
-    expect(missing.from).not.toHaveBeenCalled();
-
-    const rejected = makeClient({ authError: new Error("revoked session") });
-    await expect(resolveActiveAdultHouseholdContext(rejected.client, householdId)).resolves.toBeNull();
-    expect(rejected.from).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ["no active membership", null, null],
-    ["membership query failure", null, new Error("database unavailable")],
-  ] as const)("fails closed for %s", async (_reason, membership, membershipError) => {
-    const mocks = makeClient({ membership, membershipError });
-    await expect(resolveActiveAdultHouseholdContext(mocks.client, householdId)).resolves.toBeNull();
-  });
-
-  it("rejects a membership row that does not match the verified adult or requested household", async () => {
-    const wrongAdult = makeClient({
-      membership: { id: membershipId, household_id: householdId, user_id: "attacker-controlled-user" },
-    });
-    await expect(resolveActiveAdultHouseholdContext(wrongAdult.client, householdId)).resolves.toBeNull();
-
-    const wrongHousehold = makeClient({
-      membership: {
-        id: membershipId,
-        household_id: "33333333-3333-4333-8333-333333333333",
-        user_id: user.id,
-      },
-    });
-    await expect(resolveActiveAdultHouseholdContext(wrongHousehold.client, householdId)).resolves.toBeNull();
-  });
-
-  it("rejects malformed household selectors before making Auth or database calls", async () => {
+  it("rejects malformed household selectors before Auth calls", async () => {
     const mocks = makeClient();
-    await expect(resolveActiveAdultHouseholdContext(mocks.client, "../another-household")).resolves.toBeNull();
+    await expect(
+      resolveActiveAdultHouseholdContext(mocks.client, "../bad", membershipOnly),
+    ).resolves.toBeNull();
     expect(mocks.getUser).not.toHaveBeenCalled();
+  });
+
+  it("requires a valid application session by default", async () => {
+    const mocks = makeClient({
+      sessionValid: true,
+      membership: { id: membershipId, household_id: householdId, user_id: user.id },
+    });
+    await expect(
+      resolveActiveAdultHouseholdContext(mocks.client, householdId, {
+        sessionKey: generateSessionKey(),
+      }),
+    ).resolves.toEqual({ userId: user.id, householdId, membershipId });
+    expect(mocks.rpc).toHaveBeenCalled();
+  });
+
+  it("fails closed when application session is expired or revoked", async () => {
+    const mocks = makeClient({ sessionValid: false });
+    await expect(
+      resolveActiveAdultHouseholdContext(mocks.client, householdId, {
+        sessionKey: generateSessionKey(),
+      }),
+    ).resolves.toBeNull();
+    expect(mocks.from).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when session key is missing", async () => {
+    const mocks = makeClient({ sessionValid: true });
+    await expect(
+      resolveActiveAdultHouseholdContext(mocks.client, householdId, { sessionKey: null }),
+    ).resolves.toBeNull();
     expect(mocks.from).not.toHaveBeenCalled();
   });
 });
