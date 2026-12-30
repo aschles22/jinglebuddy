@@ -10,6 +10,7 @@ type RecoveryRequest = {
   requestingDeviceName?: string | null;
 };
 type Notification = { event: string; requestId: string | null; occurredAt: string };
+type HouseholdOption = { householdId: string; label: string };
 
 const inputClass = "w-full rounded-lg border border-stone-400 bg-white px-3 py-2";
 const buttonClass = "rounded-lg bg-landing-pine px-4 py-2 font-semibold text-landing-cream disabled:opacity-50";
@@ -27,8 +28,11 @@ async function post(path: string, body: Record<string, string>) {
   return data;
 }
 
-export function ParentPinRecovery({ initialHouseholdId = "", initialMode = "request" }: { initialHouseholdId?: string; initialMode?: "request" | "approve" }) {
-  const [householdId, setHouseholdId] = useState(initialHouseholdId);
+export function ParentPinRecovery({ initialMode = "request" }: { initialMode?: "request" | "approve" }) {
+  const [householdId, setHouseholdId] = useState("");
+  const [households, setHouseholds] = useState<HouseholdOption[]>([]);
+  const [householdsLoading, setHouseholdsLoading] = useState(true);
+  const [authRequired, setAuthRequired] = useState(false);
   const [mode, setMode] = useState<"request" | "approve">(initialMode);
   const [requests, setRequests] = useState<RecoveryRequest[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -40,6 +44,30 @@ export function ParentPinRecovery({ initialHouseholdId = "", initialMode = "requ
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/parent/households", { cache: "no-store" })
+      .then(async (response) => {
+        if (response.status === 401) {
+          if (active) setAuthRequired(true);
+          return null;
+        }
+        if (!response.ok) throw new Error("Household access is temporarily unavailable.");
+        return response.json();
+      })
+      .then((data) => {
+        if (!active || !data) return;
+        const options = Array.isArray(data.households) ? data.households as HouseholdOption[] : [];
+        setHouseholds(options);
+        if (options.length === 1) setHouseholdId(options[0].householdId);
+      })
+      .catch((cause) => {
+        if (active) setError(cause instanceof Error ? cause.message : "Household access is temporarily unavailable.");
+      })
+      .finally(() => { if (active) setHouseholdsLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -152,7 +180,7 @@ export function ParentPinRecovery({ initialHouseholdId = "", initialMode = "requ
     });
   }
 
-  const signInNext = `/parent/recovery?householdId=${encodeURIComponent(householdId)}&mode=approve`;
+  const signInNext = "/parent/recovery?mode=approve";
 
   return (
     <main className="mx-auto min-h-screen max-w-2xl px-5 py-10 text-landing-ink">
@@ -160,9 +188,32 @@ export function ParentPinRecovery({ initialHouseholdId = "", initialMode = "requ
       <h1 className="mt-4 text-3xl font-semibold text-landing-pine">Recover parent PIN</h1>
       <p className="mt-2">Recovery requires two different paired parent devices signed in to the same adult account. Email-only reset is not available.</p>
 
-      <label className="mt-6 block font-semibold" htmlFor="household-id">Household ID</label>
-      <input id="household-id" className={inputClass + " mt-1"} value={householdId} onChange={(event) => setHouseholdId(event.target.value.trim())} placeholder="Household UUID" autoComplete="off" />
-      <p className="mt-1 text-sm text-stone-600">This is an identifier, not an authorization credential. The server verifies your membership and paired-device session.</p>
+      {authRequired ? (
+        <section className="mt-6 rounded-xl border border-stone-300 bg-white p-4">
+          <h2 className="text-xl font-semibold text-landing-pine">Identify your adult account</h2>
+          <p className="mt-2">Enter the email address associated with your JingleBuddy adult account. We’ll send a sign-in link if the account is eligible. Your email identifies the account; it does not authorize a PIN reset.</p>
+          <form action="/api/auth/magic-link" method="post" className="mt-4 space-y-3">
+            <input type="hidden" name="next" value="/parent/recovery" />
+            <label className="block font-semibold" htmlFor="recovery-email">Adult account email</label>
+            <input id="recovery-email" name="email" type="email" autoComplete="email" required maxLength={254} className={inputClass} />
+            <button type="submit" className={buttonClass}>Email me a sign-in link</button>
+          </form>
+        </section>
+      ) : householdsLoading ? (
+        <p role="status" className="mt-6">Checking your household access…</p>
+      ) : households.length === 0 ? (
+        <p role="status" className="mt-6 rounded-lg bg-white p-3">No active household is associated with this signed-in adult account. If you expected one, contact your household administrator.</p>
+      ) : households.length > 1 ? (
+        <label className="mt-6 block font-semibold" htmlFor="recovery-household">
+          Household
+          <select id="recovery-household" className={inputClass + " mt-1"} value={householdId} onChange={(event) => setHouseholdId(event.target.value)}>
+            <option value="">Choose a household</option>
+            {households.map((household) => <option key={household.householdId} value={household.householdId}>{household.label}</option>)}
+          </select>
+        </label>
+      ) : (
+        <p className="mt-6 text-sm text-stone-600">Household access was resolved from your authenticated adult account.</p>
+      )}
 
       <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Recovery device role">
         <button type="button" className={mode === "request" ? buttonClass : quietClass} aria-pressed={mode === "request"} onClick={() => setMode("request")}>This device needs a new PIN</button>
@@ -175,7 +226,7 @@ export function ParentPinRecovery({ initialHouseholdId = "", initialMode = "requ
           {!requestId ? (
             <>
               <p className="mt-2">Start a 15-minute request. Then use another paired parent device to approve it.</p>
-              <button type="button" className={buttonClass + " mt-4"} disabled={busy || !householdId} onClick={startRequest}>Start recovery</button>
+              <button type="button" className={buttonClass + " mt-4"} disabled={busy || !householdId || householdsLoading || authRequired} onClick={startRequest}>Start recovery</button>
             </>
           ) : (
             <>
@@ -221,7 +272,7 @@ export function ParentPinRecovery({ initialHouseholdId = "", initialMode = "requ
 
       {message && <p role="status" className="mt-4 rounded-lg bg-white p-3 text-landing-pine">{message}</p>}
       {error && <p role="alert" className="mt-4 rounded-lg bg-white p-3 text-landing-cranberry">{error}</p>}
-      <p className="mt-6 text-sm text-stone-600">This integration preview requires an active adult session, household membership, and paired parent-device credential on each device. Recovery requests expire after 15 minutes and can be used once. Approval never displays or transfers the PIN or any recovery secret. The current prototype dashboard gate is separate from the server-side PIN verifier; Issue #135 tracks connecting authenticated parent access.</p>
+      <p className="mt-6 text-sm text-stone-600">This integration preview requires an active adult session, household membership, and paired parent-device credential on each device. Recovery requests expire after 15 minutes and can be used once. Approval never displays or transfers the PIN or any recovery secret. The PIN verifier is updated server-side. Email sign-in and household discovery do not replace the required approval from a different paired device.</p>
     </main>
   );
 }
