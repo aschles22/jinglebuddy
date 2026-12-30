@@ -66,6 +66,30 @@ describe("GET /api/parent/households", () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 
+  it("keeps each household label stable when Supabase returns membership rows in a different order", async () => {
+    membershipQuery([
+      { household_id: secondHousehold },
+      { household_id: firstHousehold },
+    ]);
+    const firstResponse = await GET();
+    const firstBody = await firstResponse.json();
+
+    membershipQuery([
+      { household_id: firstHousehold },
+      { household_id: secondHousehold },
+    ]);
+    const secondResponse = await GET();
+    const secondBody = await secondResponse.json();
+
+    expect(firstBody).toEqual(secondBody);
+    expect(firstBody).toEqual({
+      households: [
+        { householdId: firstHousehold, label: "Household 1" },
+        { householdId: secondHousehold, label: "Household 2" },
+      ],
+    });
+  });
+
   it("does not accept or reflect client-supplied authority because it has no request selectors", async () => {
     membershipQuery([{ household_id: firstHousehold }]);
 
