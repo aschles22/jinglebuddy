@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
-import { safeInternalPath } from "@/lib/supabase/auth-redirect";
+import { safeInternalPath, getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
 
 export const dynamic = "force-dynamic";
 
