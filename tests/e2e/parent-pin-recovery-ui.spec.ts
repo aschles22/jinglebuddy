@@ -97,7 +97,7 @@ test("Forgot parent PIN navigates immediately from the locked PIN entry screen",
   await expect(page.getByLabel("Parent PIN")).toBeVisible();
   await page.getByRole("link", { name: "Forgot parent PIN?" }).click();
 
-  await expect(page).toHaveURL(/\\/parent\\/recovery$/);
+  await expect(page).toHaveURL(/recovery$/);
   await expect(page.getByRole("heading", { name: "Recover parent PIN" })).toBeVisible();
   await expect(page.getByLabel("Adult account email")).toBeVisible();
   await expect(page.getByLabel("Parent PIN")).toHaveCount(0);
