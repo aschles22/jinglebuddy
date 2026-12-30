@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { privateAuthResponse } from "../../../../lib/supabase/auth-response";
 import { resolveActiveAdultHouseholdContext } from "../../../../lib/supabase/auth-session";
 import { createSupabaseServerClient } from "../../../../lib/supabase/server";
+import { readAdultSessionKeyFromCookies } from "../../../../lib/supabase/session-lifecycle";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,7 @@ export const dynamic = "force-dynamic";
  *
  * This endpoint deliberately returns no profile, membership, or household
  * details. It is a narrow authorization-context read, not a general data API.
+ * Application session registry (inactivity + absolute lifetime) is enforced.
  */
 export async function GET(request: Request) {
   const householdId = new URL(request.url).searchParams.get("householdId");
@@ -22,7 +24,10 @@ export async function GET(request: Request) {
 
   try {
     const supabase = await createSupabaseServerClient();
-    const context = await resolveActiveAdultHouseholdContext(supabase, householdId);
+    const sessionKey = await readAdultSessionKeyFromCookies();
+    const context = await resolveActiveAdultHouseholdContext(supabase, householdId, {
+      sessionKey,
+    });
 
     if (!context) {
       return privateAuthResponse(
