@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
 
@@ -9,11 +10,11 @@ export async function POST(request: Request) {
   try {
     siteUrl = getConfiguredSiteUrl();
   } catch {
-    return NextResponse.json({ error: "Sign-in is not configured." }, { status: 503 });
+    return privateAuthResponse(NextResponse.json({ error: "Sign-in is not configured." }, { status: 503 }));
   }
 
   if (request.headers.get("origin") !== siteUrl.origin) {
-    return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+    return privateAuthResponse(NextResponse.json({ error: "Invalid request origin." }, { status: 403 }));
   }
 
   let email = "";
@@ -21,11 +22,11 @@ export async function POST(request: Request) {
     const form = await request.formData();
     email = String(form.get("email") ?? "").trim().toLowerCase();
   } catch {
-    return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
+    return privateAuthResponse(NextResponse.json({ error: "Enter a valid email address." }, { status: 400 }));
   }
 
   if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
-    return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
+    return privateAuthResponse(NextResponse.json({ error: "Enter a valid email address." }, { status: 400 }));
   }
 
   try {
@@ -38,11 +39,11 @@ export async function POST(request: Request) {
       },
     });
     if (error) {
-      return NextResponse.json({ error: "We couldn't send a sign-in link. Please try again later." }, { status: 502 });
+      return privateAuthResponse(NextResponse.json({ error: "We couldn't send a sign-in link. Please try again later." }, { status: 502 }));
     }
   } catch {
-    return NextResponse.json({ error: "Sign-in is temporarily unavailable." }, { status: 503 });
+    return privateAuthResponse(NextResponse.json({ error: "Sign-in is temporarily unavailable." }, { status: 503 }));
   }
 
-  return NextResponse.redirect(new URL("/auth/check-email", siteUrl), 303);
+  return privateAuthResponse(NextResponse.redirect(new URL("/auth/check-email", siteUrl), 303));
 }
