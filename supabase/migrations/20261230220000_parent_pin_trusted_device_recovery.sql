@@ -140,6 +140,8 @@ CREATE TABLE private.parent_pin_recovery_audit_events (
 
 CREATE INDEX parent_pin_recovery_audit_user_time_idx
   ON private.parent_pin_recovery_audit_events(user_id, occurred_at DESC);
+CREATE INDEX parent_pin_recovery_audit_household_time_idx
+  ON private.parent_pin_recovery_audit_events(household_id, occurred_at DESC);
 
 REVOKE ALL ON TABLE private.parent_pin_recovery_requests
   FROM PUBLIC, anon, authenticated, service_role;
