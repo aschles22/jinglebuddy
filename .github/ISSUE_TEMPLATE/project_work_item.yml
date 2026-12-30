@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Use the repository's [priority and dependency standard](../../docs/PROJECT-PRIORITIES.md). Choose priority based on impact and milestone timing, not effort or interest. Link only causal blockers; distinguish coordination and related work.
+        Use the repository's [priority and dependency standard](https://github.com/aschles22/jinglebuddy/blob/main/docs/PROJECT-PRIORITIES.md). Choose priority based on impact and milestone timing, not effort or interest. Link only causal blockers; distinguish coordination and related work.
   - type: dropdown
     id: priority
     attributes:
