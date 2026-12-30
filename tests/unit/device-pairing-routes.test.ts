@@ -106,6 +106,24 @@ describe("device pairing routes", () => {
     expect(body.deviceId).toBe("dev-1");
   });
 
+  it("compensates a failed cookie write by revoking the claimed credential", async () => {
+    mocks.claimDevicePairingRequest.mockResolvedValue({
+      deviceId: "dev-claim-failure",
+      householdId: "hh-1",
+      intendedMode: "kid",
+      rawCredential: "cred-long-enough-value",
+    });
+    mocks.writeDeviceCredentialCookie.mockRejectedValue(new Error("cookie store unavailable"));
+    mocks.revokeDeviceAfterFailedClaim.mockResolvedValue(true);
+    const res = await claimPairing(jsonRequest("https://app.example.test/api/devices/pairing-claim", {
+      token: "token-value-long-enough",
+    }));
+    expect(res.status).toBe(503);
+    expect(mocks.revokeDeviceAfterFailedClaim).toHaveBeenCalledWith(
+      expect.anything(), "dev-claim-failure",
+    );
+  });
+
   it("approve requires application session", async () => {
     mocks.readAdultSessionKeyFromCookies.mockResolvedValue(null);
     const res = await approvePairing(
