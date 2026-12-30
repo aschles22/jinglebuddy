@@ -2,7 +2,7 @@
 -- Synthetic fixtures only; transaction is rolled back.
 BEGIN;
 
-SELECT plan(19);
+SELECT plan(21);
 
 INSERT INTO auth.users (id, aud, role, email)
 VALUES
@@ -125,6 +125,33 @@ SELECT ok(
     'c4000000-0000-4000-8000-000000000002'
   ),
   'one adult session cannot be rebound from its original device to a second device'
+);
+
+SELECT ok(
+  (SELECT allowed FROM public.reserve_parent_pin_recovery_completion_attempt(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex')
+  )),
+  'first recovery completion attempt is reserved'
+);
+
+SELECT public.reserve_parent_pin_recovery_completion_attempt(
+  'c1000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c4000000-0000-4000-8000-000000000001',
+  decode(repeat('51',32),'hex')
+) FROM generate_series(1,9);
+
+SELECT ok(
+  NOT (SELECT allowed FROM public.reserve_parent_pin_recovery_completion_attempt(
+    'c1000000-0000-4000-8000-000000000001',
+    'c2000000-0000-4000-8000-000000000001',
+    'c4000000-0000-4000-8000-000000000001',
+    decode(repeat('51',32),'hex')
+  )),
+  'completion reservation throttles attempts after ten per five-minute window'
 );
 
 SELECT is(
