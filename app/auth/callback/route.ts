@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { safeInternalPath } from "@/lib/supabase/auth-redirect";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
@@ -10,31 +11,31 @@ export async function GET(request: Request) {
   try {
     siteUrl = getConfiguredSiteUrl();
   } catch {
-    return NextResponse.json({ error: "Sign-in is not configured." }, { status: 503 });
+    return privateAuthResponse(NextResponse.json({ error: "Sign-in is not configured." }, { status: 503 }));
   }
 
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get("code");
   if (!code) {
-    return NextResponse.redirect(new URL("/sign-in?error=link-invalid", siteUrl), 303);
+    return privateAuthResponse(NextResponse.redirect(new URL("/sign-in?error=link-invalid", siteUrl), 303));
   }
 
   try {
     const supabase = await createSupabaseServerClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
-      return NextResponse.redirect(new URL("/sign-in?error=link-invalid", siteUrl), 303);
+      return privateAuthResponse(NextResponse.redirect(new URL("/sign-in?error=link-invalid", siteUrl), 303));
     }
 
     const { data, error: userError } = await supabase.auth.getUser();
     if (userError || !data.user) {
       await supabase.auth.signOut({ scope: "local" });
-      return NextResponse.redirect(new URL("/sign-in?error=link-invalid", siteUrl), 303);
+      return privateAuthResponse(NextResponse.redirect(new URL("/sign-in?error=link-invalid", siteUrl), 303));
     }
 
     const next = safeInternalPath(requestUrl.searchParams.get("next"));
-    return NextResponse.redirect(new URL(next, siteUrl), 303);
+    return privateAuthResponse(NextResponse.redirect(new URL(next, siteUrl), 303));
   } catch {
-    return NextResponse.redirect(new URL("/sign-in?error=unavailable", siteUrl), 303);
+    return privateAuthResponse(NextResponse.redirect(new URL("/sign-in?error=unavailable", siteUrl), 303));
   }
 }
