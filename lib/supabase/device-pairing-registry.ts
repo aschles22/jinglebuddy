@@ -72,7 +72,7 @@ export function rateBucketHashFromFingerprint(fingerprint: string): string {
 export async function createDevicePairingRequest(
   serviceRoleClient: RpcClient,
   intendedMode: PairingMode,
-  options: { displayName?: string | null; installationId: string },
+  options: { displayName?: string | null; installationId: string; rateBucketFingerprint?: string | null },
 ): Promise<CreatedPairingRequest | null> {
   if (intendedMode !== "parent" && intendedMode !== "kid") {
     return null;
@@ -81,7 +81,7 @@ export async function createDevicePairingRequest(
   const rawToken = generatePairingToken();
   if (!options.installationId || !/^[A-Za-z0-9_-]{40,64}$/.test(options.installationId)) return null;
   const installationHash = rateBucketHashFromFingerprint(options.installationId);
-  const rateBucket = installationHash;
+  const rateBucket = options.rateBucketFingerprint\n    ? rateBucketHashFromFingerprint(options.rateBucketFingerprint)\n    : installationHash;
 
   try {
     const { data, error } = await serviceRoleClient.rpc("create_device_pairing_request", {
