@@ -66,7 +66,7 @@ async function signIn(browser) {
   });
   const verified = await fetch(link, { redirect: "manual" });
   const callback = await browser.fetch(verified.headers.get("location"));
-  assert.equal(callback.headers.get("location"), `${SITE}/auth/complete`, "signed in");
+  assert.equal(callback.headers.get("location"), `${SITE}/parent`, "signed in and returned to the parent dashboard");
   assert.ok(browser.jar.has("jb_as"), "application session issued");
 }
 
