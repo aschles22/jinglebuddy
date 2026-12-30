@@ -27,9 +27,9 @@ async function post(path: string, body: Record<string, string>) {
   return data;
 }
 
-export function ParentPinRecovery({ initialHouseholdId = "" }: { initialHouseholdId?: string }) {
+export function ParentPinRecovery({ initialHouseholdId = "", initialMode = "request" }: { initialHouseholdId?: string; initialMode?: "request" | "approve" }) {
   const [householdId, setHouseholdId] = useState(initialHouseholdId);
-  const [mode, setMode] = useState<"request" | "approve">("request");
+  const [mode, setMode] = useState<"request" | "approve">(initialMode);
   const [requests, setRequests] = useState<RecoveryRequest[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [requestId, setRequestId] = useState("");
