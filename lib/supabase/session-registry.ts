@@ -13,6 +13,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * - Absolute lifetime: 7 days (absolute_expires_at at registration)
  */
 
+// Aligned with supabase/config.jsonc auth.jwt_expiry = 3600.
 export const ACCESS_TOKEN_TARGET_SECONDS = 60 * 60;
 export const INACTIVITY_WINDOW_MS = 12 * 60 * 60 * 1000;
 export const ABSOLUTE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
