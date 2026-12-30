@@ -3,7 +3,7 @@
 -- Slice 4 (#75) adds six authenticated-only public RPC wrappers and matching
 -- private SECURITY DEFINER implementations for adult sessions and device credentials.
 BEGIN;
-SELECT plan(22);
+SELECT plan(26);
 
 -- The approved first slice contains exactly these eight public application tables.
 SELECT is((
@@ -53,8 +53,6 @@ SELECT is((
     AND cmd <> 'SELECT'
 ), 0, 'no client write policies exist on application tables');
 
--- Anonymous has no effective table privileges; authenticated has SELECT on the
--- seven approved tables and no writes; device data stays server-only.
 SELECT is((
   SELECT count(*)::integer
   FROM pg_catalog.pg_class AS c
@@ -105,7 +103,6 @@ SELECT ok(
   'authenticated cannot read household_devices'
 );
 
--- No unreviewed public views, materialized views, or sequences.
 SELECT is((
   SELECT count(*)::integer
   FROM pg_catalog.pg_class AS c
@@ -114,7 +111,6 @@ SELECT is((
     AND c.relkind IN ('v', 'm')
 ), 0, 'no public views or materialized views exist in the approved baseline');
 
--- Slice 4: exactly six public RPC wrappers for session/device lifecycle.
 SELECT is((
   SELECT count(*)::integer
   FROM pg_catalog.pg_proc AS p
@@ -161,8 +157,6 @@ SELECT is((
     AND c.relkind IN ('v', 'm', 'S')
 ), 0, 'private schema has no views or sequences in the approved baseline');
 
--- Private functions: three reviewed triggers + require_authenticated_user_id
--- + six SECURITY DEFINER session/device implementations = 10.
 SELECT is((
   SELECT count(*)::integer
   FROM pg_catalog.pg_proc AS p
@@ -178,7 +172,6 @@ SELECT is((
     AND p.prosecdef
 ), 6, 'exactly six private SECURITY DEFINER session/device functions');
 
--- Client EXECUTE is limited to the six public wrappers for authenticated only.
 SELECT is((
   SELECT count(*)::integer
   FROM pg_catalog.pg_proc AS p
@@ -243,8 +236,6 @@ SELECT ok(
   'private schema is not usable by client roles'
 );
 
--- Role flags are part of the trust boundary: browser roles must not bypass RLS;
--- service_role is intentionally privileged and must remain server-only.
 SELECT ok(
   NOT (SELECT rolbypassrls FROM pg_catalog.pg_roles WHERE rolname = 'anon')
   AND NOT (SELECT rolbypassrls FROM pg_catalog.pg_roles WHERE rolname = 'authenticated'),
@@ -262,8 +253,6 @@ SELECT ok(
   'client roles cannot create objects in public schema'
 );
 
--- Catalog inventory must remain explicit for future changes. These assertions
--- guard against silently adding new public relations or privileged routines.
 SELECT is((
   SELECT count(*)::integer
   FROM pg_catalog.pg_class AS c
