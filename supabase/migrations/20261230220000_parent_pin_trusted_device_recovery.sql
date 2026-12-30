@@ -87,7 +87,7 @@ CREATE TABLE private.parent_pin_recovery_requests (
   created_at timestamptz NOT NULL DEFAULT now(),
   expires_at timestamptz NOT NULL,
   approved_at timestamptz,
-  approved_by_device_id uuid REFERENCES public.household_devices(id) ON DELETE SET NULL,
+  approved_by_device_id uuid REFERENCES public.household_devices(id) ON DELETE CASCADE,
   approved_session_key_hash bytea,
   completed_at timestamptz,
   cancelled_at timestamptz,
