@@ -1,0 +1,115 @@
+name: Sync native issue priority
+
+on:
+  issues:
+    types: [opened]
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+jobs:
+  sync-new-or-edited-issue:
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Copy issue-form priority into native issue field
+        uses: actions/github-script@v8
+        env:
+          PRIORITY_ISSUE_FIELD_ID: "52168624"
+        with:
+          script: |
+            const body = context.payload.issue.body ?? "";
+            const match = body.match(/^### Priority\s*\r?\n\s*(Urgent|High|Medium|Low)\s*$/im);
+            if (!match) {
+              core.info("No recognized Project work item priority selection; leaving the native field unchanged.");
+              return;
+            }
+
+            const priority = match[1];
+            const fieldId = Number(process.env.PRIORITY_ISSUE_FIELD_ID);
+            await github.request(
+              "POST /repos/{owner}/{repo}/issues/{issue_number}/issue-field-values",
+              {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.payload.issue.number,
+                issue_field_values: [{ field_id: fieldId, value: priority }],
+              },
+            );
+            core.info("Set native Priority field to " + priority + " for issue #" + context.payload.issue.number + ".");
+
+  migrate-existing-open-issues:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action == 'closed' &&
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.ref == 'chore/native-issue-priority-field'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out merged priority manifest
+        uses: actions/checkout@v4
+      - name: Initialize native Priority fields for the existing open queue
+        uses: actions/github-script@v8
+        env:
+          PRIORITY_ISSUE_FIELD_ID: "52168624"
+        with:
+          script: |
+            const fs = require("node:fs");
+            const entries = JSON.parse(
+              fs.readFileSync(".github/issue-priority-migration.json", "utf8"),
+            );
+            const fieldId = Number(process.env.PRIORITY_ISSUE_FIELD_ID);
+
+            for (const entry of entries) {
+              const { data: issue } = await github.rest.issues.get({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: entry.number,
+              });
+              if (issue.state !== "open" || issue.pull_request) {
+                core.info("Skipping #" + entry.number + ": not an open issue.");
+                continue;
+              }
+
+              await github.request(
+                "POST /repos/{owner}/{repo}/issues/{issue_number}/issue-field-values",
+                {
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: entry.number,
+                  issue_field_values: [{ field_id: fieldId, value: entry.priority }],
+                },
+              );
+
+              if (entry.rationale) {
+                const lines = (issue.body ?? "").split(/\r?\n/);
+                let firstPrioritySection = -1;
+                for (let index = 0; index < lines.length;) {
+                  if (!/^## Priority(?: rationale)?\s*$/.test(lines[index])) {
+                    index += 1;
+                    continue;
+                  }
+                  if (firstPrioritySection === -1) firstPrioritySection = index;
+                  let end = index + 1;
+                  while (end < lines.length && !/^##\s+/.test(lines[end])) end += 1;
+                  lines.splice(index, end - index);
+                }
+                const section = ["## Priority rationale", entry.rationale, ""];
+                if (firstPrioritySection === -1) lines.push("", ...section);
+                else lines.splice(firstPrioritySection, 0, ...section);
+                const nextBody = lines.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+                if (nextBody !== (issue.body ?? "")) {
+                  await github.rest.issues.update({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: entry.number,
+                    body: nextBody,
+                  });
+                }
+              }
+              core.info("Initialized #" + entry.number + ": " + entry.priority + ".");
+            }

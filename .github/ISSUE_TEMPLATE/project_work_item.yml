@@ -1,31 +1,29 @@
 name: Project work item
-description: Create a project issue with an explicit priority and dependency map
+description: Create a project issue with a native priority and dependency map
 title: "[TYPE] "
 body:
   - type: markdown
     attributes:
       value: |
-        Use the repository's [priority and dependency standard](https://github.com/aschles22/jinglebuddy/blob/main/docs/PROJECT-PRIORITIES.md). Choose priority based on impact and milestone timing, not effort or interest. Link only causal blockers; distinguish coordination and related work.
+        Use the repository's [priority and dependency standard](https://github.com/aschles22/jinglebuddy/blob/main/docs/PROJECT-PRIORITIES.md). Choose Urgent, High, Medium, or Low based on impact and milestone timing, not effort or interest. The selected value is synchronized to the issue's native Priority field.
   - type: dropdown
     id: priority
     attributes:
       label: Priority
-      description: Select exactly one priority using the repository scale.
+      description: Select the native issue Priority value. Urgent = active immediate emergency; High = critical prerequisite/blocker; Medium = important planned milestone; Low = optional/backlog.
       options:
-        - "P0 — Emergency"
-        - "P1 — Critical"
-        - "P2 — High"
-        - "P3 — Normal"
-        - "P4 — Backlog"
-      default: 3
+        - Urgent
+        - High
+        - Medium
+        - Low
     validations:
       required: true
   - type: textarea
     id: priority_rationale
     attributes:
       label: Priority rationale
-      description: State the concrete risk, milestone, timing, or impact that justifies this rank.
-      placeholder: "P2 because this capability is required before the planned beta, but it does not block current local development."
+      description: State the concrete risk, milestone, timing, or impact that justifies this rank. Urgent is only for an active immediate emergency; explain the condition and why work must stop.
+      placeholder: "Medium because this capability is required before the planned beta, but it does not block current local development."
     validations:
       required: true
   - type: textarea
