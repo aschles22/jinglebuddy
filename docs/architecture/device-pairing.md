@@ -50,7 +50,7 @@ Returns household-scoped metadata only: id, display name, intended mode (`parent
 - **Notifications:** no notification subsystem exists. The platform research recommends durable in-app notifications as the first channel, but this is a product decision requiring founder approval before adding persistence/UI or selecting a provider. Pairing/revocation notifications to all active adults are therefore not implemented.
 - **Audit events:** current device/request rows preserve lifecycle state and revocation attribution, but there is not yet a complete append-only event stream covering request, approval, claim, rename, cancellation, and revocation. Define/implement that separately before representing audit requirements as complete.
 - **Status polling:** no token-authenticated read-only pending/approved status endpoint exists. The Kid Mode claim endpoint currently gives a generic conflict until the request is claimable; clients must use bounded retry and handle expiry/refresh. A dedicated status API is a follow-up candidate.
-- **Last-seen throttling and household deletion:** credential validation updates device activity through the shared lifecycle primitive; household deletion cascades through household-scoped device/request relationships. Validate the exact throttling and deletion semantics in local DB tests before production consideration.
+- **Last-seen throttling:** the current credential-validation SQL updates `last_seen_at` and rolling expiry on each validation; a write-throttle is not present in the inspected migration. Add a bounded throttle before production use. Household deletion cascades through household-scoped device/request relationships.
 
 ## Explicitly deferred
 
