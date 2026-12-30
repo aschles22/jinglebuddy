@@ -37,7 +37,7 @@ Seeded data:
 
 A new device is normally approved from a trusted one, so the first needs a local command.
 
-Until the parent app screens (PR #137) are merged, run this in the browser console on http://127.0.0.1:3000:
+Until the parent app screens (PR #137) are merged, run this in the browser console on the same local app address you used to sign in:
 
 ```js
 const post = (path, body) =>
