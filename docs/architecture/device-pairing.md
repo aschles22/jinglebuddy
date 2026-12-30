@@ -26,11 +26,11 @@ All pairing and device mutation RPCs are **service_role only**. Endpoints enforc
 - Pairing token: 32-byte random, returned once to the unpaired device, **hash-only at rest**.
 - Expiry: 5 minutes.
 - Single-use: claim marks `claimed_at`; replay fails closed.
-- Rate limit: optional bucket hash (IP + UA fingerprint) caps creates at 10 / 15 minutes.
+- Installation identity: the unpaired client generates a cryptographically random 32-byte installation id once, persists it locally, and sends it as `installationId`. The server stores only its SHA-256 hash. A new pending request from that installation atomically cancels its older unapproved pending request. This identifier is not an authenticator; claim still requires the opaque pairing token.\n- Rate limit: the installation hash is the per-installation database rate bucket (10 creates / 15 minutes). Caller-controlled forwarding headers and user-agent are not used as identity.
 
 ### Credential issuance
 
-Claim generates the device credential server-side, stores only the hash on `household_devices`, sets the HttpOnly `jb_device` cookie, and returns device/household identifiers. Parent approve does **not** receive the device credential.
+Claim generates the device credential server-side, stores only the hash on `household_devices`, sets the HttpOnly `jb_device` cookie, and returns device/household identifiers. If cookie persistence fails, a service-only compensating RPC revokes the newly created credential before the request returns an error. Kid Mode context uses a Kid-Mode-only credential validator; parent-mode credentials cannot establish Kid Mode context. Parent approve does **not** receive the device credential.
 
 ## Inventory
 
@@ -40,5 +40,6 @@ Returns household-scoped metadata only: id, display name, intended mode (`parent
 
 - Pairing QR / UX surfaces
 - Parent PIN recovery device addressing (Issue #119)
-- Cancellation UX beyond the cancel RPC
+- Pairing notifications and QR UX
 - Hosted Supabase or production changes
+\n\n### Operational boundaries\n\nThere is no separate persisted device-session row in this implementation. The device credential is the device authenticator; adult sessions are separately persisted and validated. Rename and cancellation are household-authorized server operations.\n
