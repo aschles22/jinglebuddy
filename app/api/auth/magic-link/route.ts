@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     return privateAuthResponse(NextResponse.json({ error: "Enter a valid email address." }, { status: 400 }));
   }
 
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)) {
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return privateAuthResponse(NextResponse.json({ error: "Enter a valid email address." }, { status: 400 }));
   }
 
