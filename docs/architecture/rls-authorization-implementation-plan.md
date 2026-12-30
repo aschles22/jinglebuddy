@@ -199,3 +199,14 @@ The automated comparison is `supabase/tests/privilege_inventory_test.sql`, execu
 **Review limitation:** the report is an inventory, not a security certification. Default privileges and PostgREST runtime settings are reported as evidence and still require human review; the test deliberately does not infer API exposure from a missing runtime setting. In particular, default ACLs can affect future objects and must be assessed before introducing new tables, sequences, or functions. Any newly introduced view, function/RPC, sequence, relation, privileged routine, or changed grant should trigger explicit review and an update to the approved matrix before merge.
 
 This automation is read-only. It does not modify grants, policies, functions, Auth settings, project configuration, or any hosted database. It does not complete the independent server/API authorization work in #74.
+
+
+## 9. Approved CRUD matrix and direct client SQL denial tests
+
+The table-by-table database authorization contract is documented in `docs/architecture/supabase-authorization-matrix.md`. It distinguishes PostgreSQL client roles from application authorization contexts: parent membership is an RLS predicate, while Kid Mode/device trust is not a database role and must use server endpoints only.
+
+The new `supabase/tests/rls_write_denials_test.sql` suite exercises the database privilege boundary under `SET LOCAL ROLE anon` and `SET LOCAL ROLE authenticated`. It expects SQLSTATE `42501` for anonymous SELECT attempts against all eight application tables, authenticated INSERT/UPDATE/DELETE attempts against each of the seven client-readable tables, and authenticated SELECT against server-only `household_devices`.
+
+This complements (does not replace) the existing row-visibility and forged-identifier tests, and the catalog inventory. The matrix explicitly records the boundary of this evidence: SQL tests cannot prove Kid Mode capability enforcement, device/session lifecycle, PIN binding, HTTP handler authorization, or safe use of `service_role`. Those remain server/API work coordinated with #75 and #85.
+
+No migration, grant, RLS policy, hosted project, or production setting was changed. The new tests run only in the disposable local Supabase stack used by required CI, with no real household or child data. This work is a bounded increment toward #74, not completion of its full acceptance criteria or security certification.
