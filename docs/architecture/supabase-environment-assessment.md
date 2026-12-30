@@ -43,7 +43,7 @@ The database catalog was inspected with read-only queries. The application table
 
 The following values were verified by the founder in the Supabase Dashboard on 2026-12-29. The connected project tools do not independently expose these Auth/SMTP settings:
 
-| Setting | Founder-reported observation | Assessment |
+| Setting | Founder-verified Dashboard value | Assessment |
 |---|---|---|
 | Site URL | `http://localhost:3000` | Verified saved development URL. Keep aligned with the local development callback; change only as part of an explicitly reviewed environment-specific Auth configuration. |
 | Additional redirect URLs | None | Verified empty allowlist. Add only exact callback URLs when the corresponding application callback route exists; no wildcard redirects. |
@@ -54,7 +54,7 @@ The following values were verified by the founder in the Supabase Dashboard on 2
 | Anonymous users | 30 per hour | Reported setting; anonymous auth is not part of the approved adult-only model. |
 | Signup requests | 30 per 5 minutes | Reported provider limit. |
 | Web3 signups | 30 per 5 minutes | Reported provider limit; not in product scope. |
-| Minimum/resend interval | 60 seconds | Founder-reported label/value; exact setting label remains unconfirmed. |
+| Minimum/resend interval | 60 seconds | Verified 60-second minimum/resend interval. |
 | Custom SMTP | SMTP settings page located; custom SMTP is not configured | Intentionally deferred to Issue #80. No provider/domain has been selected or credentials configured. |
 
 Supabase's built-in email service is for testing and restricts delivery to organization team-member addresses. The current documentation says custom SMTP is required to send to arbitrary addresses and raise email throughput. The production checklist recommends custom SMTP for transactional Auth email and documents a default custom-SMTP rate limit of 30 new users/hour. Issue #80 remains deferred until a verified sending domain and provider are selected.
