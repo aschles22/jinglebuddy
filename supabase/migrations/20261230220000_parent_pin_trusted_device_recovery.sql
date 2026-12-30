@@ -117,6 +117,12 @@ CREATE TABLE private.parent_pin_recovery_rate_limits (
   PRIMARY KEY(user_id, device_id)
 );
 
+CREATE TABLE private.parent_pin_recovery_account_rate_limits (
+  user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  window_started_at timestamptz NOT NULL DEFAULT now(),
+  request_count integer NOT NULL DEFAULT 0 CHECK (request_count >= 0)
+);
+
 -- Security audit contains event metadata only; never store PINs, tokens, or proofs.
 CREATE TABLE private.parent_pin_recovery_audit_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -136,6 +142,8 @@ CREATE INDEX parent_pin_recovery_audit_user_time_idx
 REVOKE ALL ON TABLE private.parent_pin_recovery_requests
   FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON TABLE private.parent_pin_recovery_rate_limits
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE private.parent_pin_recovery_account_rate_limits
   FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON TABLE private.parent_pin_recovery_audit_events
   FROM PUBLIC, anon, authenticated, service_role;
@@ -163,6 +171,7 @@ AS $$
 DECLARE
   now_ts timestamptz := now();
   v_count integer;
+  v_account_count integer;
   v_id uuid;
   v_expires timestamptz := now_ts + interval '15 minutes';
 BEGIN
@@ -199,9 +208,30 @@ BEGIN
     RAISE EXCEPTION 'Parent PIN recovery request rate limit exceeded' USING ERRCODE = '54000';
   END IF;
 
+  INSERT INTO private.parent_pin_recovery_account_rate_limits(user_id)
+  VALUES (p_user_id)
+  ON CONFLICT (user_id) DO NOTHING;
+  SELECT request_count INTO v_account_count
+  FROM private.parent_pin_recovery_account_rate_limits
+  WHERE user_id = p_user_id
+  FOR UPDATE;
+  UPDATE private.parent_pin_recovery_account_rate_limits
+  SET window_started_at = now_ts, request_count = 0
+  WHERE user_id = p_user_id
+    AND window_started_at <= now_ts - interval '1 hour';
+  SELECT request_count INTO v_account_count
+  FROM private.parent_pin_recovery_account_rate_limits
+  WHERE user_id = p_user_id;
+  IF v_account_count >= 5 THEN
+    RAISE EXCEPTION 'Parent PIN recovery account rate limit exceeded' USING ERRCODE = '54000';
+  END IF;
+
   UPDATE private.parent_pin_recovery_rate_limits
   SET request_count = request_count + 1
   WHERE user_id = p_user_id AND device_id = p_device_id;
+  UPDATE private.parent_pin_recovery_account_rate_limits
+  SET request_count = request_count + 1
+  WHERE user_id = p_user_id;
 
   PERFORM pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(p_user_id::text, 1)
