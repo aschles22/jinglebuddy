@@ -1,10 +1,10 @@
 // Local-only development bootstrap (Issue #138). See docs/LOCAL-DEVELOPMENT.md.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
-import { LocalOnlyError, assertLocalDockerHost, assertLocalEnvironment, assertLoopbackUrl } from "./guards.mjs";
+import { LocalOnlyError, assertLocalDockerHost, assertLocalEnvironment, assertLoopbackUrl, resolveDockerHost } from "./guards.mjs";
 import { SEED, approveFirstDeviceSql, findAdultSql, seedSql } from "./sql.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -19,8 +19,12 @@ function run(command, args, options = {}) {
 function guard() {
   const files = readdirSync(root).filter((name) => /^(\.env(\..+)?|\.dev\.vars)$/.test(name) && name !== ".env.example");
   assertLocalEnvironment([process.env, ...files.map((name) => parseEnv(readFileSync(path.join(root, name), "utf8")))]);
-  const host = process.env.DOCKER_HOST
-    || run("docker", ["context", "inspect", "--format", "{{.Endpoints.docker.Host}}"]).trim();
+  const host = resolveDockerHost(process.env, (context) => {
+    const args = ["context", "inspect"];
+    if (context) args.push(context);
+    args.push("--format", "{{.Endpoints.docker.Host}}");
+    return run("docker", args).trim();
+  });
   assertLocalDockerHost(host);
 }
 
@@ -53,6 +57,9 @@ function writeEnvFile(stack) {
     : [];
   const lines = [...kept, ...Object.entries(values).map(([key, value]) => `${key}=${value}`)];
   writeFileSync(file, `${lines.join("\n")}\n`, { mode: 0o600 });
+  // writeFileSync's mode only applies to newly created files. Tighten an
+  // existing file too, before it contains the local service-role key.
+  chmodSync(file, 0o600);
 }
 
 async function seed(stack) {
