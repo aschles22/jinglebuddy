@@ -1,18 +1,26 @@
 # Parent PIN security (Issue #75 Slice 5)
 
-**Status:** Local/synthetic implementation. Not production-ready. Recovery is blocked pending approval of an independent adult recovery-verification method. No hosted changes.
+**Status:** PIN establishment and step-up are implemented locally with synthetic data. PIN recovery direction is founder-approved and tracked in [Issue #119](https://github.com/aschles22/jinglebuddy/issues/119); recovery implementation is not yet complete. No hosted changes.
 
 ## Trust model
 
-The parent PIN is a step-up gate layered on top of, never substituted for:
+The parent PIN is a secondary step-up gate, not a login credential. It is layered on top of, and never substitutes for:
 
 1. Supabase adult identity verified with auth.getUser().
 2. A valid server-managed adult application session (jb_as) within inactivity and absolute lifetime.
 3. Current active membership in the selected household.
 4. A valid, unexpired, unrevoked household-linked device credential (jb_device).
-5. The short-lived PIN step-up record.
+5. The short-lived PIN step-up record when an operation requires it.
 
 The client supplies only a household selector and PIN. Adult identity, session, membership, and device context are resolved server-side. Client-provided user, role, device, household authority, mode, or verification claims are not accepted.
+
+## Parent sign-in and device behavior
+
+- Initial adult access uses the adult email magic-link authentication flow. Household onboarding/membership and device pairing are separate authorization steps.
+- On a previously paired device, successful adult authentication plus valid session, active membership, and device validation allows ordinary parent access without entering the PIN merely to sign in.
+- A PIN is requested only when the parent performs an operation explicitly designated as requiring step-up.
+- On a new device, magic-link authentication proves control of the adult account but does not trust/pair the device. The device must complete the separate household device-pairing flow. Knowing the PIN must never pair a device or override expiry/revocation.
+- Device trust is household-linked and may be shared by either parent; adult identity and PIN remain account-specific.
 
 ## PIN lifecycle and storage
 
@@ -22,7 +30,7 @@ The client supplies only a household selector and PIN. Adult identity, session, 
 - Parameters: N=16384, r=8, p=1, 16-byte random salt, 64-byte derived key.
 - Only the encoded verifier and parameter metadata are persisted in private.parent_pins.
 - The private table has no direct grants, including to client roles or service_role. A narrow service-role-only RPC retrieves the verifier for server-side comparison.
-- Establishment is one-time. No reset/replacement endpoint exists while recovery proof remains unapproved.
+- Establishment is one-time until the approved recovery flow is implemented.
 - Plaintext PINs and verifier material are never returned or logged.
 
 ## Verification and step-up
@@ -40,7 +48,7 @@ The step-up is bound to:
 
 The record expires after five minutes. Validation rechecks the adult session, active membership, device expiry/revocation, and current PIN version. Session sign-out/revocation, membership revocation, device revocation, PIN version change, or expiry therefore invalidates step-up. A step-up token cannot be replayed across a household, device, adult, or session.
 
-The shared validateParentStepUpForHousehold server helper must be called by every parent operation that requires the PIN gate. Base adult/session/membership/device checks remain mandatory even when a step-up exists.
+The shared validateParentStepUpForHousehold server helper must be called by every parent operation that requires the PIN gate. Base adult/session/membership/device checks remain mandatory even when a step-up exists. The exact operation inventory requiring PIN step-up is defined alongside the Issue #85 endpoint contracts; do not infer that every parent read requires a PIN.
 
 ## Rate limiting and lockout
 
@@ -54,9 +62,29 @@ Rate-limit state is stored durably in private.parent_pin_rate_limits, scoped ind
 
 These are initial engineering parameters, not production security certification. Revisit them with operational monitoring and abuse testing before real household data is introduced.
 
-## Recovery
+## Approved recovery direction (implementation tracked in #119)
 
-The approved Q9 policy requires magic-link-assisted adult identity verification and a separate adult recovery-verification proof. No independent proof mechanism has been approved; passkeys are currently excluded. Magic-link success alone is insufficient. Recovery and PIN replacement are intentionally not implemented until the founder approves the separate proof mechanism. Children cannot initiate or complete adult recovery.
+PIN recovery is recovery of a secondary step-up credential, not recovery of the adult account and not authorization to pair a new device.
+
+**Normal path — trusted-device approval:**
+1. The adult completes fresh magic-link authentication and the server verifies the adult's current application session, active household membership, and valid requesting-device pairing.
+2. The adult requests a PIN reset.
+3. A different, already-paired device in the same household receives an approval request.
+4. Approval is bound to the exact same adult account that requested recovery. Because household devices may be shared, device possession or approval by the other parent is not sufficient. The approving device must independently confirm the same adult's identity in its parent session.
+5. The requesting device may establish a replacement PIN only after the server validates a one-time, expiring approval.
+6. PIN replacement increments the PIN version and invalidates every existing step-up authorization and pending recovery approval.
+
+**Exceptional path — no other trusted device:** use a support-assisted recovery process only after a separate adult verification procedure and operational safeguards are designed and documented. Do not silently fall back to email-only recovery. Define assurance, evidence handling, notifications, audit, abuse controls, staffing, and availability before offering this capability.
+
+**Required invariants:**
+- Magic-link authentication alone never resets or bypasses the PIN.
+- One parent cannot reset the other parent's PIN merely because they share a household or device.
+- Children cannot initiate, approve, or complete adult PIN recovery.
+- Recovery cannot create/extend an adult session, grant membership, pair a device, override device expiry/revocation, bypass RLS, or grant database permissions.
+- Approval is opaque, short-lived, single-use, replay-resistant, bound to adult/household/requesting and approving devices and relevant sessions, and stored only as a hash where persisted.
+- Rate-limit recovery request and approval paths; fail closed on persistence or verification errors.
+- Notify the adult and household about request, approval, completion, cancellation, and suspicious/expired attempts without including secrets.
+- Never log PINs, raw tokens, recovery proof, or reusable secrets.
 
 ## Audit and operational boundaries
 
