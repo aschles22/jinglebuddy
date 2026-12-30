@@ -4,6 +4,20 @@
 
 This is a local implementation foundation for adult Supabase Auth. It is not production authorization, household membership, device trust, or permission to use real family or child data. The existing `/parent` route and its visible prototype PIN remain unchanged and are not protected by this flow.
 
+## Authentication and authorization are separate layers
+
+The parent PIN is **not** the parent's login password and is not the only gateway into JingleBuddy. The intended flow is:
+
+1. Adult enters their email and completes the magic-link authentication flow.
+2. Server validates the adult identity with `auth.getUser()` and the server-managed application session.
+3. Server verifies the adult's active membership in the selected household.
+4. The device must independently be linked to that household and pass expiry/revocation checks.
+5. Ordinary parent access does not require PIN entry merely because the parent signed in. The PIN is requested only for operations explicitly designated as requiring step-up authorization.
+
+On a previously paired device, magic-link authentication plus current session, membership, and device validation supports ordinary parent access without PIN entry at login. On a new device, magic-link authentication proves control of the adult account but does not establish device trust; a separate household device-pairing workflow is required. PIN knowledge is never a substitute for pairing and cannot override device expiry or revocation.
+
+Household devices are household-linked and may be shared by either parent or either child. Device trust does not identify the current adult. Adult identity, household membership, device trust, and PIN step-up must be checked independently.
+
 ## Implemented in this slice
 
 - Email magic-link request for existing Auth users only (`shouldCreateUser: false`).
@@ -34,11 +48,12 @@ Configure the Supabase Auth site URL and allowed redirect URL to match the local
 
 ## Deliberately deferred
 
-- Parent registration, account recovery and recovery assurance.
+- Parent registration and complete household onboarding.
 - Household onboarding, household data operations, mission operations, and migration/protection of the existing prototype.
 - Kid Mode server endpoints and an API allowlist. The current Kid Mode is still a client-side fictional-data prototype; its UI restrictions are not server authorization and must not be represented as such. No child-originated Supabase access is implemented.
-- Household-device credentials, pairing, expiry and revocation.
-- Parent PIN hashing, step-up verification, rate limits and lockout.
+- Complete household-device pairing, approval, expiry and revocation workflows; these are owned by Issue #85.
+- Parent PIN recovery implementation; the founder-approved trusted-device approval direction and support-assisted exceptional fallback are documented in `parent-pin-security.md` and tracked in [Issue #119](https://github.com/aschles22/jinglebuddy/issues/119).
+- Parent PIN hashing, step-up verification, rate limits and lockout are implemented as local/synthetic primitives; they are not a login factor and do not authorize device pairing.
 - Application-enforced 1-hour access-token, 12-hour inactivity and 7-day absolute session limits; Supabase token/cookie expiry is not a substitute for those policy controls.
 - Sign-out-everywhere and server-managed session inventory/revocation.
 - Operation-specific capability and composite resource-relationship enforcement for future domain endpoints.
