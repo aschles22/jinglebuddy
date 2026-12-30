@@ -82,7 +82,7 @@ PIN recovery is recovery of a secondary step-up credential, not recovery of the 
 - Children cannot initiate, approve, or complete adult PIN recovery.
 - Recovery cannot create/extend an adult session, grant membership, pair a device, override device expiry/revocation, bypass RLS, or grant database permissions.
 - Approval is opaque, short-lived, single-use, replay-resistant, bound to adult/household/requesting and approving devices and relevant sessions, and stored only as a hash where persisted.
-- Recovery requests are limited to three per hour per requesting device and five per hour per adult account. Failed approval and completion attempts trigger a 15-minute device-scoped lock after eight failures. Persistence or verification errors fail closed.
+- Recovery requests are limited to three per hour per requesting device and five per hour per adult account. Completion attempts are reserved before PIN hashing and limited to ten per five minutes per adult/device. Failed approval and completion attempts trigger a 15-minute device-scoped lock after eight failures. Persistence or verification errors fail closed.
 - Record request, approval, completion, cancellation, rejection, and observed expiry in the private audit log. Authenticated polling endpoints expose pending same-adult requests to a second device and non-secret audit notifications to active household adults. Push/email delivery and UI presentation are not implemented.
 - Never log PINs, raw tokens, recovery proof, or reusable secrets.
 
