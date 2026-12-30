@@ -38,22 +38,30 @@ export function ParentPinRecovery({ initialHouseholdId = "", initialMode = "requ
   const [confirmPin, setConfirmPin] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);\n  const [now, setNow] = useState(0);
 
   useEffect(() => {
-    const savedId = window.sessionStorage.getItem("jb_parent_pin_recovery_request_id");
-    const savedExpiry = window.sessionStorage.getItem("jb_parent_pin_recovery_expires_at");
-    if (savedId && savedExpiry) {
-      setRequestId(savedId);
-      setExpiresAt(savedExpiry);
-    }
+    const timer = window.setTimeout(() => {
+      const savedId = window.sessionStorage.getItem("jb_parent_pin_recovery_request_id");
+      const savedExpiry = window.sessionStorage.getItem("jb_parent_pin_recovery_expires_at");
+      if (savedId && savedExpiry) {
+        setRequestId(savedId);
+        setExpiresAt(savedExpiry);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
   }, []);
 
   const approved = useMemo(
     () => notifications.some((item) => item.requestId === requestId && item.event === "approved"),
     [notifications, requestId],
   );
-  const expired = Boolean(expiresAt && Date.parse(expiresAt) <= Date.now());
+  const expired = Boolean(expiresAt && Date.parse(expiresAt) <= now);
 
   const poll = useCallback(async () => {
     if (!householdId) return;
@@ -77,9 +85,12 @@ export function ParentPinRecovery({ initialHouseholdId = "", initialMode = "requ
 
   useEffect(() => {
     if (!householdId) return;
-    void poll();
+    const initialTimer = window.setTimeout(() => void poll(), 0);
     const timer = window.setInterval(() => void poll(), 5000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearTimeout(initialTimer);
+      window.clearInterval(timer);
+    };
   }, [householdId, poll]);
 
   async function run(action: () => Promise<void>) {
@@ -199,7 +210,7 @@ export function ParentPinRecovery({ initialHouseholdId = "", initialMode = "requ
                 <li key={item.requestId} className="rounded-lg border border-stone-200 p-3">
                   <p>Parent PIN recovery requested{item.requestingDeviceName ? ` from ${item.requestingDeviceName}` : " from another device"}.</p>
                   <p className="mt-1 text-sm">Expires {new Date(item.expiresAt).toLocaleString()}</p>
-                  <button type="button" className={buttonClass + " mt-3"} disabled={busy || Date.parse(item.expiresAt) <= Date.now()} onClick={() => approve(item.requestId)}>Approve this request</button>
+                  <button type="button" className={buttonClass + " mt-3"} disabled={busy || Date.parse(item.expiresAt) <= now} onClick={() => approve(item.requestId)}>Approve this request</button>
                 </li>
               ))}
             </ul>
