@@ -18,6 +18,22 @@ Local, synthetic-data implementation. **Not production-ready.** No hosted change
 | `revoke_household_device` | service_role only | **paired_by_user_id only** |
 | `revoke_all_household_devices_for_caller` | service_role only | paired_by_user_id only |
 
+## Credential rotation and registration concurrency
+
+Supabase Auth refresh-token rotation is enabled in local configuration with a
+10-second reuse interval. The separate `jb_as` application-session key is
+issued only by the trusted magic-link callback. Each fresh registration
+replaces the adult's prior active application-session rows; the database now
+serializes registrations per adult with a transaction-scoped advisory lock so
+overlapping callbacks cannot leave multiple active rows. A replaced key is
+rejected by normal session validation. Rotation does not extend the seven-day
+absolute lifetime except when a new, trusted authentication callback creates a
+new application session.
+
+The application-session key is not rotated on every ordinary access-token
+refresh. The Supabase refresh token and `jb_as` are separate credentials with
+separate lifecycles.
+
 ## Sign-out
 
 | Endpoint | Behavior |

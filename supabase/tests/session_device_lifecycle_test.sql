@@ -2,7 +2,7 @@
 -- Synthetic fixtures only. Local stack via `supabase test db`. Transaction rolled back.
 BEGIN;
 
-SELECT plan(24);
+SELECT plan(27);
 
 INSERT INTO auth.users (id, aud, role, email)
 VALUES
@@ -151,6 +151,29 @@ SELECT ok(
    FROM private.adult_sessions
    WHERE session_key_hash = decode(repeat('aa', 32), 'hex')),
   'registration sets absolute_expires_at about 7 days out'
+);
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
+
+SELECT ok(
+  NOT public.validate_adult_session(decode(repeat('01', 32), 'hex'), false),
+  'fresh auth registration invalidates the previously active application session'
+);
+
+SELECT ok(
+  public.validate_adult_session(decode(repeat('aa', 32), 'hex'), false),
+  'freshly registered application session validates'
+);
+
+RESET ROLE;
+
+SELECT is(
+  (SELECT count(*)::integer FROM private.adult_sessions
+   WHERE user_id = 'a1000000-0000-4000-8000-000000000001'::uuid
+     AND revoked_at IS NULL),
+  1,
+  'registration replacement leaves exactly one active application session'
 );
 
 SELECT ok(

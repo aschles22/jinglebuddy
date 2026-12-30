@@ -58,6 +58,16 @@ describe("registerAdultSession", () => {
     ).resolves.toBeNull();
     expect(rpc).not.toHaveBeenCalled();
   });
+
+  it("fails closed when the registration RPC throws", async () => {
+    const rpc = vi.fn().mockRejectedValue(new Error("database unavailable"));
+    await expect(
+      registerAdultSession(
+        { rpc } as unknown as Pick<SupabaseClient, "rpc">,
+        userId,
+      ),
+    ).resolves.toBeNull();
+  });
 });
 
 describe("validateAdultSession", () => {
