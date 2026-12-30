@@ -48,7 +48,7 @@ VALUES
    now() + interval '6 days', NULL);
 
 SELECT lives_ok(
-  $$SELECT * FROM private.create_device_pairing_request(
+  $$$SELECT * FROM private.create_device_pairing_request(
       decode(repeat('c1', 32), 'hex'), 'kid', 'Kitchen tablet', NULL
     )$$,
   'create_device_pairing_request accepts kid mode'
@@ -63,7 +63,7 @@ SELECT ok(
 );
 
 SELECT lives_ok(
-  $$SELECT * FROM private.create_device_pairing_request(
+  $$$SELECT * FROM private.create_device_pairing_request(
       decode(repeat('c2', 32), 'hex'), 'parent', 'Mom phone', NULL
     )$$,
   'create_device_pairing_request accepts parent mode (same rule as kid)'
@@ -228,15 +228,15 @@ SELECT is(
 
 -- A: a newer QR request from the same installation supersedes only its own pending request.
 SELECT lives_ok(
-  $SELECT * FROM private.create_device_pairing_request(
+  $$SELECT * FROM private.create_device_pairing_request(
       decode(repeat('e1',32),'hex'),'kid','Install A',decode(repeat('f1',32),'hex'),decode(repeat('ee',32),'hex')
-    )$,
+    )$$,
   'installation-bound pairing request can be created'
 );
 SELECT lives_ok(
-  $SELECT * FROM private.create_device_pairing_request(
+  $$SELECT * FROM private.create_device_pairing_request(
       decode(repeat('e2',32),'hex'),'kid','Install A',decode(repeat('f1',32),'hex'),decode(repeat('ee',32),'hex')
-    )$,
+    )$$,
   'second request from same installation supersedes the pending request'
 );
 SELECT ok(
