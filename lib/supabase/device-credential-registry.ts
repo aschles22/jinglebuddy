@@ -73,7 +73,7 @@ export async function validateDeviceCredentialViaService(
 
   try {
     const { data, error } = await serviceRoleClient.rpc(
-      "validate_kid_device_credential_server",
+      "validate_device_credential_server",
       { p_credential_hash: credentialHashParam(rawToken) },
     );
     if (error || !data) return null;
@@ -85,6 +85,24 @@ export async function validateDeviceCredentialViaService(
   } catch {
     return null;
   }
+}
+
+/** Kid Mode-only validator; rejects parent-mode credentials in SQL. */
+export async function validateKidDeviceCredentialViaService(
+  serviceRoleClient: RpcClient,
+  rawToken: string | undefined | null,
+): Promise<ValidatedDevice | null> {
+  if (!rawToken || typeof rawToken !== "string" || rawToken.length < 16) return null;
+  try {
+    const { data, error } = await serviceRoleClient.rpc(
+      "validate_kid_device_credential_server",
+      { p_credential_hash: credentialHashParam(rawToken) },
+    );
+    if (error || !data) return null;
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row || typeof row.device_id !== "string" || typeof row.household_id !== "string") return null;
+    return { deviceId: row.device_id, householdId: row.household_id };
+  } catch { return null; }
 }
 
 /**
