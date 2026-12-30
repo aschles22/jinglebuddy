@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { safeInternalPath, getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  createSupabaseServerClient,
+  createSupabaseServiceRoleClient,
+} from "@/lib/supabase/server";
 import {
   registerAdultSession,
   writeAdultSessionCookie,
@@ -9,6 +12,12 @@ import {
 
 export const dynamic = "force-dynamic";
 
+/**
+ * Auth callback: exchange the magic-link code, prove identity via getUser(),
+ * then register an application session through the service-role-only path.
+ * Authenticated clients cannot call register_adult_session; a refreshable JWT
+ * therefore cannot reset the 7-day application-session lifetime.
+ */
 export async function GET(request: Request) {
   let siteUrl: URL;
   try {
@@ -44,7 +53,9 @@ export async function GET(request: Request) {
       );
     }
 
-    const sessionKey = await registerAdultSession(supabase);
+    // Trusted registration: service role only. Identity proven above.
+    const service = createSupabaseServiceRoleClient();
+    const sessionKey = await registerAdultSession(service, data.user.id);
     if (!sessionKey) {
       await supabase.auth.signOut({ scope: "local" });
       return privateAuthResponse(

@@ -4,13 +4,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 /**
  * Pure adult application-session registry helpers (Issue #75 Slice 4).
  *
- * No Next.js or cookie coupling. Safe to unit-test under Vitest.
- * Cookie persistence lives in session-lifecycle.ts (server-only).
- *
- * Targets enforced via private.adult_sessions (not client timers):
- * - Access-token lifetime target: 1 hour (Supabase JWT setting)
- * - Inactivity timeout: 12 hours (last_activity_at)
- * - Absolute lifetime: 7 days (absolute_expires_at at registration)
+ * Registration is a trusted server-only operation (service_role RPC). Callers
+ * must prove identity via exchangeCodeForSession + getUser before invoking.
+ * Authenticated clients cannot call register_adult_session, so a refreshable
+ * JWT cannot reset the 7-day application-session lifetime.
  */
 
 // Aligned with supabase/config.jsonc auth.jwt_expiry = 3600 (enforced by local Supabase stack).
@@ -32,11 +29,22 @@ function sessionKeyHashParam(rawKey: string): string {
 
 type RpcClient = Pick<SupabaseClient, "rpc">;
 
+/**
+ * Register an application session for a proven user id.
+ * Must be called with a service-role client after the auth callback has
+ * exchanged the code and verified getUser().
+ */
 export async function registerAdultSession(
-  supabase: RpcClient,
+  serviceRoleClient: RpcClient,
+  userId: string,
 ): Promise<string | null> {
+  if (!userId || typeof userId !== "string") {
+    return null;
+  }
+
   const rawKey = generateSessionKey();
-  const { data, error } = await supabase.rpc("register_adult_session", {
+  const { data, error } = await serviceRoleClient.rpc("register_adult_session", {
+    p_user_id: userId,
     p_session_key_hash: sessionKeyHashParam(rawKey),
   });
 
@@ -100,4 +108,8 @@ export async function revokeAdultSession(
   } catch {
     return false;
   }
+}
+
+export function sessionKeyHashForRpc(rawKey: string): string {
+  return sessionKeyHashParam(rawKey);
 }
