@@ -14,7 +14,7 @@ describe("safeInternalPath", () => {
     expect(safeInternalPath("/parent?tab=devices#trusted")).toBe("/parent?tab=devices#trusted");
   });
 
-  it.each(["https://evil.example", "//evil.example", "/\\\\evil.example", "\\u0000/evil", ""])(
+  it.each(["https://evil.example", "//evil.example", "/\\\\evil.example", String.fromCharCode(0) + "/evil", ""])(
     "rejects unsafe redirect %s",
     (value) => expect(safeInternalPath(value)).toBe("/parent"),
   );
