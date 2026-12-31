@@ -1,21 +1,17 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
-import { getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
 import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
+import { checkMutationOrigin, checkReadOrigin } from "@/lib/supabase/request-origin";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-async function guard(request: Request) {
-  let siteUrl: URL;
-  try {
-    siteUrl = getConfiguredSiteUrl();
-  } catch {
-    return { error: privateAuthResponse(NextResponse.json({ error: "Not configured." }, { status: 503 })) };
-  }
-  const origin = request.headers.get("origin");
-  if (origin && origin !== siteUrl.origin) {
-    return { error: privateAuthResponse(NextResponse.json({ error: "Invalid request origin." }, { status: 403 })) };
+async function guard(request: Request, mutation: boolean) {
+  const originCheck = mutation
+    ? checkMutationOrigin(request, "Missions are not configured.")
+    : checkReadOrigin(request, "Missions are not configured.");
+  if (!originCheck.ok) {
+    return { error: privateAuthResponse(NextResponse.json({ error: originCheck.error }, { status: originCheck.status })) };
   }
   const householdId = new URL(request.url).searchParams.get("householdId") ?? "";
   if (!householdId || householdId.length < 32) {
@@ -29,7 +25,7 @@ async function guard(request: Request) {
 }
 
 export async function GET(request: Request) {
-  const guarded = await guard(request);
+  const guarded = await guard(request, false);
   if ("error" in guarded) return guarded.error;
   const { context, service } = guarded;
 
@@ -61,15 +57,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  let siteUrl: URL;
-  try {
-    siteUrl = getConfiguredSiteUrl();
-  } catch {
-    return privateAuthResponse(NextResponse.json({ error: "Not configured." }, { status: 503 }));
-  }
-  const origin = request.headers.get("origin");
-  if (origin && origin !== siteUrl.origin) {
-    return privateAuthResponse(NextResponse.json({ error: "Invalid request origin." }, { status: 403 }));
+  const originCheck = checkMutationOrigin(request, "Missions are not configured.");
+  if (!originCheck.ok) {
+    return privateAuthResponse(NextResponse.json({ error: originCheck.error }, { status: originCheck.status }));
   }
 
   let body: { householdId?: string; title?: string; note?: string; points?: number };

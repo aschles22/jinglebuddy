@@ -1,25 +1,17 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getConfiguredSiteUrl, safeInternalPath } from "@/lib/supabase/auth-redirect";
+import { safeInternalPath } from "@/lib/supabase/auth-redirect";
+import { checkMutationOrigin } from "@/lib/supabase/request-origin";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  let siteUrl: URL;
-  try {
-    siteUrl = getConfiguredSiteUrl();
-  } catch {
-    return privateAuthResponse(NextResponse.json({ error: "Sign-in is not configured." }, { status: 503 }));
+  const originCheck = checkMutationOrigin(request, "Sign-in is not configured.");
+  if (!originCheck.ok) {
+    return privateAuthResponse(NextResponse.json({ error: originCheck.error }, { status: originCheck.status }));
   }
-
-  const requestOrigin = request.headers.get("origin");
-  const allowedOrigins = process.env.NODE_ENV === "production"
-    ? [siteUrl.origin]
-    : [siteUrl.origin, "http://127.0.0.1:3000", "http://localhost:3000"];
-  if (!requestOrigin || !allowedOrigins.includes(requestOrigin)) {
-    return privateAuthResponse(NextResponse.json({ error: "Invalid request origin." }, { status: 403 }));
-  }
+  const requestOrigin = originCheck.origin;
 
   let email = "";
   let next = "/parent";

@@ -100,7 +100,7 @@ The following are narrow source-snapshot observations, not completed privacy/sec
 | Status | Date | Reviewer / method | Evidence | Scope and limitation |
 | --- | --- | --- | --- | --- |
 | SOURCE-VERIFIED | 2026-12-29 | Source review | `main` snapshot, commit `852d33b`; `lib/mock-household.ts` | Fictional seeded household/profile fixtures were present in the reviewed source. This does not prove that visitors cannot type real information. |
-| SOURCE-VERIFIED | 2026-12-31 | Source review | Authenticated parent workspace; `components/parent-gate.tsx` removed | Parent access uses adult sign-in, session, membership, and device trust. The parent PIN is a server-verified step-up credential, not a client-only gate. |
+| SOURCE-VERIFIED | 2026-12-31 | Source review | Authenticated parent workspace; `components/parent-gate.tsx` removed | Parent access uses adult sign-in, session, membership, and device trust. The parent PIN is a server-verified step-up credential, not a client-only gate. Current ordinary parent operations do not yet enforce that step-up. |
 | SOURCE-VERIFIED | 2026-12-29 | Source review | `main` snapshot, commit `852d33b`; `lib/persist.ts`, `components/game.tsx` | Mission state is persisted in browser `localStorage` on the same browser profile; it is not encrypted by the app or synchronized. The saved shape includes `note` (not collected by the visible UI), `unlocked[]`, and `unlockedGate` (written but not restored as active gate state). |
 | PENDING | — | Not yet verified | Deployment configuration, build logs, hosting request logs, deployed scripts and provider settings | Must be inspected before making a deployment-wide data-flow or vendor-processing claim. |
 

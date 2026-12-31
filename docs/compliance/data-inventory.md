@@ -9,7 +9,7 @@
 
 Record what the current prototype actually handles, what future categories are being considered, where data flows, and the retention/deletion questions that must be resolved before launch.
 
-Only adults are intended to own accounts and settings. Child profiles should remain non-identifying. The product direction excludes child-facing ads, trackers, social features, chat, and retail links. A parent PIN is a prototype interface gate only; it is not authentication or authorization.
+Only adults are intended to own accounts and settings. Child profiles should remain non-identifying. The product direction excludes child-facing ads, trackers, social features, chat, and retail links. A parent PIN is a server-verified step-up credential after adult sign-in. It is not a login password, and current ordinary parent operations do not yet enforce that step-up.
 
 **Important prototype warning:** the UI accepts mission titles and can persist mission content in browser storage. Do not enter real names, household details, child information, credentials, or other sensitive content into this public prototype. “Fictional sample data” describes the seeded fixtures; it does not technically prevent a visitor from typing real information.
 

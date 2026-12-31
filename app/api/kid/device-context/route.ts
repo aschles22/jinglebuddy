@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
-import { getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
+import { checkMutationOrigin } from "@/lib/supabase/request-origin";
 import { validateReturningDeviceCredential } from "@/lib/supabase/device-credentials";
 
 export const dynamic = "force-dynamic";
@@ -12,18 +12,10 @@ export const dynamic = "force-dynamic";
  * state-changing operation: POST with strict Origin, not GET.
  */
 export async function POST(request: Request) {
-  let siteUrl: URL;
-  try {
-    siteUrl = getConfiguredSiteUrl();
-  } catch {
+  const originCheck = checkMutationOrigin(request, "Kid Mode is not configured.");
+  if (!originCheck.ok) {
     return privateAuthResponse(
-      NextResponse.json({ error: "Kid Mode is not configured." }, { status: 503 }),
-    );
-  }
-
-  if (request.headers.get("origin") !== siteUrl.origin) {
-    return privateAuthResponse(
-      NextResponse.json({ error: "Invalid request origin." }, { status: 403 }),
+      NextResponse.json({ error: originCheck.error }, { status: originCheck.status }),
     );
   }
 

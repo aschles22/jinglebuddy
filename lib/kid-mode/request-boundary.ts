@@ -1,3 +1,5 @@
+import { checkMutationOrigin } from "@/lib/supabase/request-origin";
+
 /**
  * Parse the untrusted HTTP envelope for a Kid Mode mission submission.
  *
@@ -6,6 +8,7 @@
  * additionally validate a server-issued device credential and resolve every
  * resource relationship from trusted database state before doing any work.
  */
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_BODY_BYTES = 4096;
 
@@ -24,9 +27,9 @@ export async function parseKidModeSubmissionEnvelope(
     return { ok: false, status: 400, error: "Invalid request." };
   }
 
-  const requestUrl = new URL(request.url);
-  if (request.headers.get("origin") !== requestUrl.origin) {
-    return { ok: false, status: 403, error: "Invalid request origin." };
+  const originCheck = checkMutationOrigin(request);
+  if (!originCheck.ok) {
+    return { ok: false, status: originCheck.status === 503 ? 403 : originCheck.status, error: originCheck.error };
   }
 
   const contentType = request.headers.get("content-type") ?? "";

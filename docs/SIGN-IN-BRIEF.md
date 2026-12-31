@@ -22,7 +22,7 @@ Snapshot date: 2026-12-29 · Tracking issue: #52 · Owner: Aaron (founder)
 | --- | --- | --- |
 | `/` | Two-gift homepage: For Grown-Ups, Kid Mode | Open |
 | `/kid` | Child picker, that child's missions, North Pole map | Open |
-| `/parent` | PIN screen, then parent dashboard | Client-side PIN `1234` |
+| `/parent` | Authenticated parent workspace | Adult sign-in, application session, household membership, and trusted parent device. The retired client-side `1234` gate is gone. PIN verification is a separate step-up and is not currently required merely to open Parent home. |
 | `/faq` | Help for grown-ups | Open |
 
 **Not real security:** role checks run in the browser and can be bypassed. There is no identity, server authorization, or cross-device sync. Prototype progress is stored in browser localStorage under `jinglebuddy.prototype.v1`; there are no production cookies.

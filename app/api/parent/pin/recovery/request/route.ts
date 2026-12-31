@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
-import { getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
+import { checkMutationOrigin } from "@/lib/supabase/request-origin";
 import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
 import {
   generateParentPinRecoveryToken,
@@ -15,9 +15,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 
 export async function POST(request: Request) {
   try {
-    const siteUrl = getConfiguredSiteUrl();
-    if (request.headers.get("origin") !== siteUrl.origin) {
-      return privateAuthResponse(NextResponse.json({ error: "Invalid request origin." }, { status: 403 }));
+    const originCheck = checkMutationOrigin(request);
+    if (!originCheck.ok) {
+      return privateAuthResponse(NextResponse.json({ error: originCheck.error }, { status: originCheck.status }));
     }
 
     const raw = await request.text();

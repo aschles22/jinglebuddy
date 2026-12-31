@@ -37,7 +37,7 @@ export const FAQ: FaqSection[] = [
     id: "safety",
     title: "Privacy and safety",
     items: [
-      { q: "Is the parent PIN secure?", a: "The parent PIN is a separate step-up check after adult sign-in. It is not the sign-in password, and it does not pair a device. This local prototype is still not ready for real household data." },
+      { q: "Is the parent PIN secure?", a: "The parent PIN is a separate step-up check after adult sign-in. It is not the sign-in password, and it does not pair a device. Current Parent home actions still use adult sign-in, membership, and device trust. This local prototype is still not ready for real household data." },
       { q: "Where is our progress saved?", a: "Authenticated parent missions are stored on the local server for the signed-in household. Kid Mode still uses sample progress in this browser until that path is connected." },
       { q: "Should I type real names or private details?", a: "No. Please use made-up nicknames and keep private information out of mission names." },
       { q: "Are there ads or chat for children?", a: "No. There are no child-facing ads, trackers, chat, social features or shopping links." },
