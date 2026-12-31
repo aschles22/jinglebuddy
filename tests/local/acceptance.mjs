@@ -210,6 +210,11 @@ try {
   for (const [name, value] of first.jar) if (name !== "jb_device") bare.jar.set(name, value);
   assert.equal((await bare.post("/api/parent/devices/pairing-approve", selfApproval)).status, 403, "sign-in alone cannot approve");
 
+  execFileSync("npx", ["playwright", "test", "-c", "playwright.local.config.ts"], {
+    stdio: "inherit",
+    env: { ...process.env, PLAYWRIGHT_HTML_OPEN: "never" },
+  });
+
   console.log("Local bootstrap acceptance passed.");
 } finally {
   app.kill();

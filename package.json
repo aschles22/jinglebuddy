@@ -12,6 +12,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:e2e:local": "playwright test -c playwright.local.config.ts",
     "local:setup": "node scripts/local/bootstrap.mjs setup",
     "local:seed": "node scripts/local/bootstrap.mjs seed",
     "local:reset": "node scripts/local/bootstrap.mjs reset",

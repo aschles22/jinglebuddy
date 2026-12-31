@@ -6,5 +6,13 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/sign-in", "/auth/:path*", "/api/auth/:path*"],
+  matcher: [
+    "/sign-in",
+    "/parent",
+    "/parent/:path*",
+    "/auth/:path*",
+    "/api/auth/:path*",
+    "/api/parent/:path*",
+    "/api/devices/:path*",
+  ],
 };

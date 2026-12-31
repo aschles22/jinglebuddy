@@ -4,6 +4,9 @@ import { GET } from "@/app/api/parent/households/route";
 const mocks = vi.hoisted(() => ({
   resolveAuthenticatedAdultWithSession: vi.fn(),
   createSupabaseServerClient: vi.fn(),
+  createSupabaseServiceRoleClient: vi.fn(),
+  readDeviceCredentialFromCookies: vi.fn(),
+  validateParentDeviceCredentialViaServiceStrict: vi.fn(),
   select: vi.fn(),
   eq: vi.fn(),
 }));
@@ -14,6 +17,15 @@ vi.mock("@/lib/supabase/session-lifecycle", () => ({
 
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: mocks.createSupabaseServerClient,
+  createSupabaseServiceRoleClient: mocks.createSupabaseServiceRoleClient,
+}));
+
+vi.mock("@/lib/supabase/device-credentials", () => ({
+  readDeviceCredentialFromCookies: mocks.readDeviceCredentialFromCookies,
+}));
+
+vi.mock("@/lib/supabase/device-credential-registry", () => ({
+  validateParentDeviceCredentialViaServiceStrict: mocks.validateParentDeviceCredentialViaServiceStrict,
 }));
 
 const firstHousehold = "11111111-1111-4111-8111-111111111111";
@@ -28,7 +40,9 @@ describe("GET /api/parent/households", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.createSupabaseServerClient.mockResolvedValue({ from: vi.fn(() => ({ select: mocks.select })) });
+    mocks.createSupabaseServiceRoleClient.mockReturnValue({});
     mocks.resolveAuthenticatedAdultWithSession.mockResolvedValue({ userId: "verified-adult" });
+    mocks.readDeviceCredentialFromCookies.mockResolvedValue(null);
   });
 
   it("requires a verified adult and valid application session", async () => {
@@ -64,6 +78,25 @@ describe("GET /api/parent/households", () => {
     expect(mocks.eq).toHaveBeenNthCalledWith(1, "user_id", "verified-adult");
     expect(mocks.eq).toHaveBeenNthCalledWith(2, "status", "active");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("scopes household selectors to the paired parent device household", async () => {
+    membershipQuery([
+      { household_id: firstHousehold },
+      { household_id: secondHousehold },
+    ]);
+    mocks.readDeviceCredentialFromCookies.mockResolvedValue("device-credential");
+    mocks.validateParentDeviceCredentialViaServiceStrict.mockResolvedValue({
+      deviceId: "device-1",
+      householdId: secondHousehold,
+    });
+
+    const response = await GET();
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      households: [{ householdId: secondHousehold, label: "Household 2" }],
+    });
   });
 
   it("keeps each household label stable when Supabase returns membership rows in a different order", async () => {

@@ -50,6 +50,7 @@ npm run local:trust-device -- <requestId>
 ```
 
 5. Return to the same browser and click **Check approval and finish pairing**.
+6. Under **Parent PIN**, set a 6–12 digit PIN, then use **Verify parent PIN** to confirm step-up. The PIN is not required merely to open Parent home.
 
 The command approves only the pending, unexpired first parent-device request when the household has no trusted parent device. It does not issue or expose the device credential; the browser completes the claim through the normal application endpoint. It refuses if a trusted parent device already exists.
 
@@ -82,7 +83,7 @@ npm run local:reset   # wipe the local database, then seed the synthetic househo
 
 `npm run local:seed` restores the synthetic adult, household and child without wiping devices or sessions. Use `local:reset` when you need a clean pairing and sign-in state. `npx supabase stop` stops the stack.
 
-`npm run test:local` performs this reset automatically, then signs in through the mail inbox on both supported hostnames, pairs two devices, recovers the parent PIN and revokes one. Stop the interactive dev server first.
+`npm run test:local` performs this reset automatically, then signs in through the mail inbox on both supported hostnames, pairs two devices, recovers the parent PIN and revokes one. It then runs the isolated two-browser Playwright parent acceptance against the same local app. Stop the interactive dev server first.
 
 ## Distinguishing app defects from Next.js HMR
 
@@ -109,7 +110,25 @@ After a reset, clear site data for the hostname you used (`127.0.0.1` or `localh
 
 ## Check the whole flow
 
-`npm run test:local` **resets the local database**, then signs in through the mail inbox on both `127.0.0.1` and `localhost`, pairs two devices, recovers the parent PIN across them and revokes one. Stop `local:dev` first. CI runs it on every pull request.
+`npm run test:local` **resets the local database**, then signs in through the mail inbox on both `127.0.0.1` and `localhost`, pairs two devices, recovers the parent PIN across them and revokes one. It then runs Playwright with two isolated browser contexts against the same local stack. Stop `local:dev` first. CI runs it on every pull request.
+
+## Manual two-browser parent acceptance
+
+Use two isolated browser profiles and only synthetic data. Record the date, commit, profiles, and pass/fail for each step.
+
+1. `npm run local:reset`, clear site data for both loopback hosts, then start `npm run local:dev`.
+2. Profile A: sign in from the local mail inbox, trust the first device with `npm run local:trust-device -- <requestId>`, and open `/parent`.
+3. Profile A: set a parent PIN, then verify it. Confirm Parent home did not ask for a PIN merely to sign in.
+4. Click **Forgot parent PIN?** and confirm `/parent/recovery` opens immediately, with no prototype `1234` gate.
+5. Profile B: sign in independently. Confirm Profile A stays signed in.
+6. Pair Profile B from Profile A using the on-screen request ID and token.
+7. Start PIN recovery on A, complete a fresh magic-link sign-in on B, approve on B, and replace the PIN on A.
+8. Revoke B from A. Confirm B is blocked on the next protected parent action and A remains usable.
+9. Sign out on A. Confirm A must sign in again and B's remaining session is independent until it is signed out or revoked.
+10. Leave `/parent` open for 60–75 minutes, then perform a protected action. The adult session should renew rather than bounce to sign-in.
+11. Check the browser console, network responses, and local logs: pairing tokens, device credentials, PINs, and session keys must not appear.
+
+The 60–75 minute renewal check is a founder manual step. Automated coverage confirms that `/parent` and `/api/parent/*` now run the session-refresh proxy.
 
 ## Observed issues (local only, not currently reproducing)
 

@@ -60,9 +60,13 @@ export default async function ParentPage() {
     }
   }
 
+  const visibleHouseholds = pairedHouseholdId
+    ? households.filter((household) => household.householdId === pairedHouseholdId)
+    : households;
+
   return (
     <ParentApplication
-      households={households}
+      households={visibleHouseholds}
       pairedHouseholdId={pairedHouseholdId}
       pairedDeviceId={pairedDeviceId}
     />
