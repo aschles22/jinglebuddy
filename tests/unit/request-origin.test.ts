@@ -26,7 +26,7 @@ describe("checkMutationOrigin", () => {
     expect(checkMutationOrigin(request())).toEqual({
       ok: false,
       status: 403,
-      error: "Invalid request origin.",
+      error: "Invalid request origin: missing Origin header.",
     });
   });
 
@@ -61,6 +61,24 @@ describe("checkMutationOrigin", () => {
     process.env.NEXT_PUBLIC_SITE_URL = "https://jinglebuddy.example";
     vi.stubEnv("NODE_ENV", "production");
     expect(checkMutationOrigin(request("http://localhost:3000"))).toMatchObject({
+      ok: false,
+      status: 403,
+    });
+  });
+
+  it.each(["http://127.0.0.1:3000", "http://localhost:3000"])(
+    "accepts local loopback Origin %s even when NODE_ENV is production and SITE_URL is loopback",
+    (origin) => {
+      process.env.NEXT_PUBLIC_SITE_URL = "http://127.0.0.1:3000";
+      vi.stubEnv("NODE_ENV", "production");
+      expect(checkMutationOrigin(request(origin))).toEqual({ ok: true, origin });
+    },
+  );
+
+  it("still rejects a missing Origin for local loopback production-mode starts", () => {
+    process.env.NEXT_PUBLIC_SITE_URL = "http://127.0.0.1:3000";
+    vi.stubEnv("NODE_ENV", "production");
+    expect(checkMutationOrigin(request())).toMatchObject({
       ok: false,
       status: 403,
     });

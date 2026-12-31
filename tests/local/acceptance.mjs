@@ -145,6 +145,21 @@ try {
 
   const localhostBrowser = profile(LOCALHOST_SITE);
   await signIn(localhostBrowser, LOCALHOST_SITE);
+  const localhostPairing = await localhostBrowser.post("/api/devices/pairing-request", {
+    intendedMode: "parent",
+    displayName: "Localhost probe",
+    installationId: randomBytes(32).toString("base64url"),
+  });
+  assert.equal(localhostPairing.status, 200, "localhost pairing request uses the default loopback Origin allowlist");
+  const missingOrigin = await fetch(`${LOCALHOST_SITE}/api/devices/pairing-request`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      intendedMode: "parent",
+      installationId: randomBytes(32).toString("base64url"),
+    }),
+  });
+  assert.equal(missingOrigin.status, 403, "missing Origin stays fail-closed");
 
   const first = profile();
   await signIn(first);

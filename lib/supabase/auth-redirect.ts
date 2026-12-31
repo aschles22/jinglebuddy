@@ -24,7 +24,9 @@ export function getConfiguredSiteUrl(): URL {
   if (url.username || url.password || url.search || url.hash) {
     throw new Error("NEXT_PUBLIC_SITE_URL must be a clean site origin.");
   }
-  if (process.env.NODE_ENV === "production" && url.protocol !== "https:") {
+  const loopbackHttp = url.protocol === "http:"
+    && (url.hostname === "localhost" || url.hostname === "127.0.0.1");
+  if (process.env.NODE_ENV === "production" && url.protocol !== "https:" && !loopbackHttp) {
     throw new Error("NEXT_PUBLIC_SITE_URL must use HTTPS in production.");
   }
   if (url.pathname !== "/" && url.pathname !== "") {
@@ -40,7 +42,9 @@ export function getConfiguredSiteUrl(): URL {
  */
 export function getSafeCallbackOrigin(requestUrl: URL): URL | null {
   const siteUrl = getConfiguredSiteUrl();
-  const allowedOrigins = process.env.NODE_ENV === "production"
+  const localLoopbackSite = siteUrl.protocol === "http:"
+    && (siteUrl.hostname === "localhost" || siteUrl.hostname === "127.0.0.1");
+  const allowedOrigins = process.env.NODE_ENV === "production" && !localLoopbackSite
     ? [siteUrl.origin]
     : [siteUrl.origin, "http://127.0.0.1:3000", "http://localhost:3000", ...getDevExtraOrigins()];
   return allowedOrigins.includes(requestUrl.origin) ? new URL(requestUrl.origin) : null;
@@ -58,7 +62,10 @@ export function getSafeCallbackOriginFromRequest(request: Request): URL | null {
   if (!HOST_HEADER_PATTERN.test(host)) return null;
 
   try {
-    if (process.env.NODE_ENV === "production") {
+    const siteUrl = getConfiguredSiteUrl();
+    const localLoopbackSite = siteUrl.protocol === "http:"
+      && (siteUrl.hostname === "localhost" || siteUrl.hostname === "127.0.0.1");
+    if (process.env.NODE_ENV === "production" && !localLoopbackSite) {
       return getSafeCallbackOrigin(new URL(`https://${host}`));
     }
 

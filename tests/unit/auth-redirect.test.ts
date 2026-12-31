@@ -130,6 +130,13 @@ describe("getConfiguredSiteUrl", () => {
     expect(() => getConfiguredSiteUrl()).toThrow(/HTTPS/);
   });
 
+  it("allows a local loopback HTTP site URL even when NODE_ENV is production", () => {
+    process.env.NEXT_PUBLIC_SITE_URL = "http://127.0.0.1:3000";
+    vi.stubEnv("NODE_ENV", "production");
+    expect(getConfiguredSiteUrl().origin).toBe("http://127.0.0.1:3000");
+    expect(getSafeCallbackOrigin(new URL("http://localhost:3000/auth/callback"))?.origin).toBe("http://localhost:3000");
+  });
+
   it("accepts a local development origin", () => {
     process.env.NEXT_PUBLIC_SITE_URL = "http://localhost:3000";
     vi.stubEnv("NODE_ENV", "development");

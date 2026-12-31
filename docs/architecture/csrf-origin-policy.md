@@ -10,8 +10,8 @@ Cookie-authenticated browser mutations fail closed on Origin:
 2. A missing `Origin` is rejected with `403`.
 3. An `Origin` that is not on the allowlist is rejected with `403`.
 4. `Referer` is not accepted as a fallback.
-5. Production accepts only `NEXT_PUBLIC_SITE_URL`.
-6. Local development also accepts `http://127.0.0.1:3000` and `http://localhost:3000`.
+5. Hosted production accepts only `NEXT_PUBLIC_SITE_URL`.
+6. Local defaults accept both `http://127.0.0.1:3000` and `http://localhost:3000`, including when a loopback `NEXT_PUBLIC_SITE_URL` is served with `NODE_ENV=production`.
 
 Same-origin `GET` reads may omit `Origin`. If a read sends `Origin`, it must still match the allowlist.
 
