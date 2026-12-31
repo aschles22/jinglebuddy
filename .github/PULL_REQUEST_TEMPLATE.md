@@ -2,6 +2,13 @@
 
 Describe the change and why it is needed. Link the issue(s).
 
+## Feature stack and issue workstreams
+
+- **Complete feature outcome:** What end-to-end user capability does this deliver?
+- **Linked issues:** Every issue must carry exactly one of the six required workstream designations.
+- **Workstreams represented:** Research & product decisions / Design & experience / Frontend / Backend & data / Security & authorization / Testing (list only those applicable).
+- **Stack completeness:** Explain any intentionally deferred work and why the delivered feature is still coherent.
+
 ## Engineering scope and sizing
 
 - **Verticals changed:** FE / BE / FS (identify actual areas; remove those that do not apply)
