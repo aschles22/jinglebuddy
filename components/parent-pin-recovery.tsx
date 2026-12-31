@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { BackHome, Heading, Notice, ParentShell, button, card, field, item, muted, quiet } from "@/components/parent-ui";
 
 type RecoveryRequest = {
   requestId: string;
@@ -11,10 +12,6 @@ type RecoveryRequest = {
 };
 type Notification = { event: string; requestId: string | null; occurredAt: string };
 type HouseholdOption = { householdId: string; label: string };
-
-const inputClass = "w-full rounded-lg border border-stone-400 bg-white px-3 py-2";
-const buttonClass = "rounded-lg bg-landing-pine px-4 py-2 font-semibold text-landing-cream disabled:opacity-50";
-const quietClass = "rounded-lg border border-landing-gold bg-white px-4 py-2 font-semibold";
 
 async function post(path: string, body: Record<string, string>) {
   const response = await fetch(path, {
@@ -216,88 +213,104 @@ export function ParentPinRecovery({ initialMode = "request" }: { initialMode?: "
   }
 
   const signInNext = "/parent/recovery?mode=approve";
+  const step = !requestId || expired ? 0 : approved ? 2 : 1;
+  const roleClass = (active: boolean) =>
+    `min-h-11 flex-1 rounded-xl px-3 py-2 font-semibold focus-visible:outline-3 focus-visible:outline-landing-gold ${active ? "bg-landing-pine text-landing-cream" : "text-landing-pine hover:bg-landing-cream"}`;
 
   return (
-    <main className="mx-auto min-h-screen max-w-2xl px-5 py-10 text-landing-ink">
-      <Link href="/parent" className="text-sm underline">← Parent dashboard</Link>
-      <h1 className="mt-4 text-3xl font-semibold text-landing-pine">Recover parent PIN</h1>
-      <p className="mt-2">Recovery requires two different paired parent devices signed in to the same adult account. Email-only reset is not available.</p>
+    <ParentShell
+      narrow
+      title="Recover parent PIN"
+      intro="Recovery requires two different paired parent devices signed in to the same adult account. Email-only reset is not available."
+      actions={<BackHome />}
+    >
+      <Notice message={message} error={error} />
 
       {authRequired ? (
-        <section className="mt-6 rounded-xl border border-stone-300 bg-white p-4">
-          <h2 className="text-xl font-semibold text-landing-pine">Identify your adult account</h2>
+        <section className={card}>
+          <Heading>Identify your adult account</Heading>
           <p className="mt-2">Enter the email address associated with your JingleBuddy adult account. We’ll send a sign-in link if the account is eligible. Your email identifies the account; it does not authorize a PIN reset.</p>
           <form action="/api/auth/magic-link" method="post" className="mt-4 space-y-3">
             <input type="hidden" name="next" value="/parent/recovery" />
             <label className="block font-semibold" htmlFor="recovery-email">Adult account email</label>
-            <input id="recovery-email" name="email" type="email" autoComplete="email" required maxLength={254} className={inputClass} />
-            <button type="submit" className={buttonClass}>Email me a sign-in link</button>
+            <input id="recovery-email" name="email" type="email" autoComplete="email" required maxLength={254} className={field} />
+            <button type="submit" className={button}>Email me a sign-in link</button>
           </form>
         </section>
       ) : householdsLoading ? (
-        <p role="status" className="mt-6">Checking your household access…</p>
+        <p role="status" className={card}>Checking your household access…</p>
       ) : households.length === 0 ? (
-        <p role="status" className="mt-6 rounded-lg bg-white p-3">No active household is associated with this signed-in adult account. If you expected one, contact your household administrator.</p>
+        <p role="status" className={card}>No active household is associated with this signed-in adult account. If you expected one, contact your household administrator.</p>
       ) : households.length > 1 ? (
-        <label className="mt-6 block font-semibold" htmlFor="recovery-household">
+        <label className={card + " block font-semibold"} htmlFor="recovery-household">
           Household
-          <select id="recovery-household" className={inputClass + " mt-1"} value={householdId} onChange={(event) => setHouseholdId(event.target.value)}>
+          <select id="recovery-household" className={field + " mt-1"} value={householdId} onChange={(event) => setHouseholdId(event.target.value)}>
             <option value="">Choose a household</option>
             {households.map((household) => <option key={household.householdId} value={household.householdId}>{household.label}</option>)}
           </select>
         </label>
       ) : (
-        <p className="mt-6 text-sm text-stone-600">Household access was resolved from your authenticated adult account.</p>
+        <p className={muted}>Household access was resolved from your authenticated adult account.</p>
       )}
 
-      <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Recovery device role">
-        <button type="button" className={mode === "request" ? buttonClass : quietClass} aria-pressed={mode === "request"} onClick={() => setMode("request")}>This device needs a new PIN</button>
-        <button type="button" className={mode === "approve" ? buttonClass : quietClass} aria-pressed={mode === "approve"} onClick={() => setMode("approve")}>Approve on this device</button>
+      <div className="flex gap-1 rounded-2xl border border-landing-kraft bg-landing-paper p-1 shadow-md" role="group" aria-label="Recovery device role">
+        <button type="button" className={roleClass(mode === "request")} aria-pressed={mode === "request"} onClick={() => setMode("request")}>This device needs a new PIN</button>
+        <button type="button" className={roleClass(mode === "approve")} aria-pressed={mode === "approve"} onClick={() => setMode("approve")}>Approve on this device</button>
       </div>
 
+      {mode === "request" && (
+        <ol aria-label="Progress" className="grid grid-cols-3 gap-2 text-center text-sm">
+          {["Start a request", "Confirm on another device", "Choose a new PIN"].map((label, index) => (
+            <li key={label} aria-current={index === step ? "step" : undefined} className={`border-t-4 pt-2 ${index <= step ? "border-landing-gold font-semibold text-landing-pine" : "border-landing-kraft text-landing-hearth"}`}>
+              {index + 1}. {label}
+            </li>
+          ))}
+        </ol>
+      )}
+
       {mode === "request" ? (
-        <section className="mt-5 rounded-xl border border-stone-300 bg-white p-4">
-          <h2 className="text-xl font-semibold text-landing-pine">Request recovery</h2>
+        <section className={card}>
+          <Heading>Request recovery</Heading>
           {!requestId ? (
             <>
               <p className="mt-2">Start a 15-minute request. Then use another paired parent device to approve it.</p>
-              <button type="button" className={buttonClass + " mt-4"} disabled={busy || !householdId || householdsLoading || authRequired} onClick={startRequest}>Start recovery</button>
+              <button type="button" className={button + " mt-4"} disabled={busy || !householdId || householdsLoading || authRequired} onClick={startRequest}>Start recovery</button>
             </>
           ) : (
             <>
-              <p className="mt-2">Request is waiting for approval on another trusted device.</p>
+              {!approved && !expired && <p className="mt-2">Request is waiting for approval on another trusted device.</p>}
               <p className="mt-2 text-sm">Expires: <time dateTime={expiresAt}>{new Date(expiresAt).toLocaleString()}</time></p>
               {expired && <p role="status" className="mt-2 text-landing-cranberry">This request has expired. Start a new request.</p>}
               {approved && !expired ? (
                 <div className="mt-4 space-y-3">
                   <p role="status" className="font-semibold text-landing-pine">Approved on your other device. Choose a new PIN.</p>
                   <label className="block font-semibold" htmlFor="new-pin">New PIN (6–12 digits)</label>
-                  <input id="new-pin" className={inputClass} type="password" inputMode="numeric" autoComplete="new-password" maxLength={12} value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))} />
+                  <input id="new-pin" className={field} type="password" inputMode="numeric" autoComplete="new-password" maxLength={12} value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))} />
                   <label className="block font-semibold" htmlFor="confirm-pin">Confirm new PIN</label>
-                  <input id="confirm-pin" className={inputClass} type="password" inputMode="numeric" autoComplete="new-password" maxLength={12} value={confirmPin} onChange={(event) => setConfirmPin(event.target.value.replace(/\D/g, ""))} />
-                  <button type="button" className={buttonClass} disabled={busy} onClick={complete}>Replace parent PIN</button>
+                  <input id="confirm-pin" className={field} type="password" inputMode="numeric" autoComplete="new-password" maxLength={12} value={confirmPin} onChange={(event) => setConfirmPin(event.target.value.replace(/\D/g, ""))} />
+                  <button type="button" className={button} disabled={busy} onClick={complete}>Replace parent PIN</button>
                 </div>
               ) : expired ? (
-                <button type="button" className={buttonClass + " mt-4"} disabled={busy} onClick={() => { setRequestId(""); setExpiresAt(""); window.sessionStorage.removeItem("jb_parent_pin_recovery_request_id"); window.sessionStorage.removeItem("jb_parent_pin_recovery_expires_at"); }}>Start a new request</button>
+                <button type="button" className={button + " mt-4"} disabled={busy} onClick={() => { setRequestId(""); setExpiresAt(""); window.sessionStorage.removeItem("jb_parent_pin_recovery_request_id"); window.sessionStorage.removeItem("jb_parent_pin_recovery_expires_at"); }}>Start a new request</button>
               ) : (
-                <button type="button" className={quietClass + " mt-4"} disabled={busy} onClick={cancel}>Cancel request</button>
+                <button type="button" className={quiet + " mt-4"} disabled={busy} onClick={cancel}>Cancel request</button>
               )}
             </>
           )}
         </section>
       ) : (
-        <section className="mt-5 rounded-xl border border-stone-300 bg-white p-4">
-          <h2 className="text-xl font-semibold text-landing-pine">Approve a recovery request</h2>
+        <section className={card}>
+          <Heading>Approve a recovery request</Heading>
           <p className="mt-2">First, complete a fresh magic-link sign-in on this different paired parent device using the same adult account.</p>
-          <Link className="mt-3 inline-block underline" href={`/sign-in?next=${encodeURIComponent(signInNext)}`}>Sign in again with a magic link</Link>
+          <Link className={`${quiet} mt-3 inline-flex items-center`} href={`/sign-in?next=${encodeURIComponent(signInNext)}`}>Sign in again with a magic link</Link>
           <h3 className="mt-5 font-semibold">Pending requests</h3>
-          {requests.length === 0 ? <p className="mt-2 text-sm">No eligible requests are currently available. This list refreshes every five seconds.</p> : (
+          {requests.length === 0 ? <p className={"mt-2 " + muted}>No eligible requests are currently available. This list refreshes every five seconds.</p> : (
             <ul className="mt-2 space-y-3">
-              {requests.map((item) => (
-                <li key={item.requestId} className="rounded-lg border border-stone-200 p-3">
-                  <p>Parent PIN recovery requested{item.requestingDeviceName ? ` from ${item.requestingDeviceName}` : " from another device"}.</p>
-                  <p className="mt-1 text-sm">Expires {new Date(item.expiresAt).toLocaleString()}</p>
-                  <button type="button" className={buttonClass + " mt-3"} disabled={busy || Date.parse(item.expiresAt) <= now} onClick={() => approve(item.requestId)}>Approve this request</button>
+              {requests.map((request) => (
+                <li key={request.requestId} className={item}>
+                  <p>Parent PIN recovery requested{request.requestingDeviceName ? ` from ${request.requestingDeviceName}` : " from another device"}.</p>
+                  <p className="mt-1 text-sm">Expires {new Date(request.expiresAt).toLocaleString()}</p>
+                  <button type="button" className={button + " mt-3"} disabled={busy || Date.parse(request.expiresAt) <= now} onClick={() => approve(request.requestId)}>Approve this request</button>
                 </li>
               ))}
             </ul>
@@ -305,16 +318,14 @@ export function ParentPinRecovery({ initialMode = "request" }: { initialMode?: "
           {pendingApproveId && (
             <div className="mt-4 space-y-2">
               <label className="block font-semibold" htmlFor="recovery-step-up-pin">Parent PIN</label>
-              <input id="recovery-step-up-pin" className={inputClass} type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={stepUpPin} onChange={(event) => setStepUpPin(event.target.value.replace(/\D/g, ""))} />
-              <button type="button" className={buttonClass} disabled={busy || !/^\d{6,12}$/.test(stepUpPin)} onClick={verifyPinAndApprove}>Verify PIN and approve</button>
+              <input id="recovery-step-up-pin" className={field} type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={stepUpPin} onChange={(event) => setStepUpPin(event.target.value.replace(/\D/g, ""))} />
+              <button type="button" className={button} disabled={busy || !/^\d{6,12}$/.test(stepUpPin)} onClick={verifyPinAndApprove}>Verify PIN and approve</button>
             </div>
           )}
         </section>
       )}
 
-      {message && <p role="status" className="mt-4 rounded-lg bg-white p-3 text-landing-pine">{message}</p>}
-      {error && <p role="alert" className="mt-4 rounded-lg bg-white p-3 text-landing-cranberry">{error}</p>}
-      <p className="mt-6 text-sm text-stone-600">This integration preview requires an active adult session, household membership, and paired parent-device credential on each device. Recovery requests expire after 15 minutes and can be used once. Approval never displays or transfers the PIN or any recovery secret. The PIN verifier is updated server-side. Email sign-in and household discovery do not replace the required approval from a different paired device.</p>
-    </main>
+      <p className={muted}>This integration preview requires an active adult session, household membership, and paired parent-device credential on each device. Recovery requests expire after 15 minutes and can be used once. Approval never displays or transfers the PIN or any recovery secret. The PIN verifier is updated server-side. Email sign-in and household discovery do not replace the required approval from a different paired device.</p>
+    </ParentShell>
   );
 }

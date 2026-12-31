@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { PairingQr } from "@/components/pairing-qr";
 import { TabPanel, Tabs } from "@/components/parent-tabs";
-import { Heading, ParentShell, button, card, field, item, muted, quiet } from "@/components/parent-ui";
+import { Heading, Notice, ParentShell, button, card, field, item, muted, quiet } from "@/components/parent-ui";
 import { STARTER_MISSION_TEMPLATES } from "@/lib/mission-templates";
 import { buildPairingApprovalUrl, pairingConfirmationCode, parsePairingApprovalInput } from "@/lib/pairing-link";
 
@@ -549,8 +549,7 @@ export function ParentApplication({
       {/* Stays in view so feedback is visible wherever the grown-up has scrolled. */}
       {(message || error) && (
         <div className="sticky top-2 z-40 space-y-2">
-          {message && <p role="status" className="rounded-xl border-2 border-landing-pine bg-landing-paper p-3 font-semibold text-landing-pine shadow-lg">{message}</p>}
-          {error && <p role="alert" className="rounded-xl border-2 border-landing-cranberry bg-landing-paper p-3 font-semibold text-landing-cranberry shadow-lg">{error}</p>}
+          <Notice message={message} error={error} />
         </div>
       )}
 
