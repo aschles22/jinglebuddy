@@ -39,13 +39,18 @@ export async function POST(request: Request) {
     const supabase = await createSupabaseServerClient();
     const callback = new URL("/auth/callback", requestOrigin);
     callback.searchParams.set("next", next);
-    await supabase.auth.signInWithOtp({
+    const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
         shouldCreateUser: false,
         emailRedirectTo: callback.toString(),
       },
     });
+    if (error) {
+      return privateAuthResponse(
+        NextResponse.json({ error: "Sign-in is temporarily unavailable." }, { status: 503 }),
+      );
+    }
   } catch {
     return privateAuthResponse(NextResponse.json({ error: "Sign-in is temporarily unavailable." }, { status: 503 }));
   }
