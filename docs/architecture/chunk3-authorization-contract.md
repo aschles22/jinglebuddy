@@ -46,6 +46,8 @@ Enforcement of PIN step-up is configured in `lib/supabase/parent-step-up-policy.
 | `POST /api/kid/pairing-claim` | Kid pairing token | Bound at approval | None yet | No | Rejects parent-mode tokens |
 | `POST /api/kid/device-context` | Kid device credential | Device household | Kid or returning device | No | Updates last seen |
 | `POST /api/kid/submissions` | Kid device credential | Device household | Valid kid/household device | No | Mission selector only |
+| `POST /api/kid/missions` | Kid device credential | Device household | Valid kid device | No | Children, assigned missions, submission state, points |
+| `GET /api/parent/devices` pending requests | Adult + membership | Verified household | Trusted parent device | No | Household-bound pending and approved-unclaimed requests; no tokens |
 | Parent mission/device routes from Kid Mode | Device credential only | — | Kid device | — | Must fail closed |
 
 ## Test matrix

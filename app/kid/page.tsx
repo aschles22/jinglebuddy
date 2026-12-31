@@ -1,22 +1,41 @@
-"use client";
-
-import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
 import { display } from "@/components/fonts";
-import { useGame } from "@/components/game";
+import { KidDashboard } from "@/components/kid-dashboard";
 import { KidPairing } from "@/components/kid-pairing";
-import { NorthPoleMap } from "@/components/map";
 import { Frame, Room, Wordmark } from "@/components/room";
+import { loadKidHouseholdState } from "@/lib/kid-mode/household";
+import {
+  readDeviceCredentialFromCookies,
+} from "@/lib/supabase/device-credentials";
+import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { createHash } from "node:crypto";
 
-export default function KidMode() {
-  const { state, run, error, clearError, setUnlocked } = useGame();
-  const heading = useRef<HTMLHeadingElement>(null);
-  const [childId, setChildId] = useState("");
-  useEffect(() => clearError(), [clearError]);
-  useEffect(() => setUnlocked(false), [setUnlocked]);
-  const child = state.children.find((c) => c.id === childId);
-  const missions = state.missions.filter((m) => m.childId === childId && m.status !== "Approved");
+export const dynamic = "force-dynamic";
+
+async function kidDeviceDisconnected(): Promise<boolean> {
+  const raw = await readDeviceCredentialFromCookies();
+  if (!raw) return false;
+  try {
+    const hash = `\\x${createHash("sha256").update(raw, "utf8").digest("hex")}`;
+    const { data } = await createSupabaseServiceRoleClient().rpc(
+      "inspect_kid_device_credential_status",
+      { p_credential_hash: hash },
+    );
+    return data === "revoked";
+  } catch {
+    return false;
+  }
+}
+
+export default async function KidMode() {
+  let household = null;
+  let loadError = "";
+  try {
+    household = await loadKidHouseholdState();
+  } catch {
+    loadError = "Kid Mode is temporarily unavailable.";
+  }
+  const disconnected = household ? false : await kidDeviceDisconnected();
 
   return (
     <Room>
@@ -25,62 +44,16 @@ export default function KidMode() {
         ★ Kid Mode ★
       </h1>
       <Frame className="max-w-3xl text-center">
-      <KidPairing />
-      <p role="alert" className="text-landing-cranberry">{error}</p>
-      <div role="group" aria-label="Who is playing?">
-        <p className="text-lg font-semibold">Who is playing?</p>
-        <div className="mt-2 grid gap-3 sm:grid-cols-2">
-          {state.children.map((c) => {
-            const mine = state.missions.filter((m) => m.childId === c.id && m.status !== "Approved");
-            const waiting = mine.filter((m) => m.status === "Pending Approval").length;
-            const todo = mine.length - waiting;
-            const summary = [todo && `${todo} to do`, waiting && `${waiting} waiting for a grown-up`].filter(Boolean).join(" · ");
-            return (
-              <button
-                key={c.id}
-                aria-pressed={c.id === childId}
-                className={`flex items-center gap-4 rounded-xl border-2 p-3 text-left ${c.id === childId ? "border-landing-pine ring-landing-pine bg-white ring-4" : "border-landing-gold bg-white/60"}`}
-                onClick={() => {
-                  clearError();
-                  setChildId(c.id);
-                }}
-              >
-                <Image src={`/art/avatar-${c.avatar}.jpg`} alt="" width={95} height={95} className="border-landing-gold h-20 w-20 rounded-full border-2 object-cover" />
-                <span>
-                  <span className={`${display.className} text-landing-pine block text-2xl font-semibold`}>{c.nickname}</span>
-                  <span className="italic">{summary || "No missions right now"}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      {child && (
-        <section className="mt-6" aria-label={`${child.nickname}'s missions`}>
-          <h2 ref={heading} tabIndex={-1} className={`${display.className} text-landing-pine text-2xl font-semibold`}>{child.nickname}'s missions</h2>
-          {missions.length === 0 && <p>No missions right now.</p>}
-          <ul className="space-y-3">
-            {missions.map((mission) => (
-              <li key={mission.id} className="border-landing-pine rounded-2xl border-2 bg-white p-4 text-xl">
-                <p>
-                  {mission.title} · {mission.points} points
-                </p>
-                {mission.status === "Pending Approval" ? (
-                  <p>🧝 Sent to Elf Inspection. Waiting for Grown-Up Check.</p>
-                ) : (
-                  <>
-                    {mission.status === "Redo Requested" && <p>Give it one more try. You can do it!</p>}
-                    <button className="bg-landing-cranberry mt-2 rounded-xl px-8 py-4 text-white" onClick={() => run({ type: "submit", id: mission.id, childId: child.id }, "kid_mode") && heading.current?.focus()}>
-                      Done!
-                    </button>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <NorthPoleMap />
+        {loadError ? (
+          <p role="alert" className="text-landing-cranberry">{loadError}</p>
+        ) : household ? (
+          <>
+            <KidPairing />
+            <KidDashboard initialState={household} />
+          </>
+        ) : (
+          <KidPairing initialDisconnected={disconnected} />
+        )}
       </Frame>
       <div className="text-center">
         <Link className="border-landing-ink text-landing-ink relative z-10 -mt-2 inline-block rounded-lg border-2 bg-[#d9a760] px-8 py-3 text-lg font-bold shadow-lg" href="/parent">

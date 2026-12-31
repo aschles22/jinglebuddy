@@ -23,6 +23,14 @@ export type ClaimedDevice = {
   rawCredential: string;
 };
 
+export type HouseholdPairingRequestRow = {
+  requestId: string;
+  displayName: string | null;
+  intendedMode: PairingMode;
+  expiresAt: string;
+  status: "pending" | "approved";
+};
+
 export type HouseholdDeviceRow = {
   deviceId: string;
   displayName: string | null;
@@ -217,6 +225,63 @@ export async function cancelDevicePairingRequest(
     return data === true;
   } catch {
     return false;
+  }
+}
+
+export async function bindPendingPairingRequestHousehold(
+  serviceRoleClient: RpcClient,
+  requestId: string,
+  householdId: string,
+): Promise<boolean> {
+  if (!requestId || !householdId) return false;
+  try {
+    const { data, error } = await serviceRoleClient.rpc("bind_pending_pairing_request_household", {
+      p_request_id: requestId,
+      p_household_id: householdId,
+    });
+    return !error && data === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function listHouseholdPairingRequests(
+  serviceRoleClient: RpcClient,
+  userId: string,
+  sessionKey: string,
+  householdId: string,
+): Promise<HouseholdPairingRequestRow[] | null> {
+  if (!userId || !sessionKey || sessionKey.length < 16 || !householdId) return null;
+  try {
+    const { data, error } = await serviceRoleClient.rpc("list_household_pairing_requests", {
+      p_user_id: userId,
+      p_session_key_hash: sessionKeyHashParam(sessionKey),
+      p_household_id: householdId,
+    });
+    if (error) return null;
+    if (!data || !Array.isArray(data)) return [];
+    const rows: HouseholdPairingRequestRow[] = [];
+    for (const row of data) {
+      if (!row || typeof row !== "object") continue;
+      const r = row as Record<string, unknown>;
+      if (typeof r.request_id !== "string") continue;
+      if (r.intended_mode !== "parent" && r.intended_mode !== "kid") continue;
+      if (r.request_status !== "pending" && r.request_status !== "approved") continue;
+      rows.push({
+        requestId: r.request_id,
+        displayName: typeof r.display_name === "string" ? r.display_name : null,
+        intendedMode: r.intended_mode,
+        expiresAt: typeof r.expires_at === "string"
+          ? r.expires_at
+          : r.expires_at instanceof Date
+            ? r.expires_at.toISOString()
+            : "",
+        status: r.request_status,
+      });
+    }
+    return rows;
+  } catch {
+    return null;
   }
 }
 

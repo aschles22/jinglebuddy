@@ -8,6 +8,9 @@ const mocks = vi.hoisted(() => ({
   approveDevicePairingRequest: vi.fn(),
   previewDevicePairingRequest: vi.fn(),
   listHouseholdDevices: vi.fn(),
+  listHouseholdPairingRequests: vi.fn(),
+  bindPendingPairingRequestHousehold: vi.fn(),
+  resolveAuthenticatedAdultWithSession: vi.fn(),
   revokeHouseholdDevice: vi.fn(),
   writeDeviceCredentialCookie: vi.fn(),
   readAdultSessionKeyFromCookies: vi.fn(),
@@ -26,6 +29,8 @@ vi.mock("@/lib/supabase/device-pairing-registry", () => ({
   approveDevicePairingRequest: mocks.approveDevicePairingRequest,
   previewDevicePairingRequest: mocks.previewDevicePairingRequest,
   listHouseholdDevices: mocks.listHouseholdDevices,
+  listHouseholdPairingRequests: mocks.listHouseholdPairingRequests,
+  bindPendingPairingRequestHousehold: mocks.bindPendingPairingRequestHousehold,
 }));
 vi.mock("@/lib/supabase/parent-step-up-policy", () => ({
   enforceParentStepUpIfRequired: vi.fn(async () => true),
@@ -40,6 +45,7 @@ vi.mock("@/lib/supabase/device-credentials", () => ({
 }));
 vi.mock("@/lib/supabase/session-lifecycle", () => ({
   readAdultSessionKeyFromCookies: mocks.readAdultSessionKeyFromCookies,
+  resolveAuthenticatedAdultWithSession: mocks.resolveAuthenticatedAdultWithSession,
 }));
 vi.mock("@/lib/supabase/parent-pin-context", () => ({
   resolveParentPinContext: mocks.resolveParentPinContext,
@@ -67,6 +73,8 @@ describe("device pairing routes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getConfiguredSiteUrl.mockReturnValue(new URL("https://app.example.test"));
+    mocks.resolveAuthenticatedAdultWithSession.mockResolvedValue(null);
+    mocks.listHouseholdPairingRequests.mockResolvedValue([]);
   });
 
   it("rejects pairing-request without strict origin", async () => {

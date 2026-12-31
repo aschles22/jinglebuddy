@@ -91,6 +91,13 @@ export function ParentApplication({
     pairedHouseholdId ?? households[0]?.householdId ?? "",
   );
   const [devices, setDevices] = useState<ParentDevice[]>([]);
+  const [pendingRequests, setPendingRequests] = useState<Array<{
+    requestId: string;
+    displayName: string | null;
+    intendedMode: "parent" | "kid";
+    expiresAt: string;
+    status: "pending" | "approved";
+  }>>([]);
   const [pairing, setPairing] = useState<PairingRequest | null>(null);
   const [requestId, setRequestId] = useState("");
   const [pairingToken, setPairingToken] = useState("");
@@ -142,6 +149,7 @@ export function ParentApplication({
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Device inventory is unavailable.");
     setDevices(Array.isArray(data.devices) ? data.devices : []);
+    setPendingRequests(Array.isArray(data.pendingRequests) ? data.pendingRequests : []);
   }, [pairedHouseholdId]);
 
   const refreshMissions = useCallback(async () => {
@@ -262,6 +270,7 @@ export function ParentApplication({
         intendedMode: "parent",
         displayName: displayName.trim() || "Parent device",
         installationId: getInstallationId(),
+        householdId: selectedHousehold || households[0]?.householdId,
       });
       setPairing({ requestId: data.requestId, token: data.token, expiresAt: data.expiresAt });
       setMessage("Pairing request created. Show the QR code to an adult on an already trusted parent device, or copy the pairing link.");
@@ -308,6 +317,18 @@ export function ParentApplication({
       setRenameValue("");
       await refreshDevices();
       setMessage("Device name updated.");
+    });
+  }
+
+  function cancelPendingRequest(requestId: string) {
+    if (!pairedHouseholdId) return;
+    void perform(async () => {
+      await postJson("/api/parent/devices/pairing-cancel", {
+        householdId: pairedHouseholdId,
+        requestId,
+      });
+      await refreshDevices();
+      setMessage("Pairing request cancelled.");
     });
   }
 
@@ -470,7 +491,7 @@ export function ParentApplication({
   }
 
   async function signOutEverywhere() {
-    if (!window.confirm("Sign out everywhere? This ends every adult session for this account and revokes parent devices paired by this account.")) return;
+    if (!window.confirm("Sign out everywhere? This ends every adult session for this account. Trusted devices stay trusted until a parent revokes them.")) return;
     await perform(async () => {
       const response = await fetch("/api/auth/sign-out-everywhere", { method: "POST", cache: "no-store" });
       if (!response.ok) throw new Error("Sign-out everywhere could not be completed.");
@@ -599,6 +620,39 @@ export function ParentApplication({
                     {!item.readAt && (
                       <button type="button" className={quiet + " mt-2"} disabled={busy} onClick={() => markNotificationRead(item.notificationId)}>Mark as read</button>
                     )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className="rounded-xl border border-stone-300 bg-white p-5">
+            <h2 className="text-xl font-semibold text-landing-pine">Pending device registrations</h2>
+            <p className="mt-2 text-sm text-stone-600">New parent and child devices appear here after the household can see the request. Approval still needs the one-time token from the requesting device and, for approval, a fresh parent PIN.</p>
+            {pendingRequests.length === 0 ? (
+              <p className="mt-3">No pending registrations.</p>
+            ) : (
+              <ul className="mt-3 space-y-3">
+                {pendingRequests.map((request) => (
+                  <li key={request.requestId} className="rounded-lg border border-stone-200 p-3 text-sm">
+                    <p className="font-semibold">{request.displayName || (request.intendedMode === "kid" ? "Child device" : "Parent device")}</p>
+                    <p className="mt-1 text-stone-600">{request.intendedMode === "kid" ? "Child" : "Parent"} · {request.status === "approved" ? "Approved, waiting for the device to finish pairing" : "Waiting for approval"} · Expires {new Date(request.expiresAt).toLocaleTimeString()}</p>
+                    <p className="mt-1">Confirmation code: {pairingConfirmationCode(request.requestId)}</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {request.status === "pending" && (
+                        <button
+                          type="button"
+                          className={quiet}
+                          onClick={() => {
+                            if (request.intendedMode === "kid") setKidRequestId(request.requestId);
+                            else setRequestId(request.requestId);
+                            setMessage("Enter the one-time token from the requesting device, then review or approve.");
+                          }}
+                        >
+                          Approve
+                        </button>
+                      )}
+                      <button type="button" className={quiet} disabled={busy} onClick={() => cancelPendingRequest(request.requestId)}>Cancel</button>
+                    </div>
                   </li>
                 ))}
               </ul>

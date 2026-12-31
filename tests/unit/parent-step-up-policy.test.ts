@@ -37,7 +37,7 @@ describe("parent step-up policy", () => {
       approvePinRecovery: true,
       completePinRecovery: false,
       cancelPinRecovery: false,
-      signOutEverywhere: true,
+      signOutEverywhere: false,
     });
   });
 
@@ -47,7 +47,6 @@ describe("parent step-up policy", () => {
     "approveKidDevice",
     "revokeDevice",
     "approvePinRecovery",
-    "signOutEverywhere",
   ] as const)("%s requires a fresh step-up", async (operation) => {
     validateParentStepUpForHousehold.mockResolvedValue(false);
     await expect(enforceParentStepUpIfRequired(operation, householdId)).resolves.toBe(false);
@@ -67,6 +66,7 @@ describe("parent step-up policy", () => {
     "requestPinRecovery",
     "completePinRecovery",
     "cancelPinRecovery",
+    "signOutEverywhere",
   ] as const)("%s stays ungated", async (operation) => {
     await expect(enforceParentStepUpIfRequired(operation, householdId)).resolves.toBe(true);
     expect(validateParentStepUpForHousehold).not.toHaveBeenCalled();

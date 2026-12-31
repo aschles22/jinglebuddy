@@ -6,9 +6,14 @@ vi.mock("@/lib/supabase/device-pairing-registry", () => ({
     rawToken: "token-value-long-enough",
     expiresAt: "2030-01-01T00:05:00.000Z",
   })),
+  bindPendingPairingRequestHousehold: vi.fn(async () => true),
+}));
+vi.mock("@/lib/supabase/session-lifecycle", () => ({
+  resolveAuthenticatedAdultWithSession: vi.fn(async () => null),
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServiceRoleClient: vi.fn(() => ({})),
+  createSupabaseServerClient: vi.fn(async () => ({})),
 }));
 
 import { POST as createPairing } from "@/app/api/devices/pairing-request/route";

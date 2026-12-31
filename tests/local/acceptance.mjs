@@ -171,6 +171,10 @@ try {
   const one = await requestPairing(first);
   bootstrap("trust-device", one.requestId);
   assert.equal((await first.post("/api/devices/pairing-claim", { token: one.token })).status, 200, "first claim");
+  assert.equal((await first.post("/api/auth/sign-out", {})).status, 200, "sign out keeps going");
+  await signIn(first);
+  assert.equal((await first.fetch(`/api/parent/devices?householdId=${SEED.householdId}`)).status, 200, "returning trusted device resumes after magic link");
+  assert.equal((await first.post("/api/kid/missions", {})).status, 401, "parent device cannot load Kid Mode missions");
 
   // PIN setup resolves the device through the ordinary parent credential check.
   const pin = await first.post("/api/parent/pin/establish", { householdId: SEED.householdId, pin: "246802" });
@@ -179,10 +183,19 @@ try {
     householdId: SEED.householdId, requestId: "00000000-0000-4000-8000-000000000099", token: "token-value-long-enough",
   })).status, 403, "pairing approval requires a fresh PIN step-up");
   assert.equal((await first.post("/api/parent/pin/verify", { householdId: SEED.householdId, pin: "246802" })).status, 200, "PIN step-up established");
+  assert.equal((await first.post("/api/auth/sign-out-everywhere", {})).status, 200, "sign out everywhere does not require a PIN");
+  await signIn(first);
+  assert.equal((await first.fetch(`/api/parent/devices?householdId=${SEED.householdId}`)).status, 200, "sign out everywhere keeps device trust");
+  assert.equal((await first.post("/api/parent/pin/verify", { householdId: SEED.householdId, pin: "246802" })).status, 200, "PIN step-up after returning sign-in");
 
   // Second profile: normal request, approval and claim.
   const second = profile();
   const two = await requestPairing(second);
+  assert.equal((await first.post("/api/parent/devices/pairing-preview", {
+    householdId: SEED.householdId, requestId: two.requestId, token: two.token,
+  })).status, 200, "preview binds the pending request to the household");
+  const pendingInventory = await (await first.fetch(`/api/parent/devices?householdId=${SEED.householdId}`)).json();
+  assert.ok(pendingInventory.pendingRequests?.some((item) => item.requestId === two.requestId && item.status === "pending"), "pending parent registration is listed");
   assert.throws(() => bootstrap("trust-device", two.requestId), "local approval is for the first device only");
   assert.equal((await second.post("/api/devices/pairing-claim", { token: two.token })).status, 409, "unapproved claim refused");
   const approval = { householdId: SEED.householdId, requestId: two.requestId, token: two.token };

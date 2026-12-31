@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { checkMutationOrigin } from "@/lib/supabase/request-origin";
-import { createDevicePairingRequest } from "@/lib/supabase/device-pairing-registry";
-import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { bindPendingPairingRequestHousehold, createDevicePairingRequest } from "@/lib/supabase/device-pairing-registry";
+import { resolveAuthenticatedAdultWithSession } from "@/lib/supabase/session-lifecycle";
+import { createSupabaseServerClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,7 @@ type PairingRequestBody = {
   intendedMode?: unknown;
   displayName?: unknown;
   installationId?: unknown;
+  householdId?: unknown;
 };
 
 
@@ -84,6 +86,34 @@ export async function POST(request: Request) {
           { status: 429 },
         ),
       );
+    }
+
+    if (intendedMode === "parent") {
+      try {
+        const supabase = await createSupabaseServerClient();
+        const adult = await resolveAuthenticatedAdultWithSession(supabase);
+        if (adult) {
+          const { data: memberships } = await supabase
+            .from("household_members")
+            .select("household_id")
+            .eq("user_id", adult.userId)
+            .eq("status", "active");
+          const householdIds = Array.isArray(memberships)
+            ? memberships.map((row) => row.household_id).filter((id): id is string => typeof id === "string")
+            : [];
+          const requested = typeof body.householdId === "string" ? body.householdId : "";
+          const householdId = householdIds.includes(requested)
+            ? requested
+            : householdIds.length === 1
+              ? householdIds[0]
+              : "";
+          if (householdId) {
+            await bindPendingPairingRequestHousehold(service, created.requestId, householdId);
+          }
+        }
+      } catch {
+        // Pairing can still complete through the existing approve path.
+      }
     }
 
     return privateAuthResponse(

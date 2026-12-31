@@ -19,11 +19,11 @@ function getInstallationId() {
   return generated;
 }
 
-export function KidPairing() {
+export function KidPairing({ initialDisconnected = false }: { initialDisconnected?: boolean }) {
   const [displayName, setDisplayName] = useState("Kid device");
   const [pairing, setPairing] = useState<{ requestId: string; token: string; expiresAt: string } | null>(null);
   const [paired, setPaired] = useState(false);
-  const [disconnected, setDisconnected] = useState(false);
+  const [disconnected, setDisconnected] = useState(initialDisconnected);
   const [repairing, setRepairing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

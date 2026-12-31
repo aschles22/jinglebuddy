@@ -21,7 +21,7 @@ export const PARENT_STEP_UP_POLICY = {
   approvePinRecovery: true,
   completePinRecovery: false,
   cancelPinRecovery: false,
-  signOutEverywhere: true,
+  signOutEverywhere: false,
 } as const;
 
 export type ParentStepUpOperation = keyof typeof PARENT_STEP_UP_POLICY;
