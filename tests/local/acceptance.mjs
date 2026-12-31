@@ -209,6 +209,16 @@ try {
   })).status, 200, "kid approve");
   assert.equal((await kid.post("/api/kid/pairing-claim", { token: kidRequest.token })).status, 200, "kid claim");
   assert.equal((await kid.post("/api/kid/missions", {})).status, 200, "paired kid can read household missions");
+  const createdMission = await first.post("/api/parent/missions", {
+    householdId: SEED.householdId, title: "Acceptance stockings", points: 5,
+  });
+  assert.equal(createdMission.status, 201, "parent can create a mission");
+  const { id: missionId } = await createdMission.json();
+  assert.equal((await first.post("/api/parent/missions/assign", {
+    householdId: SEED.householdId, missionId, childId: SEED.childId,
+  })).status, 200, "parent can assign the mission");
+  assert.equal((await first.post("/api/kid/submissions", { missionId })).status, 401, "parent-mode device cannot submit Kid Mode missions");
+  assert.equal((await kid.post("/api/kid/submissions", { missionId })).status, 201, "paired kid device can submit an assigned mission");
   assert.ok([401, 403].includes((await kid.fetch(`/api/parent/missions?householdId=${SEED.householdId}`)).status), "kid device cannot list parent missions");
   assert.ok([401, 403].includes((await kid.post("/api/parent/missions", {
     householdId: SEED.householdId, title: "Kid cannot create", points: 5,

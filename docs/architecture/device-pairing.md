@@ -22,7 +22,7 @@ Listing, approving, cancelling, renaming and revoking devices require a signed-i
 | Claim parent/general request | Unpaired device | `POST /api/devices/pairing-claim` | `claim_device_pairing_request` |
 | Claim Kid Mode request | Unpaired Kid Mode browser | `POST /api/kid/pairing-claim` | `claim_device_pairing_request` (rejects and compensates wrong-mode claims) |
 | Returning Kid Mode context | Paired Kid Mode device | `POST /api/kid/device-context` | Kid-Mode-only credential validation |
-| Mission submission | Paired Kid Mode device | `POST /api/kid/submissions` | `submit_mission_for_device` |
+| Mission submission | Paired Kid Mode device | `POST /api/kid/submissions` | Kid-Mode-only credential validation, then `submit_mission_for_device` |
 | Inventory | Parent | `GET /api/parent/devices?householdId=` | `list_household_devices` |
 | Rename | Parent | `POST /api/parent/devices/rename` | `rename_household_device` |
 | Cancel request | Parent | `POST /api/parent/devices/pairing-cancel` | `cancel_device_pairing_request` |

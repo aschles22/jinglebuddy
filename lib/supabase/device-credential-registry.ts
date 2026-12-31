@@ -106,6 +106,33 @@ export async function validateKidDeviceCredentialViaService(
 }
 
 /**
+ * Strict Kid Mode validator. Parent-mode, revoked, expired, or unknown
+ * credentials return null. Verifier failures throw so the HTTP boundary
+ * can fail closed with 503 rather than treating an outage as a bad cookie.
+ */
+export async function validateKidDeviceCredentialViaServiceStrict(
+  serviceRoleClient: RpcClient,
+  rawToken: string | undefined | null,
+): Promise<ValidatedDevice | null> {
+  if (!rawToken || typeof rawToken !== "string" || rawToken.length < 16) {
+    return null;
+  }
+
+  const { data, error } = await serviceRoleClient.rpc(
+    "validate_kid_device_credential_server",
+    { p_credential_hash: credentialHashParam(rawToken) },
+  );
+  if (error) throw new Error("Kid Mode device credential verification failed.");
+  if (!data || (Array.isArray(data) && data.length === 0)) return null;
+
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row || typeof row.device_id !== "string" || typeof row.household_id !== "string") {
+    throw new Error("Kid Mode device credential verifier returned an invalid response.");
+  }
+  return { deviceId: row.device_id, householdId: row.household_id };
+}
+
+/**
  * Strict service-role validation for operations that must distinguish an
  * invalid credential from an unavailable verifier. Invalid credentials return
  * null; configuration/RPC failures and malformed verifier responses throw so

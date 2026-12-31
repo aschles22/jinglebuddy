@@ -1,6 +1,6 @@
 -- Issue #74 + #75 + #85: pgTAP assertions for application privilege boundaries.
 BEGIN;
-SELECT plan(18);
+SELECT plan(21);
 
 SELECT is((SELECT count(*)::integer FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p') AND c.relname IN ('households','household_members','child_profiles','household_devices','missions','mission_submissions','points_ledger','household_unlocks') AND c.relrowsecurity),8,'all eight application tables have RLS');
 SELECT is((SELECT count(*)::integer FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p') AND c.relname IN ('households','household_members','child_profiles','household_devices','missions','mission_submissions','points_ledger','household_unlocks')),8,'all eight expected application tables exist');
@@ -20,5 +20,8 @@ SELECT ok(NOT has_function_privilege('authenticated','public.register_adult_sess
 SELECT ok(NOT has_function_privilege('anon','public.validate_device_credential_server(bytea)','EXECUTE') AND NOT has_function_privilege('authenticated','public.validate_device_credential_server(bytea)','EXECUTE'),'Kid Mode validation RPC is service_role only');
 SELECT ok(has_function_privilege('service_role','public.register_adult_session(uuid,bytea)','EXECUTE') AND has_function_privilege('service_role','public.validate_device_credential(bytea)','EXECUTE') AND has_function_privilege('service_role','public.revoke_adult_session(uuid,bytea)','EXECUTE') AND has_function_privilege('service_role','public.revoke_all_adult_sessions_for_caller(uuid)','EXECUTE'),'service_role can execute registration, device validate, and session revoke');
 SELECT ok(has_function_privilege('authenticated','public.validate_adult_session(bytea,boolean)','EXECUTE') AND NOT has_function_privilege('authenticated','public.validate_device_credential(bytea)','EXECUTE'),'authenticated retains only validate_adult_session among session/device RPCs');
+SELECT is((SELECT count(*)::integer FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND has_function_privilege('authenticated',p.oid,'EXECUTE') AND p.proname <> 'validate_adult_session'),0,'authenticated can execute no public function other than validate_adult_session');
+SELECT is((SELECT count(*)::integer FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','private') AND has_function_privilege('anon',p.oid,'EXECUTE')),0,'anon cannot execute any public or private function');
+SELECT is((SELECT count(*)::integer FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace CROSS JOIN LATERAL aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a WHERE n.nspname IN ('public','private') AND a.grantee = 0 AND a.privilege_type = 'EXECUTE'),0,'PUBLIC has no EXECUTE grant on public or private functions');
 SELECT * FROM finish();
 ROLLBACK;

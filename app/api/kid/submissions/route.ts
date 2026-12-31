@@ -6,14 +6,15 @@ import {
   readDeviceCredentialFromCookies,
 } from "@/lib/supabase/device-credentials";
 import {
-  validateDeviceCredentialViaServiceStrict,
+  validateKidDeviceCredentialViaServiceStrict,
 } from "@/lib/supabase/device-credential-registry";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Submit an assigned mission from a household-linked Kid Mode device.
+ * Submit an assigned mission from a paired Kid Mode device.
+ * Parent-mode credentials are rejected.
  *
  * The request supplies only a mission selector. Household authority comes
  * from the HttpOnly device credential; child identity comes from the
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
     }
 
     const service = createSupabaseServiceRoleClient();
-    const device = await validateDeviceCredentialViaServiceStrict(service, rawCredential);
+    const device = await validateKidDeviceCredentialViaServiceStrict(service, rawCredential);
     if (!device) {
       return privateAuthResponse(
         NextResponse.json({ error: "A linked device is required." }, { status: 401 }),

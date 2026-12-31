@@ -77,7 +77,7 @@ There are no Next.js server actions (`"use server"`) and no background jobs. Pro
 | `POST /api/kid/pairing-request` | Unpaired kid browser | None yet | None | No | Mode fixed to kid |
 | `POST /api/kid/pairing-claim` | Kid pairing token | Bound at approval | None yet | No | Rejects parent-mode tokens |
 | `POST /api/kid/device-context` | Kid device credential | Device household | Kid or returning device | No | Updates last seen |
-| `POST /api/kid/submissions` | Kid device credential | Device household | Valid kid/household device | No | Mission selector only |
+| `POST /api/kid/submissions` | Kid device credential | Device household | Valid kid-mode device | No | Mission selector only; parent-mode credentials are rejected |
 | `POST /api/kid/missions` | Kid device credential | Device household | Valid kid device | No | Children, assigned missions, submission state, points |
 | Parent routes from Kid Mode | Kid device credential only | — | Kid device | — | Must fail closed |
 

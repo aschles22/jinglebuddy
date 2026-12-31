@@ -1,9 +1,8 @@
 -- Issue #74: compare the live catalog privilege surface with the approved baseline.
--- Slice 4 (#75), Kid Mode, parent PIN, and device pairing (#85): forty-three public operation-specific RPCs.
--- Only validate_adult_session remains authenticated. Device/session/PIN/pairing mutations are service_role-only.
--- Thirty private functions; twenty-six SECURITY DEFINER implementations.
+-- Forty-five approved public RPC overloads. Only validate_adult_session remains authenticated.
+-- Thirty-seven private functions; thirty-three SECURITY DEFINER implementations.
 BEGIN;
-SELECT plan(27);
+SELECT plan(32);
 
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_class AS c
@@ -136,8 +135,22 @@ SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
   WHERE n.nspname = 'public' AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
-    AND p.proname IN ('validate_adult_session')
-), 1, 'authenticated can execute exactly one client-facing session RPC (validate_adult_session)');
+), 1, 'authenticated can execute exactly one public function');
+
+SELECT is((
+  SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
+  JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public' AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+    AND p.proname <> 'validate_adult_session'
+), 0, 'authenticated can execute no public function other than validate_adult_session');
+
+SELECT is((
+  SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
+  JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+  WHERE n.nspname IN ('public', 'private')
+    AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+    AND NOT (n.nspname = 'public' AND p.proname = 'validate_adult_session')
+), 0, 'authenticated can execute no public or private function other than validate_adult_session');
 
 SELECT ok(
   NOT has_function_privilege('authenticated', 'public.register_adult_session(uuid,bytea)', 'EXECUTE')
@@ -198,8 +211,49 @@ SELECT is((
 
 SELECT ok(
   NOT has_schema_privilege('anon', 'private', 'USAGE')
-  AND NOT has_schema_privilege('authenticated', 'private', 'USAGE'),
-  'private schema is not usable by client roles'
+  AND NOT has_schema_privilege('authenticated', 'private', 'USAGE')
+  AND NOT has_schema_privilege('service_role', 'private', 'USAGE'),
+  'private schema is not usable by client roles or service_role'
+);
+
+SELECT is((
+  SELECT count(*)::integer FROM pg_catalog.pg_class AS c
+  JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'private' AND c.relkind = 'r'
+), 11, 'private schema contains the eleven reviewed tables');
+
+SELECT is((
+  SELECT count(*)::integer
+  FROM pg_catalog.pg_class AS c
+  JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+  CROSS JOIN (VALUES ('anon'), ('authenticated'), ('service_role')) AS r(rolname)
+  WHERE n.nspname = 'private' AND c.relkind = 'r'
+    AND (
+      has_table_privilege(r.rolname, c.oid, 'SELECT')
+      OR has_table_privilege(r.rolname, c.oid, 'INSERT')
+      OR has_table_privilege(r.rolname, c.oid, 'UPDATE')
+      OR has_table_privilege(r.rolname, c.oid, 'DELETE')
+    )
+), 0, 'anon, authenticated, and service_role have no private-table CRUD grants');
+
+SELECT ok(
+  has_table_privilege('service_role', 'public.child_profiles', 'SELECT')
+  AND NOT has_table_privilege('service_role', 'public.child_profiles', 'INSERT')
+  AND has_table_privilege('service_role', 'public.missions', 'SELECT')
+  AND has_table_privilege('service_role', 'public.missions', 'INSERT')
+  AND has_table_privilege('service_role', 'public.missions', 'UPDATE')
+  AND NOT has_table_privilege('service_role', 'public.missions', 'DELETE')
+  AND has_table_privilege('service_role', 'public.mission_submissions', 'SELECT')
+  AND has_table_privilege('service_role', 'public.mission_submissions', 'UPDATE')
+  AND NOT has_table_privilege('service_role', 'public.mission_submissions', 'INSERT')
+  AND has_table_privilege('service_role', 'public.points_ledger', 'SELECT')
+  AND has_table_privilege('service_role', 'public.points_ledger', 'INSERT')
+  AND NOT has_table_privilege('service_role', 'public.points_ledger', 'UPDATE')
+  AND NOT has_table_privilege('service_role', 'public.households', 'SELECT')
+  AND NOT has_table_privilege('service_role', 'public.household_members', 'SELECT')
+  AND NOT has_table_privilege('service_role', 'public.household_devices', 'SELECT')
+  AND NOT has_table_privilege('service_role', 'public.household_unlocks', 'SELECT'),
+  'service_role public-table grants match the documented CRUD matrix'
 );
 
 SELECT ok(

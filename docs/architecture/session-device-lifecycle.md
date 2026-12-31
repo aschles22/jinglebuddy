@@ -13,7 +13,8 @@ Local, synthetic-data implementation. **Not production-ready.** No hosted change
 | `revoke_adult_session` | service_role only | `POST /api/auth/sign-out` |
 | `revoke_all_adult_sessions_for_caller` | service_role only | `POST /api/auth/sign-out-everywhere` |
 | `validate_device_credential` | service_role only | Mutates last_seen / rolling expiry |
-| `validate_device_credential_server` | service_role only | Kid Mode path |
+| `validate_device_credential_server` | service_role only | Mode-agnostic device check used by parent/session paths that apply their own mode rules |
+| `validate_kid_device_credential_server` | service_role only | Kid Mode path; rejects parent-mode credentials |
 | `validate_parent_device_credential_server` | service_role only | Parent PIN/recovery path; rejects Kid Mode devices |
 | `bind_adult_session_to_parent_device` | service_role only | Binds one adult session to exactly one active parent-mode device |
 | `issue_household_device` | service_role only | Pairing (server endpoint) |
