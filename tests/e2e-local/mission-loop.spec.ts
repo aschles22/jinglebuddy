@@ -54,6 +54,7 @@ test.describe("cross-device mission loop", () => {
     const parentRequestId = await parent.getByLabel("Request ID").inputValue();
     bootstrap("trust-device", parentRequestId);
     await parent.getByRole("button", { name: "Check approval and finish pairing" }).click();
+    await parent.getByRole("tab", { name: /^Devices/ }).click();
     await expect(parent.getByRole("heading", { name: "Trusted parent devices" })).toBeVisible();
 
     await parent.getByLabel("New PIN").fill("246802");
@@ -101,6 +102,7 @@ test.describe("cross-device mission loop", () => {
     });
     expect(kidParentReview.status()).toBeGreaterThanOrEqual(401);
 
+    await parent.getByRole("tab", { name: /^Missions/ }).click();
     await expect(parent.getByText("No household missions yet.")).toBeVisible();
     await parent.getByLabel("New mission title").fill("Hang the stockings");
     await parent.getByRole("button", { name: "Create mission" }).click();
@@ -144,6 +146,7 @@ test.describe("cross-device mission loop", () => {
     await expect(kid.getByText("Family points: 15")).toBeVisible();
     await expect(kid.getByText("Hang the stockings · 15 points")).toHaveCount(0);
 
+    await parent.getByRole("tab", { name: /^Devices/ }).click();
     parent.once("dialog", (dialog) => dialog.accept());
     await parent.getByRole("heading", { name: "Child devices" }).locator("xpath=ancestor::section").getByRole("listitem").filter({ hasText: "Snowflake tablet" }).getByRole("button", { name: "Revoke access" }).click();
     await expect(parent.getByText("Device access revoked.")).toBeVisible();

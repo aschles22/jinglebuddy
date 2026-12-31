@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { ParentApplication } from "@/components/parent-application";
+import { Heading, ParentShell, card } from "@/components/parent-ui";
 import { buildHouseholdOptions } from "@/lib/household-options";
 import { resolveAuthenticatedAdultWithSession } from "@/lib/supabase/session-lifecycle";
 import {
@@ -34,10 +35,12 @@ export default async function ParentPage() {
 
   if (error || !Array.isArray(data)) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-6 py-12 text-landing-ink">
-        <h1 className="text-3xl font-semibold text-landing-pine">Parent home unavailable</h1>
-        <p className="mt-3">We could not verify your active household membership. Please try again.</p>
-      </main>
+      <ParentShell>
+        <section className={card}>
+          <Heading>Parent home unavailable</Heading>
+          <p className="mt-3">We could not verify your active household membership. Please try again.</p>
+        </section>
+      </ParentShell>
     );
   }
 

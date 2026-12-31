@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { PairingQr } from "@/components/pairing-qr";
+import { TabPanel, Tabs } from "@/components/parent-tabs";
+import { Heading, ParentShell, button, card, field, item, muted, quiet } from "@/components/parent-ui";
 import { STARTER_MISSION_TEMPLATES } from "@/lib/mission-templates";
 import { buildPairingApprovalUrl, pairingConfirmationCode, parsePairingApprovalInput } from "@/lib/pairing-link";
 
@@ -52,10 +54,6 @@ type KidPairingPreview = {
   status: string;
   householdId: string;
 };
-
-const field = "w-full rounded-lg border border-stone-400 bg-white px-3 py-2";
-const button = "rounded-lg bg-landing-pine px-4 py-2 font-semibold text-landing-cream disabled:opacity-50";
-const quiet = "rounded-lg border border-landing-gold bg-white px-4 py-2 font-semibold disabled:opacity-50";
 
 async function postJson(path: string, body: Record<string, unknown>) {
   const response = await fetch(path, {
@@ -111,6 +109,7 @@ export function ParentApplication({
   const [displayName, setDisplayName] = useState("Parent device");
   const [renameId, setRenameId] = useState("");
   const [renameValue, setRenameValue] = useState("");
+  const [tab, setTab] = useState<"missions" | "devices" | "notifications">("missions");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -535,45 +534,46 @@ export function ParentApplication({
   }
 
   const unpaired = !pairedDeviceId;
+  const pendingReviews = submissions.filter((submission) => submission.status === "pending_approval").length;
+  const waitingDevices = pendingRequests.filter((request) => request.status === "pending").length;
 
   return (
-    <main className="mx-auto min-h-screen max-w-3xl px-5 py-10 text-landing-ink">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-semibold text-landing-pine">Parent home</h1>
-          <p className="mt-2">Signed in with your adult JingleBuddy account.</p>
-          {pairedDeviceId && unreadCount > 0 && (
-            <p className="mt-2 text-sm font-semibold text-landing-cranberry" aria-live="polite">
-              {unreadCount} unread notification{unreadCount === 1 ? "" : "s"}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <ParentShell
+      actions={
+        <>
           <button type="button" className={quiet} disabled={busy} onClick={() => void signOut()}>Sign out</button>
           <button type="button" className={quiet} disabled={busy} onClick={() => void signOutEverywhere()}>Sign out everywhere</button>
+        </>
+      }
+    >
+      {/* Stays in view so feedback is visible wherever the grown-up has scrolled. */}
+      {(message || error) && (
+        <div className="sticky top-2 z-40 space-y-2">
+          {message && <p role="status" className="rounded-xl border-2 border-landing-pine bg-landing-paper p-3 font-semibold text-landing-pine shadow-lg">{message}</p>}
+          {error && <p role="alert" className="rounded-xl border-2 border-landing-cranberry bg-landing-paper p-3 font-semibold text-landing-cranberry shadow-lg">{error}</p>}
         </div>
-      </header>
+      )}
 
       {households.length === 0 ? (
-        <section className="mt-8 rounded-xl border border-stone-300 bg-white p-5">
-          <h2 className="text-xl font-semibold text-landing-pine">No active household</h2>
+        <section className={card}>
+          <Heading>No active household</Heading>
           <p className="mt-2">This adult account is not currently associated with an active household. Household membership must be established before a parent device can be paired.</p>
         </section>
       ) : unpaired ? (
-        <div className="mt-8 space-y-6">
-          <section className="rounded-xl border border-stone-300 bg-white p-5">
-            <h2 className="text-xl font-semibold text-landing-pine">Pair this parent device</h2>
+        <div className="space-y-5">
+          <section className={card}>
+            <Heading>Pair this parent device</Heading>
             <p className="mt-2">This browser is not paired as a parent device. Create a short-lived pairing request, then approve it from another device signed in to an adult account with access to the household.</p>
             <label className="mt-4 block font-semibold" htmlFor="parent-device-name">Device name</label>
             <input id="parent-device-name" className={field + " mt-1"} maxLength={80} value={displayName} onChange={(event) => setDisplayName(event.target.value)} />
             <button type="button" className={button + " mt-4"} disabled={busy} onClick={startPairing}>Create pairing request</button>
             {pairing && (
-              <div className="mt-4 space-y-3 rounded-lg border border-stone-200 p-3">
+              <div className={item + " mt-4 space-y-3"}>
                 <p className="font-semibold">Pairing request · expires {new Date(pairing.expiresAt).toLocaleString()}</p>
                 <PairingQr value={buildPairingApprovalUrl(window.location.origin, { mode: "parent", requestId: pairing.requestId, token: pairing.token })} />
                 <p className="font-semibold">Confirmation code</p>
                 <p className="text-2xl tracking-widest">{pairingConfirmationCode(pairing.requestId)}</p>
-                <p className="text-sm text-stone-600">Scan this code with the camera on a trusted parent device, or copy the pairing link. This screen does not use the camera.</p>
+                <p className={muted}>Scan this code with the camera on a trusted parent device, or copy the pairing link. This screen does not use the camera.</p>
                 <button type="button" className={quiet} onClick={() => void navigator.clipboard.writeText(buildPairingApprovalUrl(window.location.origin, { mode: "parent", requestId: pairing.requestId, token: pairing.token }))}>Copy pairing link</button>
                 <label className="block text-sm font-semibold" htmlFor="pairing-request-id">Request ID</label>
                 <input id="pairing-request-id" readOnly className={field} value={pairing.requestId} />
@@ -581,27 +581,27 @@ export function ParentApplication({
                 <label className="block text-sm font-semibold" htmlFor="pairing-token">One-time pairing token</label>
                 <input id="pairing-token" readOnly className={field} value={pairing.token} />
                 <button type="button" className={quiet} onClick={() => void navigator.clipboard.writeText(pairing.token)}>Copy pairing token</button>
-                <p className="text-sm text-stone-600">Keep the token private. It is required to finish pairing and is not saved to browser storage.</p>
+                <p className={muted}>Keep the token private. It is required to finish pairing and is not saved to browser storage.</p>
                 <button type="button" className={button} disabled={busy} onClick={claimPairing}>Check approval and finish pairing</button>
               </div>
             )}
           </section>
-          <section className="rounded-xl border border-stone-300 bg-white p-5">
-            <h2 className="text-xl font-semibold text-landing-pine">Already have a trusted parent device?</h2>
+          <section className={card}>
+            <Heading>Already have a trusted parent device?</Heading>
             <p className="mt-2">A trusted device can approve a pairing request using its authenticated adult session and active household membership.</p>
             <p className="mt-2 text-sm">After approval, return to the new device and choose “Check approval and finish pairing”.</p>
           </section>
         </div>
       ) : (
-        <div className="mt-8 space-y-6">
+        <>
           {pinConfigured === false && (
-            <section className="rounded-xl border border-landing-gold bg-white p-5">
-              <h2 className="text-xl font-semibold text-landing-pine">Set a parent PIN</h2>
+            <section className={card + " border-2 border-landing-gold"}>
+              <Heading>Set a parent PIN</Heading>
               <p className="mt-2">A parent PIN is a step-up check for sensitive actions. It is not a sign-in password. You will need another trusted parent device to replace it later.</p>
               {pinStatusError && (
                 <p role="alert" className="mt-3 text-landing-cranberry">{pinStatusError}</p>
               )}
-              <div className="mt-4 space-y-3">
+              <div className="mt-4 max-w-sm space-y-3">
                 <label className="block font-semibold" htmlFor="parent-new-pin">New PIN</label>
                 <input id="parent-new-pin" className={field} type="password" inputMode="numeric" autoComplete="new-password" maxLength={12} value={newPin} onChange={(event) => setNewPin(event.target.value.replace(/\D/g, ""))} />
                 <label className="block font-semibold" htmlFor="parent-confirm-pin">Confirm PIN</label>
@@ -611,7 +611,7 @@ export function ParentApplication({
             </section>
           )}
           {pinConfigured && (
-            <p className="text-sm">
+            <p className="rounded-xl border border-landing-kraft bg-landing-paper px-4 py-3 text-sm shadow-sm">
               Parent PIN is set for this adult account. Sensitive actions ask for it only when needed.
               {" "}
               <Link className="underline" href="/parent/recovery">Forgot parent PIN?</Link>
@@ -625,14 +625,14 @@ export function ParentApplication({
             </p>
           )}
           {stepUpOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="presentation">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-landing-ink/60 p-4" role="presentation">
               <section
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="pin-step-up-title"
-                className="w-full max-w-md rounded-xl border border-landing-gold bg-white p-5 shadow-lg"
+                className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl border-2 border-landing-gold bg-landing-paper p-6 shadow-xl"
               >
-                <h2 id="pin-step-up-title" className="text-xl font-semibold text-landing-pine">Confirm parent PIN</h2>
+                <Heading id="pin-step-up-title">Confirm parent PIN</Heading>
                 {pinConfigured === false ? (
                   <>
                     <p className="mt-2">This action needs a parent PIN. Set one first, then continue.</p>
@@ -642,7 +642,7 @@ export function ParentApplication({
                   <>
                     <p className="mt-2">This action needs a fresh PIN check on this trusted device. After verification, the original action continues. The check lasts 5 minutes.</p>
                     <label className="mt-3 block font-semibold" htmlFor="inline-step-up-pin">Parent PIN</label>
-                    <input id="inline-step-up-pin" className={field + " mt-1"} type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={stepUpPin} onChange={(event) => setStepUpPin(event.target.value.replace(/\D/g, ""))} />
+                    <input id="inline-step-up-pin" autoFocus className={field + " mt-1"} type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={stepUpPin} onChange={(event) => setStepUpPin(event.target.value.replace(/\D/g, ""))} />
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button type="button" className={button} disabled={busy || !/^\d{6,12}$/.test(stepUpPin)} onClick={verifyPinAndRetry}>Verify PIN and continue</button>
                       <button type="button" className={quiet} disabled={busy} onClick={() => { setStepUpOpen(false); setPendingStepUp(null); setStepUpPin(""); }}>Cancel</button>
@@ -653,34 +653,181 @@ export function ParentApplication({
               </section>
             </div>
           )}
-          <section className="rounded-xl border border-stone-300 bg-white p-5">
-            <h2 className="text-xl font-semibold text-landing-pine">Notifications</h2>
-            <p className="mt-2 text-sm text-stone-600">Household pairing, revocation, and PIN recovery events appear here on trusted parent devices.</p>
-            {notifications.length === 0 ? <p className="mt-3">No notifications yet.</p> : (
-              <ul className="mt-3 space-y-2">
-                {notifications.map((item) => (
-                  <li key={item.notificationId} className="rounded-lg border border-stone-200 p-3 text-sm">
-                    <p>{item.summary}</p>
-                    <p className="text-stone-500">{new Date(item.occurredAt).toLocaleString()}{item.readAt ? " · Read" : " · Unread"}</p>
-                    {!item.readAt && (
-                      <button type="button" className={quiet + " mt-2"} disabled={busy} onClick={() => markNotificationRead(item.notificationId)}>Mark as read</button>
-                    )}
-                  </li>
-                ))}
+          <Tabs
+            selected={tab}
+            onSelect={setTab}
+            options={[
+              { id: "missions", label: "Missions", count: pendingReviews, countLabel: "waiting for review" },
+              { id: "devices", label: "Devices", count: waitingDevices, countLabel: "waiting for approval" },
+              { id: "notifications", label: "Notifications", count: unreadCount, countLabel: "unread" },
+            ]}
+          />
+
+          <TabPanel id="missions" selected={tab}>
+          <section className={card}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <Heading>Waiting for your review</Heading>
+              {!missionsError && (
+                <p className="rounded-full bg-landing-gold px-4 py-1 font-semibold text-landing-ink" aria-live="polite">Household points earned: {householdPoints}</p>
+              )}
+            </div>
+            {missionsLoading && <p role="status" className="mt-3">Loading missions…</p>}
+            {missionsError && (
+              <div className="mt-3">
+                <p role="alert" className="text-landing-cranberry">{missionsError}</p>
+                <button type="button" className={quiet + " mt-2"} disabled={busy || missionsLoading} onClick={() => void refreshMissions().catch(() => undefined)}>
+                  {missionsOffline ? "Retry when online" : "Retry loading missions"}
+                </button>
+              </div>
+            )}
+            {submissions.filter((submission) => submission.status === "pending_approval").length === 0 ? (
+              <p className="mt-3">No submissions are waiting for review.</p>
+            ) : (
+              <ul className="mt-3 space-y-3">
+                {submissions.filter((submission) => submission.status === "pending_approval").map((submission) => {
+                  const mission = missions.find((entry) => entry.id === submission.mission_id);
+                  const child = children.find((entry) => entry.id === submission.child_id);
+                  return (
+                    <li key={submission.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-landing-gold bg-landing-cream/60 p-4">
+                      <p className="font-semibold">{mission?.title || "Mission"} · {child?.nickname || "Child"} · {mission?.points ?? "?"} points if approved</p>
+                      <div className="flex flex-wrap gap-2">
+                        <button type="button" className={button} disabled={busy} onClick={() => reviewSubmission(submission.id, "approve")}>Approve</button>
+                        <button type="button" className={quiet} disabled={busy} onClick={() => reviewSubmission(submission.id, "redo")}>Request redo</button>
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             )}
+            <p className={"mt-3 " + muted}>Points are earned only when you approve a completed mission. Submitting, assigning, or requesting a redo awards nothing. Points are not spendable, and awarded balances cannot be edited or reset.</p>
           </section>
-          <section className="rounded-xl border border-stone-300 bg-white p-5">
-            <h2 className="text-xl font-semibold text-landing-pine">Pending device registrations</h2>
-            <p className="mt-2 text-sm text-stone-600">New parent and child devices appear here after the household can see the request. Approval still needs the one-time token from the requesting device and, for approval, a fresh parent PIN.</p>
+
+          <section className={card}>
+            <Heading>Household missions</Heading>
+            <p className={"mt-1 " + muted}>Create, edit, assign, and review real household missions from server-backed data.</p>
+            {!missionsLoading && !missionsError && missions.length === 0 && (
+              <p className="mt-4">No household missions yet. Create the first mission for this household.</p>
+            )}
+            {missions.length > 0 && (
+              <ul className="mt-4 space-y-3">
+                {missions.map((m) => {
+                  const child = children.find((entry) => entry.id === m.assigned_child_id);
+                  const latest = submissions.find((entry) => entry.mission_id === m.id);
+                  const award = latest ? awards.find((entry) => entry.submission_id === latest.id) : undefined;
+                  const statusLabel = !m.assigned_child_id
+                    ? "unassigned"
+                    : latest?.status === "pending_approval"
+                      ? "pending approval"
+                      : latest?.status === "redo_requested"
+                        ? "redo requested"
+                        : latest?.status === "approved"
+                          ? "approved"
+                          : "assigned";
+                  return (
+                    <li key={m.id} className={item}>
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <strong>{m.title}</strong>
+                          <p className={muted}>
+                            {m.points} pts{child ? ` · ${child.nickname}` : ""} · {statusLabel}
+                            {award ? ` · ${award.points_awarded} points awarded` : ""}
+                          </p>
+                          {m.note && <p className={muted}>{m.note}</p>}
+                        </div>
+                        <button type="button" className={quiet} onClick={() => { setEditMissionId(m.id); setEditTitle(m.title); setEditPoints(String(m.points)); }}>Edit</button>
+                      </div>
+                      {editMissionId === m.id && (
+                        <div className="mt-3 space-y-3 border-t border-landing-kraft pt-3">
+                          <h3 className="font-semibold">Edit mission</h3>
+                          <p className={muted}>A new point value applies to future completions only. Already approved awards stay the same.</p>
+                          <label className="block font-semibold" htmlFor="edit-mission-title">Mission title</label>
+                          <input id="edit-mission-title" className={field} value={editTitle} onChange={(e) => setEditTitle(e.target.value)} maxLength={120} />
+                          <label className="block font-semibold" htmlFor="edit-mission-points">Points</label>
+                          <input id="edit-mission-points" className={field} type="number" min={1} max={100} value={editPoints} onChange={(e) => setEditPoints(e.target.value)} />
+                          <div className="flex flex-wrap gap-2">
+                            <button type="button" className={button} disabled={busy || !editTitle.trim()} onClick={saveMissionEdit}>Save mission</button>
+                            <button type="button" className={quiet} onClick={() => setEditMissionId("")}>Cancel</button>
+                          </div>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {missions.length > 0 && children.length > 0 && (
+              <div className="mt-6 border-t border-landing-kraft pt-4">
+                <h3 className="font-semibold">Assign a mission</h3>
+                <div className="mt-3 grid items-end gap-3 sm:grid-cols-[2fr_1fr_auto]">
+                  <div>
+                    <label className="block font-semibold" htmlFor="assign-mission">Mission to assign</label>
+                    <select id="assign-mission" className={field + " mt-1"} value={assignMissionId} onChange={(e) => setAssignMissionId(e.target.value)}>
+                      <option value="">Select mission</option>
+                      {missions.filter((m) => !m.assigned_child_id).map((m) => <option key={m.id} value={m.id}>{m.title} ({m.points} pts)</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-semibold" htmlFor="assign-child">Child</label>
+                    <select id="assign-child" className={field + " mt-1"} value={assignChildId} onChange={(e) => setAssignChildId(e.target.value)}>
+                      <option value="">Select child</option>
+                      {children.map((c) => <option key={c.id} value={c.id}>{c.nickname}</option>)}
+                    </select>
+                  </div>
+                  <button type="button" className={button} disabled={busy || !assignMissionId || !assignChildId} onClick={assignMission}>Assign</button>
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section className={card}>
+            <Heading>Add a mission</Heading>
+            <div className="mt-4 grid items-end gap-3 sm:grid-cols-[1fr_6rem_auto]">
+              <div>
+                <label className="block font-semibold" htmlFor="mission-title">New mission title</label>
+                <input id="mission-title" className={field + " mt-1"} value={newTitle} onChange={(e) => setNewTitle(e.target.value)} maxLength={120} />
+              </div>
+              <div>
+                <label className="block font-semibold" htmlFor="mission-points">Points</label>
+                <input id="mission-points" className={field + " mt-1"} type="number" min={1} max={100} value={newPoints} onChange={(e) => setNewPoints(e.target.value)} />
+              </div>
+              <button type="button" className={button} disabled={busy || !newTitle.trim()} onClick={createMission}>Create mission</button>
+            </div>
+            <h3 className="mt-6 font-semibold">Starter mission templates</h3>
+            <p className={muted}>These are suggestions. Choose one to fill the form, then edit the title or points if you want. You can also ignore the list and create a custom mission.</p>
+            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+              {STARTER_MISSION_TEMPLATES.map((template) => (
+                <li key={template.id} className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-landing-hearth/50 p-3 text-sm">
+                  <span>{template.title} · {template.points} suggested points</span>
+                  <button
+                    type="button"
+                    className={quiet + " shrink-0"}
+                    onClick={() => {
+                      setNewTitle(template.title);
+                      setNewPoints(String(template.points));
+                      setMessage(`Template loaded: ${template.title}. Edit the title or points if needed, then create the mission.`);
+                      document.getElementById("mission-title")?.focus();
+                    }}
+                  >
+                    Use template
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+          </TabPanel>
+
+          <TabPanel id="devices" selected={tab}>
+          <section className={card}>
+            <Heading>Pending device registrations</Heading>
+            <p className={"mt-2 " + muted}>New parent and child devices appear here after the household can see the request. Approval still needs the one-time token from the requesting device and, for approval, a fresh parent PIN.</p>
             {pendingRequests.length === 0 ? (
               <p className="mt-3">No pending registrations.</p>
             ) : (
               <ul className="mt-3 space-y-3">
                 {pendingRequests.map((request) => (
-                  <li key={request.requestId} className="rounded-lg border border-stone-200 p-3 text-sm">
+                  <li key={request.requestId} className={item + " text-sm"}>
                     <p className="font-semibold">{request.displayName || (request.intendedMode === "kid" ? "Child device" : "Parent device")}</p>
-                    <p className="mt-1 text-stone-600">{request.intendedMode === "kid" ? "Child" : "Parent"} · {request.status === "approved" ? "Approved, waiting for the device to finish pairing" : "Waiting for approval"} · Expires {new Date(request.expiresAt).toLocaleTimeString()}</p>
+                    <p className={"mt-1 " + muted}>{request.intendedMode === "kid" ? "Child" : "Parent"} · {request.status === "approved" ? "Approved, waiting for the device to finish pairing" : "Waiting for approval"} · Expires {new Date(request.expiresAt).toLocaleTimeString()}</p>
                     <p className="mt-1">Confirmation code: {pairingConfirmationCode(request.requestId)}</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       {request.status === "pending" && (
@@ -690,6 +837,7 @@ export function ParentApplication({
                           onClick={() => {
                             if (request.intendedMode === "kid") setKidRequestId(request.requestId);
                             else setRequestId(request.requestId);
+                            document.getElementById(request.intendedMode === "kid" ? "kid-pairing-token" : "approval-token")?.focus();
                             setMessage("Enter the one-time token from the requesting device, then review or approve.");
                           }}
                         >
@@ -703,13 +851,13 @@ export function ParentApplication({
               </ul>
             )}
           </section>
-          <section className="rounded-xl border border-stone-300 bg-white p-5">
-            <h2 className="text-xl font-semibold text-landing-pine">Trusted parent devices</h2>
+          <section className={card}>
+            <Heading>Trusted parent devices</Heading>
             <p className="mt-2">This browser is paired to the active household. You can rename or immediately revoke parent-device access.</p>
             {devices.filter((device) => device.intendedMode === "parent").length === 0 ? <p className="mt-4">No parent devices are currently listed.</p> : (
               <ul className="mt-4 space-y-3">
                 {devices.filter((device) => device.intendedMode === "parent").map((device) => (
-                  <li key={device.deviceId} className="rounded-lg border border-stone-200 p-3">
+                  <li key={device.deviceId} className={item}>
                     {renameId === device.deviceId ? (
                       <div className="space-y-2">
                         <label className="block font-semibold" htmlFor={`rename-${device.deviceId}`}>New device name</label>
@@ -722,14 +870,14 @@ export function ParentApplication({
                     ) : (
                       <>
                         <p className="font-semibold">{device.displayName || "Unnamed parent device"}</p>
-                        <p className="mt-1 text-sm text-stone-600">{device.revoked ? "Revoked" : "Active"} · Paired {device.createdAt ? new Date(device.createdAt).toLocaleDateString() : "date unavailable"} · Last seen {device.lastSeenAt ? new Date(device.lastSeenAt).toLocaleString() : "not yet recorded"}</p>
+                        <p className={"mt-1 " + muted}>{device.revoked ? "Revoked" : "Active"} · Paired {device.createdAt ? new Date(device.createdAt).toLocaleDateString() : "date unavailable"} · Last seen {device.lastSeenAt ? new Date(device.lastSeenAt).toLocaleString() : "not yet recorded"}</p>
                         <div className="mt-3 flex flex-wrap gap-2">
                           {!device.revoked && <>
                             <button type="button" className={quiet} onClick={() => { setRenameId(device.deviceId); setRenameValue(device.displayName || ""); }}>Rename</button>
                             <button type="button" className={quiet} disabled={busy || device.deviceId === pairedDeviceId} onClick={() => revokeDevice(device)}>Revoke access</button>
                           </>}
                         </div>
-                        {device.deviceId === pairedDeviceId && <p className="mt-2 text-xs text-stone-500">This device is currently in use and cannot revoke itself from this screen.</p>}
+                        {device.deviceId === pairedDeviceId && <p className="mt-2 text-xs text-landing-hearth">This device is currently in use and cannot revoke itself from this screen.</p>}
                       </>
                     )}
                   </li>
@@ -737,60 +885,15 @@ export function ParentApplication({
               </ul>
             )}
           </section>
-          <section className="rounded-xl border border-stone-300 bg-white p-5">
-            <h2 className="text-xl font-semibold text-landing-pine">Approve another parent device</h2>
-            <p className="mt-2">Scan the QR code with this device&apos;s camera, paste the pairing link, or enter the request ID and one-time token. Approval is scoped to the household selected below and needs a fresh parent PIN.</p>
-            <p className="mt-2 text-sm"><Link className="underline" href="/parent/pair">Open the pairing approval page</Link></p>
-            <label className="mt-3 block font-semibold" htmlFor="pairing-link-paste">Pairing link</label>
-            <textarea id="pairing-link-paste" className={field + " mt-1"} rows={2} value={pairingLinkPaste} onChange={(event) => setPairingLinkPaste(event.target.value)} />
-            <button type="button" className={quiet + " mt-2"} disabled={!pairingLinkPaste.trim()} onClick={applyPastedPairingLink}>Use pasted pairing link</button>
-            {households.length > 1 && (
-              <label className="mt-3 block font-semibold" htmlFor="approval-household">
-                Household
-                <select id="approval-household" className={field + " mt-1"} value={selectedHousehold} onChange={(event) => setSelectedHousehold(event.target.value)}>
-                  {households.map((household) => <option key={household.householdId} value={household.householdId}>{household.label}</option>)}
-                </select>
-              </label>
-            )}
-            <label className="mt-3 block font-semibold" htmlFor="approval-request-id">Request ID</label>
-            <input id="approval-request-id" className={field + " mt-1"} value={requestId} onChange={(event) => setRequestId(event.target.value)} autoComplete="off" />
-            <label className="mt-3 block font-semibold" htmlFor="approval-token">One-time pairing token</label>
-            <input id="approval-token" className={field + " mt-1"} value={pairingToken} onChange={(event) => setPairingToken(event.target.value)} autoComplete="off" />
-            <button type="button" className={button + " mt-4"} disabled={busy || !requestId.trim() || !pairingToken.trim()} onClick={approvePairing}>Approve parent device</button>
-          </section>
-          <section className="rounded-xl border border-stone-300 bg-white p-5">
-            <h2 className="text-xl font-semibold text-landing-pine">Parent PIN recovery</h2>
-            <p className="mt-2">If you need to recover the parent PIN, use the trusted-device approval process.</p>
-            <Link className="mt-3 inline-block underline" href="/parent/recovery">Recover parent PIN</Link>
-          </section>
-
-          <section className="rounded-xl border border-stone-300 bg-white p-5">
-            <h2 className="text-xl font-semibold text-landing-pine">Approve a child device</h2>
-            <p className="mt-2 text-sm text-stone-600">Scan the child device QR code with this device&apos;s camera, paste the pairing link, or enter the request ID and one-time token. Approving a child device needs a fresh parent PIN.</p>
-            <label className="mt-3 block font-semibold" htmlFor="kid-request-id">Child request ID</label>
-            <input id="kid-request-id" className={field + " mt-1"} value={kidRequestId} onChange={(event) => setKidRequestId(event.target.value)} autoComplete="off" />
-            <label className="mt-3 block font-semibold" htmlFor="kid-pairing-token">Child pairing token</label>
-            <input id="kid-pairing-token" className={field + " mt-1"} value={kidPairingToken} onChange={(event) => setKidPairingToken(event.target.value)} autoComplete="off" />
-            <button type="button" className={quiet + " mt-4"} disabled={busy || !kidRequestId.trim() || !kidPairingToken.trim()} onClick={previewKidPairing}>Review child device</button>
-            {kidPreview && (
-              <div className="mt-4 rounded-lg border border-stone-200 p-3">
-                <p><strong>{kidPreview.displayName || "Child device"}</strong> · {kidPreview.intendedMode} mode</p>
-                <p>Confirmation code: {pairingConfirmationCode(kidPreview.requestId)}</p>
-                <p className="text-sm">Household confirmed by the server. Status: {kidPreview.status}. Expires {new Date(kidPreview.expiresAt).toLocaleTimeString()}.</p>
-                <button type="button" className={button + " mt-3"} disabled={busy || kidPreview.status !== "pending"} onClick={approveKidPairing}>Approve child device</button>
-              </div>
-            )}
-          </section>
-
-          <section className="rounded-xl border border-stone-300 bg-white p-5">
-            <h2 className="text-xl font-semibold text-landing-pine">Child devices</h2>
-            <p className="mt-2 text-sm text-stone-600">Kid Mode devices are household resources. They are separate from parent-device enrollment and never receive adult privileges.</p>
+          <section className={card}>
+            <Heading>Child devices</Heading>
+            <p className={"mt-2 " + muted}>Kid Mode devices are household resources. They are separate from parent-device enrollment and never receive adult privileges.</p>
             {devices.filter((device) => device.intendedMode === "kid").length === 0 ? (
               <p className="mt-3">No child devices are paired yet.</p>
             ) : (
               <ul className="mt-3 space-y-3">
                 {devices.filter((device) => device.intendedMode === "kid").map((device) => (
-                  <li key={device.deviceId} className="rounded border border-stone-200 p-3 text-sm">
+                  <li key={device.deviceId} className={item + " text-sm"}>
                     <p><strong>{device.displayName || "Child device"}</strong> · {device.revoked ? "revoked" : "active"}</p>
                     <p>Paired {new Date(device.createdAt).toLocaleString()}{device.lastSeenAt ? ` · last seen ${new Date(device.lastSeenAt).toLocaleString()}` : ""}</p>
                     {renameId === device.deviceId ? (
@@ -813,139 +916,72 @@ export function ParentApplication({
               </ul>
             )}
           </section>
-
-          <section className="rounded-xl border border-stone-300 bg-white p-5">
-            <h2 className="text-xl font-semibold text-landing-pine">Mission management</h2>
-            <p className="mt-2 text-sm text-stone-600">Create, edit, assign, and review real household missions from server-backed data.</p>
-            <p className="mt-2 text-sm text-stone-600">Points are earned only when you approve a completed mission. Submitting, assigning, or requesting a redo awards nothing. Points are not spendable, and awarded balances cannot be edited or reset. Changing a mission&apos;s point value applies to future completions only. Already approved awards stay the same.</p>
-            {missionsLoading && <p role="status" className="mt-3">Loading missions…</p>}
-            {missionsError && (
-              <div className="mt-3">
-                <p role="alert" className="text-landing-cranberry">{missionsError}</p>
-                <button type="button" className={quiet + " mt-2"} disabled={busy || missionsLoading} onClick={() => void refreshMissions().catch(() => undefined)}>
-                  {missionsOffline ? "Retry when online" : "Retry loading missions"}
-                </button>
+          <section className={card}>
+            <Heading>Approve a child device</Heading>
+            <p className={"mt-2 " + muted}>Scan the child device QR code with this device&apos;s camera, paste the pairing link, or enter the request ID and one-time token. Approving a child device needs a fresh parent PIN.</p>
+            <label className="mt-3 block font-semibold" htmlFor="kid-request-id">Child request ID</label>
+            <input id="kid-request-id" className={field + " mt-1"} value={kidRequestId} onChange={(event) => setKidRequestId(event.target.value)} autoComplete="off" />
+            <label className="mt-3 block font-semibold" htmlFor="kid-pairing-token">Child pairing token</label>
+            <input id="kid-pairing-token" className={field + " mt-1"} value={kidPairingToken} onChange={(event) => setKidPairingToken(event.target.value)} autoComplete="off" />
+            <button type="button" className={quiet + " mt-4"} disabled={busy || !kidRequestId.trim() || !kidPairingToken.trim()} onClick={previewKidPairing}>Review child device</button>
+            {kidPreview && (
+              <div className={item + " mt-4"}>
+                <p><strong>{kidPreview.displayName || "Child device"}</strong> · {kidPreview.intendedMode} mode</p>
+                <p>Confirmation code: {pairingConfirmationCode(kidPreview.requestId)}</p>
+                <p className="text-sm">Household confirmed by the server. Status: {kidPreview.status}. Expires {new Date(kidPreview.expiresAt).toLocaleTimeString()}.</p>
+                <button type="button" className={button + " mt-3"} disabled={busy || kidPreview.status !== "pending"} onClick={approveKidPairing}>Approve child device</button>
               </div>
             )}
-            {!missionsError && (
-              <p className="mt-3 text-sm" aria-live="polite">Household points earned: {householdPoints}</p>
+          </section>
+          <section className={card}>
+            <Heading>Approve another parent device</Heading>
+            <p className="mt-2">Scan the QR code with this device&apos;s camera, paste the pairing link, or enter the request ID and one-time token. Approval is scoped to the household selected below and needs a fresh parent PIN.</p>
+            <p className="mt-2 text-sm"><Link className="underline" href="/parent/pair">Open the pairing approval page</Link></p>
+            <label className="mt-3 block font-semibold" htmlFor="pairing-link-paste">Pairing link</label>
+            <textarea id="pairing-link-paste" className={field + " mt-1"} rows={2} value={pairingLinkPaste} onChange={(event) => setPairingLinkPaste(event.target.value)} />
+            <button type="button" className={quiet + " mt-2"} disabled={!pairingLinkPaste.trim()} onClick={applyPastedPairingLink}>Use pasted pairing link</button>
+            {households.length > 1 && (
+              <label className="mt-3 block font-semibold" htmlFor="approval-household">
+                Household
+                <select id="approval-household" className={field + " mt-1"} value={selectedHousehold} onChange={(event) => setSelectedHousehold(event.target.value)}>
+                  {households.map((household) => <option key={household.householdId} value={household.householdId}>{household.label}</option>)}
+                </select>
+              </label>
             )}
-            <div className="mt-4 space-y-3">
-              <h3 className="font-semibold">Starter mission templates</h3>
-              <p className="text-sm text-stone-600">These are suggestions. Choose one to fill the form, then edit the title or points if you want. You can also ignore the list and create a custom mission.</p>
-              <ul className="space-y-2">
-                {STARTER_MISSION_TEMPLATES.map((template) => (
-                  <li key={template.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-stone-200 p-2 text-sm">
-                    <span>{template.title} · {template.points} suggested points</span>
-                    <button
-                      type="button"
-                      className={quiet}
-                      onClick={() => {
-                        setNewTitle(template.title);
-                        setNewPoints(String(template.points));
-                        setMessage(`Template loaded: ${template.title}. Edit the title or points if needed, then create the mission.`);
-                      }}
-                    >
-                      Use template
-                    </button>
+            <label className="mt-3 block font-semibold" htmlFor="approval-request-id">Request ID</label>
+            <input id="approval-request-id" className={field + " mt-1"} value={requestId} onChange={(event) => setRequestId(event.target.value)} autoComplete="off" />
+            <label className="mt-3 block font-semibold" htmlFor="approval-token">One-time pairing token</label>
+            <input id="approval-token" className={field + " mt-1"} value={pairingToken} onChange={(event) => setPairingToken(event.target.value)} autoComplete="off" />
+            <button type="button" className={button + " mt-4"} disabled={busy || !requestId.trim() || !pairingToken.trim()} onClick={approvePairing}>Approve parent device</button>
+          </section>
+          </TabPanel>
+
+          <TabPanel id="notifications" selected={tab}>
+          <section className={card}>
+            <Heading>Notifications</Heading>
+            <p className={"mt-2 " + muted}>Household pairing, revocation, and PIN recovery events appear here on trusted parent devices.</p>
+            {notifications.length === 0 ? <p className="mt-3">No notifications yet.</p> : (
+              <ul className="mt-3 space-y-2">
+                {notifications.map((item) => (
+                  <li key={item.notificationId} className={item + " text-sm"}>
+                    <p>{item.summary}</p>
+                    <p className="text-landing-hearth">{new Date(item.occurredAt).toLocaleString()}{item.readAt ? " · Read" : " · Unread"}</p>
+                    {!item.readAt && (
+                      <button type="button" className={quiet + " mt-2"} disabled={busy} onClick={() => markNotificationRead(item.notificationId)}>Mark as read</button>
+                    )}
                   </li>
                 ))}
               </ul>
-            </div>
-            <div className="mt-4 space-y-3">
-              <label className="block font-semibold" htmlFor="mission-title">New mission title</label>
-              <input id="mission-title" className={field} value={newTitle} onChange={(e) => setNewTitle(e.target.value)} maxLength={120} />
-              <label className="block font-semibold" htmlFor="mission-points">Points</label>
-              <input id="mission-points" className={field} type="number" min={1} max={100} value={newPoints} onChange={(e) => setNewPoints(e.target.value)} />
-              <button type="button" className={button} disabled={busy || !newTitle.trim()} onClick={createMission}>Create mission</button>
-            </div>
-            {!missionsLoading && !missionsError && missions.length === 0 && (
-              <p className="mt-4">No household missions yet. Create the first mission for this household.</p>
             )}
-            {missions.length > 0 && children.length > 0 && (
-              <div className="mt-6 space-y-3">
-                <h3 className="font-semibold">Assign a mission</h3>
-                <label className="block font-semibold" htmlFor="assign-mission">Mission to assign</label>
-                <select id="assign-mission" className={field} value={assignMissionId} onChange={(e) => setAssignMissionId(e.target.value)}>
-                  <option value="">Select mission</option>
-                  {missions.filter((m) => !m.assigned_child_id).map((m) => <option key={m.id} value={m.id}>{m.title} ({m.points} pts)</option>)}
-                </select>
-                <label className="block font-semibold" htmlFor="assign-child">Child</label>
-                <select id="assign-child" className={field} value={assignChildId} onChange={(e) => setAssignChildId(e.target.value)}>
-                  <option value="">Select child</option>
-                  {children.map((c) => <option key={c.id} value={c.id}>{c.nickname}</option>)}
-                </select>
-                <button type="button" className={button} disabled={busy || !assignMissionId || !assignChildId} onClick={assignMission}>Assign</button>
-              </div>
-            )}
-            {missions.length > 0 && (
-              <ul className="mt-6 space-y-2">
-                {missions.map((m) => {
-                  const child = children.find((item) => item.id === m.assigned_child_id);
-                  const latest = submissions.find((item) => item.mission_id === m.id);
-                  const award = latest ? awards.find((item) => item.submission_id === latest.id) : undefined;
-                  const statusLabel = !m.assigned_child_id
-                    ? "unassigned"
-                    : latest?.status === "pending_approval"
-                      ? "pending approval"
-                      : latest?.status === "redo_requested"
-                        ? "redo requested"
-                        : latest?.status === "approved"
-                          ? "approved"
-                          : "assigned";
-                  return (
-                    <li key={m.id} className="rounded border border-stone-200 p-2 text-sm">
-                      <strong>{m.title}</strong> — {m.points} pts
-                      {child ? ` · ${child.nickname}` : " · unassigned"}
-                      {` · ${statusLabel}`}
-                      {award ? ` · ${award.points_awarded} points awarded` : ""}
-                      {m.note && <p className="text-stone-600">{m.note}</p>}
-                      <button type="button" className={quiet + " mt-2"} onClick={() => { setEditMissionId(m.id); setEditTitle(m.title); setEditPoints(String(m.points)); }}>Edit</button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {editMissionId && (
-              <div className="mt-4 space-y-3">
-                <h3 className="font-semibold">Edit mission</h3>
-                <p className="text-sm text-stone-600">A new point value applies to future completions only. Already approved awards stay the same.</p>
-                <label className="block font-semibold" htmlFor="edit-mission-title">Mission title</label>
-                <input id="edit-mission-title" className={field} value={editTitle} onChange={(e) => setEditTitle(e.target.value)} maxLength={120} />
-                <label className="block font-semibold" htmlFor="edit-mission-points">Points</label>
-                <input id="edit-mission-points" className={field} type="number" min={1} max={100} value={editPoints} onChange={(e) => setEditPoints(e.target.value)} />
-                <button type="button" className={button} disabled={busy || !editTitle.trim()} onClick={saveMissionEdit}>Save mission</button>
-              </div>
-            )}
-            <div className="mt-6">
-              <h3 className="font-semibold">Pending submissions</h3>
-              {submissions.filter((submission) => submission.status === "pending_approval").length === 0 ? (
-                <p className="mt-2">No submissions are waiting for review.</p>
-              ) : (
-                <ul className="mt-2 space-y-2">
-                  {submissions.filter((submission) => submission.status === "pending_approval").map((submission) => {
-                    const mission = missions.find((item) => item.id === submission.mission_id);
-                    const child = children.find((item) => item.id === submission.child_id);
-                    return (
-                      <li key={submission.id} className="rounded border border-stone-200 p-2 text-sm">
-                        <p>{mission?.title || "Mission"} · {child?.nickname || "Child"} · {mission?.points ?? "?"} points if approved</p>
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          <button type="button" className={button} disabled={busy} onClick={() => reviewSubmission(submission.id, "approve")}>Approve</button>
-                          <button type="button" className={quiet} disabled={busy} onClick={() => reviewSubmission(submission.id, "redo")}>Request redo</button>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
           </section>
-        </div>
+          </TabPanel>
+        </>
       )}
 
-      {message && <p role="status" className="mt-5 rounded-lg bg-white p-3 text-landing-pine">{message}</p>}
-      {error && <p role="alert" className="mt-5 rounded-lg bg-white p-3 text-landing-cranberry">{error}</p>}
-      <p className="mt-6 text-sm text-stone-500">Parent access requires a verified adult account, active household membership, and a paired parent-mode device. Email sign-in alone does not pair a device or grant PIN recovery authority.</p>
-    </main>
+      <p className={muted}>
+        Parent access requires a verified adult account, active household membership, and a paired parent-mode device. Email sign-in alone does not pair a device or grant PIN recovery authority.
+        {!unpaired && !pinConfigured && <>{" "}<Link className="underline" href="/parent/recovery">Recover parent PIN</Link></>}
+      </p>
+    </ParentShell>
   );
 }

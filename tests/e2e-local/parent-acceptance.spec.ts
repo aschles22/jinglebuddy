@@ -73,6 +73,7 @@ test.describe("authenticated parent workspace", () => {
     const firstPairing = await createPairingRequest(first.page, "Kitchen laptop");
     bootstrap("trust-device", firstPairing.requestId);
     await first.page.getByRole("button", { name: "Check approval and finish pairing" }).click();
+    await first.page.getByRole("tab", { name: /^Devices/ }).click();
     await expect(first.page.getByRole("heading", { name: "Trusted parent devices" })).toBeVisible();
     await expect(first.page.getByRole("heading", { name: "Set a parent PIN" })).toBeVisible();
     await expect(first.page.getByLabel("New PIN")).toBeVisible();
@@ -104,8 +105,10 @@ test.describe("authenticated parent workspace", () => {
     await first.page.getByRole("textbox", { name: "Parent PIN" }).fill("246802");
     await first.page.getByRole("button", { name: "Verify PIN and continue" }).click();
     await expect(first.page.getByText("Parent device approved.")).toBeVisible();
+    await first.page.getByRole("tab", { name: /^Notifications/ }).click();
     await expect(first.page.getByRole("heading", { name: "Notifications" })).toBeVisible();
     await second.page.getByRole("button", { name: "Check approval and finish pairing" }).click();
+    await second.page.getByRole("tab", { name: /^Devices/ }).click();
     await expect(second.page.getByRole("heading", { name: "Trusted parent devices" })).toBeVisible();
 
     await first.page.getByRole("link", { name: "Forgot parent PIN?" }).click();
@@ -133,6 +136,7 @@ test.describe("authenticated parent workspace", () => {
     await expect(first.page.getByText("Mission created.")).toBeVisible();
     await expect(first.page.getByText("Hang the stockings", { exact: true })).toBeVisible();
 
+    await first.page.getByRole("tab", { name: /^Devices/ }).click();
     first.page.once("dialog", (dialog) => dialog.accept());
     await first.page.getByRole("listitem").filter({ hasText: "Office tablet" }).getByRole("button", { name: "Revoke access" }).click();
     await expect(first.page.getByRole("dialog", { name: "Confirm parent PIN" })).toBeVisible();
@@ -144,11 +148,13 @@ test.describe("authenticated parent workspace", () => {
     await expect(second.page).toHaveURL(/\/sign-in\?next=/);
     await expect(second.page.getByRole("heading", { name: "Parent sign-in" })).toBeVisible();
     await first.page.goto("/parent");
+    await first.page.getByRole("tab", { name: /^Devices/ }).click();
     await expect(first.page.getByRole("heading", { name: "Trusted parent devices" })).toBeVisible();
 
     await first.page.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(first.page).toHaveURL(/\/sign-in/);
     await signIn(first.page);
+    await first.page.getByRole("tab", { name: /^Devices/ }).click();
     await expect(first.page.getByRole("heading", { name: "Trusted parent devices" })).toBeVisible();
     await expect(first.page.getByRole("heading", { name: "Pair this parent device" })).toHaveCount(0);
 
@@ -156,6 +162,7 @@ test.describe("authenticated parent workspace", () => {
     await first.page.getByRole("button", { name: "Sign out everywhere" }).click();
     await expect(first.page).toHaveURL(/\/sign-in/);
     await signIn(first.page);
+    await first.page.getByRole("tab", { name: /^Devices/ }).click();
     await expect(first.page.getByRole("heading", { name: "Trusted parent devices" })).toBeVisible();
 
     await signIn(second.page);
