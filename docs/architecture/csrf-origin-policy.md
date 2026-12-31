@@ -29,11 +29,14 @@ These endpoints authenticate with cookies (`jb_as`, Supabase Auth cookies, `jb_d
 - `POST /api/devices/pairing-request`
 - `POST /api/devices/pairing-claim`
 - `POST /api/parent/devices/pairing-approve`
+- `POST /api/parent/devices/kid-pairing-preview`
+- `POST /api/parent/devices/kid-pairing-approve`
 - `POST /api/parent/devices/pairing-cancel`
 - `POST /api/parent/devices/rename`
 - `POST /api/parent/devices/revoke`
 - `POST /api/parent/missions`
 - `POST /api/parent/missions/assign`
+- `POST /api/parent/missions/edit`
 - `POST /api/parent/missions/review`
 - `POST /api/parent/pin/establish`
 - `POST /api/parent/pin/verify`

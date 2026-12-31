@@ -288,3 +288,82 @@ export async function listHouseholdDevices(
     return null;
   }
 }
+
+export type PairingPreview = {
+  requestId: string;
+  intendedMode: PairingMode;
+  displayName: string | null;
+  expiresAt: string;
+  status: "pending" | "approved" | "claimed" | "cancelled" | "expired";
+};
+
+export async function previewDevicePairingRequest(
+  serviceRoleClient: RpcClient,
+  userId: string,
+  sessionKey: string,
+  householdId: string,
+  requestId: string,
+  rawToken: string,
+): Promise<PairingPreview | null> {
+  if (!userId || !sessionKey || sessionKey.length < 16 || !householdId || !requestId || !rawToken) {
+    return null;
+  }
+  try {
+    const { data, error } = await serviceRoleClient.rpc("preview_device_pairing_request", {
+      p_user_id: userId,
+      p_session_key_hash: sessionKeyHashParam(sessionKey),
+      p_household_id: householdId,
+      p_request_id: requestId,
+      p_token_hash: tokenHashParam(rawToken),
+    });
+    if (error || !Array.isArray(data) || data.length === 0) return null;
+    const row = data[0] as Record<string, unknown>;
+    if (typeof row.request_id !== "string") return null;
+    if (row.intended_mode !== "parent" && row.intended_mode !== "kid") return null;
+    const status = row.request_status;
+    if (
+      status !== "pending" &&
+      status !== "approved" &&
+      status !== "claimed" &&
+      status !== "cancelled" &&
+      status !== "expired"
+    ) {
+      return null;
+    }
+    return {
+      requestId: row.request_id,
+      intendedMode: row.intended_mode,
+      displayName: typeof row.display_name === "string" ? row.display_name : null,
+      expiresAt: typeof row.expires_at === "string" ? row.expires_at : "",
+      status,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function approveKidDevicePairingRequest(
+  serviceRoleClient: RpcClient,
+  userId: string,
+  sessionKey: string,
+  householdId: string,
+  requestId: string,
+  rawToken: string,
+): Promise<boolean> {
+  if (!userId || !sessionKey || sessionKey.length < 16 || !householdId || !requestId || !rawToken) {
+    return false;
+  }
+  try {
+    const { data, error } = await serviceRoleClient.rpc("approve_kid_device_pairing_request", {
+      p_user_id: userId,
+      p_session_key_hash: sessionKeyHashParam(sessionKey),
+      p_household_id: householdId,
+      p_request_id: requestId,
+      p_token_hash: tokenHashParam(rawToken),
+    });
+    if (error) return false;
+    return data === true;
+  } catch {
+    return false;
+  }
+}

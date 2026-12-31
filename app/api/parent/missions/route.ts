@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
+import { enforceParentStepUpIfRequired } from "@/lib/supabase/parent-step-up-policy";
 import { checkMutationOrigin, checkReadOrigin } from "@/lib/supabase/request-origin";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
@@ -42,7 +43,13 @@ export async function GET(request: Request) {
       .eq("household_id", context.householdId)
       .order("nickname");
 
-    if (missionsError || childrenError) {
+    const { data: submissions, error: submissionsError } = await service
+      .from("mission_submissions")
+      .select("id, mission_id, child_id, status, submitted_at, cycle_number")
+      .eq("household_id", context.householdId)
+      .order("submitted_at", { ascending: false });
+
+    if (missionsError || childrenError || submissionsError) {
       return privateAuthResponse(NextResponse.json({ error: "Missions temporarily unavailable." }, { status: 503 }));
     }
 
@@ -50,6 +57,7 @@ export async function GET(request: Request) {
       householdId: context.householdId,
       children: children ?? [],
       missions: missions ?? [],
+      submissions: submissions ?? [],
     }));
   } catch {
     return privateAuthResponse(NextResponse.json({ error: "Missions temporarily unavailable." }, { status: 503 }));
@@ -77,6 +85,9 @@ export async function POST(request: Request) {
   const context = await resolveParentPinContext(householdId);
   if (!context) {
     return privateAuthResponse(NextResponse.json({ error: "Parent authorization context could not be verified." }, { status: 403 }));
+  }
+  if (!(await enforceParentStepUpIfRequired("createMission", context.householdId))) {
+    return privateAuthResponse(NextResponse.json({ error: "Parent PIN step-up is required." }, { status: 403 }));
   }
   const service = createSupabaseServiceRoleClient();
 

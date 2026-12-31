@@ -90,8 +90,8 @@ test.describe("authenticated parent workspace", () => {
     await expect(first.page.getByRole("heading", { name: "Parent home" })).toBeVisible();
 
     const secondPairing = await createPairingRequest(second.page, "Office tablet");
-    await first.page.getByLabel("Request ID").fill(secondPairing.requestId);
-    await first.page.getByLabel("One-time pairing token").fill(secondPairing.token);
+    await first.page.locator("#approval-request-id").fill(secondPairing.requestId);
+    await first.page.locator("#approval-token").fill(secondPairing.token);
     await first.page.getByRole("button", { name: "Approve parent device" }).click();
     await expect(first.page.getByText("Parent device approved.")).toBeVisible();
     await second.page.getByRole("button", { name: "Check approval and finish pairing" }).click();

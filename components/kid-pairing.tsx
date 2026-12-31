@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { PairingQr } from "@/components/pairing-qr";
 
 const field = "w-full rounded-lg border border-stone-400 bg-white px-3 py-2";
 const button = "rounded-lg bg-landing-cranberry px-4 py-2 font-semibold text-white disabled:opacity-50";
@@ -20,9 +21,25 @@ function getInstallationId() {
 export function KidPairing() {
   const [displayName, setDisplayName] = useState("Kid device");
   const [pairing, setPairing] = useState<{ requestId: string; token: string; expiresAt: string } | null>(null);
+  const [paired, setPaired] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    void fetch("/api/kid/device-context", { method: "POST", cache: "no-store" })
+      .then((response) => {
+        if (response.ok) setPaired(true);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    if (!pairing) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [pairing]);
 
   async function requestPairing() {
     setBusy(true);
@@ -69,6 +86,20 @@ export function KidPairing() {
     }
   }
 
+  if (paired) {
+    return (
+      <section className="mx-auto max-w-md rounded-xl border border-landing-gold bg-white/90 p-5 text-left">
+        <h2 className="text-xl font-semibold text-landing-pine">This device is paired</h2>
+        <p className="mt-2 text-sm">A grown-up already approved this Kid Mode device. Pairing setup is hidden until the device is revoked.</p>
+      </section>
+    );
+  }
+
+  const pairingUrl = pairing
+    ? `${window.location.origin}/parent?kidRequestId=${encodeURIComponent(pairing.requestId)}&kidToken=${encodeURIComponent(pairing.token)}`
+    : "";
+  const expired = pairing ? Date.parse(pairing.expiresAt) <= now : false;
+
   return (
     <section className="mx-auto max-w-md rounded-xl border border-landing-gold bg-white/90 p-5 text-left">
       <h2 className="text-xl font-semibold text-landing-pine">Pair this device</h2>
@@ -78,11 +109,18 @@ export function KidPairing() {
       <button type="button" className={button + " mt-4"} disabled={busy} onClick={requestPairing}>Create pairing request</button>
       {pairing && (
         <div className="mt-4 space-y-3 rounded-lg border border-stone-200 p-3">
+          <PairingQr value={pairingUrl} />
           <p className="font-semibold">Request ID (show this to a grown-up)</p>
           <input readOnly className={field} value={pairing.requestId} />
           <button type="button" className={quiet} onClick={() => void navigator.clipboard.writeText(pairing.requestId)}>Copy request ID</button>
-          <p className="text-xs text-stone-500">Expires {new Date(pairing.expiresAt).toLocaleTimeString()}</p>
-          <button type="button" className={button} disabled={busy} onClick={claim}>Check if approved</button>
+          <p className="font-semibold">One-time pairing token</p>
+          <input readOnly className={field} value={pairing.token} />
+          <button type="button" className={quiet} onClick={() => void navigator.clipboard.writeText(pairing.token)}>Copy pairing token</button>
+          <p className="text-xs text-stone-500">
+            {expired ? "This request has expired. Create a new one." : `Expires ${new Date(pairing.expiresAt).toLocaleTimeString()}`}
+          </p>
+          <p className="break-all text-xs text-stone-600">Pairing link: {pairingUrl}</p>
+          <button type="button" className={button} disabled={busy || expired} onClick={claim}>Check if approved</button>
         </div>
       )}
       {message && <p className="mt-3 text-sm text-landing-pine">{message}</p>}

@@ -24,7 +24,25 @@ type Mission = {
   created_at: string;
 };
 
+type Submission = {
+  id: string;
+  mission_id: string;
+  child_id: string;
+  status: string;
+  submitted_at: string;
+  cycle_number: number;
+};
+
 type Child = { id: string; nickname: string };
+
+type KidPairingPreview = {
+  requestId: string;
+  displayName: string | null;
+  intendedMode: "kid";
+  expiresAt: string;
+  status: string;
+  householdId: string;
+};
 
 const field = "w-full rounded-lg border border-stone-400 bg-white px-3 py-2";
 const button = "rounded-lg bg-landing-pine px-4 py-2 font-semibold text-landing-cream disabled:opacity-50";
@@ -83,6 +101,19 @@ export function ParentApplication({
 
   const [missions, setMissions] = useState<Mission[]>([]);
   const [children, setChildren] = useState<Child[]>([]);
+  const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [missionsLoading, setMissionsLoading] = useState(false);
+  const [missionsError, setMissionsError] = useState("");
+  const [editMissionId, setEditMissionId] = useState("");
+  const [editTitle, setEditTitle] = useState("");
+  const [editPoints, setEditPoints] = useState("15");
+  const [kidRequestId, setKidRequestId] = useState(() =>
+    typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("kidRequestId") ?? "",
+  );
+  const [kidPairingToken, setKidPairingToken] = useState(() =>
+    typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("kidToken") ?? "",
+  );
+  const [kidPreview, setKidPreview] = useState<KidPairingPreview | null>(null);
   const [newTitle, setNewTitle] = useState("");
   const [newPoints, setNewPoints] = useState("15");
   const [assignMissionId, setAssignMissionId] = useState("");
@@ -101,21 +132,32 @@ export function ParentApplication({
     );
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Device inventory is unavailable.");
-    setDevices(Array.isArray(data.devices)
-      ? data.devices.filter((device: ParentDevice) => device.intendedMode === "parent")
-      : []);
+    setDevices(Array.isArray(data.devices) ? data.devices : []);
   }, [pairedHouseholdId]);
 
   const refreshMissions = useCallback(async () => {
     if (!pairedHouseholdId) return;
-    const response = await fetch(
-      `/api/parent/missions?householdId=${encodeURIComponent(pairedHouseholdId)}`,
-      { cache: "no-store" },
-    );
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Missions unavailable.");
-    setMissions(Array.isArray(data.missions) ? data.missions : []);
-    setChildren(Array.isArray(data.children) ? data.children : []);
+    setMissionsLoading(true);
+    setMissionsError("");
+    try {
+      const response = await fetch(
+        `/api/parent/missions?householdId=${encodeURIComponent(pairedHouseholdId)}`,
+        { cache: "no-store" },
+      );
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Missions unavailable.");
+      setMissions(Array.isArray(data.missions) ? data.missions : []);
+      setChildren(Array.isArray(data.children) ? data.children : []);
+      setSubmissions(Array.isArray(data.submissions) ? data.submissions : []);
+    } catch (cause) {
+      setMissions([]);
+      setChildren([]);
+      setSubmissions([]);
+      setMissionsError(cause instanceof Error ? cause.message : "Missions unavailable.");
+      throw cause;
+    } finally {
+      setMissionsLoading(false);
+    }
   }, [pairedHouseholdId]);
 
   const refreshPinStatus = useCallback(async () => {
@@ -222,7 +264,7 @@ export function ParentApplication({
   }
 
   function revokeDevice(device: ParentDevice) {
-    if (!pairedHouseholdId || !window.confirm(`Remove ${device.displayName || "this parent device"}? Its access will end immediately and it will need to be paired again.`)) return;
+    if (!pairedHouseholdId || !window.confirm(`Remove ${device.displayName || (device.intendedMode === "kid" ? "this child device" : "this parent device")}? Its access will end immediately and it will need to be paired again.`)) return;
     void perform(async () => {
       await postJson("/api/parent/devices/revoke", {
         householdId: pairedHouseholdId,
@@ -245,6 +287,63 @@ export function ParentApplication({
       setNewPoints("15");
       await refreshMissions();
       setMessage("Mission created.");
+    });
+  }
+
+  function saveMissionEdit() {
+    if (!pairedHouseholdId || !editMissionId || !editTitle.trim()) return;
+    void perform(async () => {
+      await postJson("/api/parent/missions/edit", {
+        householdId: pairedHouseholdId,
+        missionId: editMissionId,
+        title: editTitle.trim(),
+        points: Number(editPoints) || 15,
+      });
+      setEditMissionId("");
+      await refreshMissions();
+      setMessage("Mission updated.");
+    });
+  }
+
+  function reviewSubmission(submissionId: string, action: "approve" | "redo") {
+    if (!pairedHouseholdId) return;
+    void perform(async () => {
+      await postJson("/api/parent/missions/review", {
+        householdId: pairedHouseholdId,
+        submissionId,
+        action,
+      });
+      await refreshMissions();
+      setMessage(action === "approve" ? "Submission approved and points awarded once." : "Redo requested.");
+    });
+  }
+
+  function previewKidPairing() {
+    if (!pairedHouseholdId || !kidRequestId.trim() || !kidPairingToken.trim()) return;
+    void perform(async () => {
+      const preview = await postJson("/api/parent/devices/kid-pairing-preview", {
+        householdId: pairedHouseholdId,
+        requestId: kidRequestId.trim(),
+        token: kidPairingToken.trim(),
+      }) as KidPairingPreview;
+      setKidPreview(preview);
+      setMessage("Review the child device details before approving.");
+    });
+  }
+
+  function approveKidPairing() {
+    if (!pairedHouseholdId || !kidPreview) return;
+    void perform(async () => {
+      await postJson("/api/parent/devices/kid-pairing-approve", {
+        householdId: pairedHouseholdId,
+        requestId: kidPreview.requestId,
+        token: kidPairingToken.trim(),
+      });
+      setKidPreview(null);
+      setKidRequestId("");
+      setKidPairingToken("");
+      await refreshDevices();
+      setMessage("Child device approved. The child device can now finish pairing.");
     });
   }
 
@@ -362,9 +461,9 @@ export function ParentApplication({
           <section className="rounded-xl border border-stone-300 bg-white p-5">
             <h2 className="text-xl font-semibold text-landing-pine">Trusted parent devices</h2>
             <p className="mt-2">This browser is paired to the active household. You can rename or immediately revoke parent-device access.</p>
-            {devices.length === 0 ? <p className="mt-4">No parent devices are currently listed.</p> : (
+            {devices.filter((device) => device.intendedMode === "parent").length === 0 ? <p className="mt-4">No parent devices are currently listed.</p> : (
               <ul className="mt-4 space-y-3">
-                {devices.map((device) => (
+                {devices.filter((device) => device.intendedMode === "parent").map((device) => (
                   <li key={device.deviceId} className="rounded-lg border border-stone-200 p-3">
                     {renameId === device.deviceId ? (
                       <div className="space-y-2">
@@ -443,8 +542,59 @@ export function ParentApplication({
           </section>
 
           <section className="rounded-xl border border-stone-300 bg-white p-5">
+            <h2 className="text-xl font-semibold text-landing-pine">Approve a child device</h2>
+            <p className="mt-2 text-sm text-stone-600">Open the pairing link from the child device, or enter the request ID and one-time token. Camera scanning is not included until a founder-approved scanner is chosen.</p>
+            <label className="mt-3 block font-semibold" htmlFor="kid-request-id">Child request ID</label>
+            <input id="kid-request-id" className={field + " mt-1"} value={kidRequestId} onChange={(event) => setKidRequestId(event.target.value)} autoComplete="off" />
+            <label className="mt-3 block font-semibold" htmlFor="kid-pairing-token">Child pairing token</label>
+            <input id="kid-pairing-token" className={field + " mt-1"} value={kidPairingToken} onChange={(event) => setKidPairingToken(event.target.value)} autoComplete="off" />
+            <button type="button" className={quiet + " mt-4"} disabled={busy || !kidRequestId.trim() || !kidPairingToken.trim()} onClick={previewKidPairing}>Review child device</button>
+            {kidPreview && (
+              <div className="mt-4 rounded-lg border border-stone-200 p-3">
+                <p><strong>{kidPreview.displayName || "Child device"}</strong> · {kidPreview.intendedMode} mode</p>
+                <p className="text-sm">Household confirmed by the server. Status: {kidPreview.status}. Expires {new Date(kidPreview.expiresAt).toLocaleTimeString()}.</p>
+                <button type="button" className={button + " mt-3"} disabled={busy || kidPreview.status !== "pending"} onClick={approveKidPairing}>Approve child device</button>
+              </div>
+            )}
+          </section>
+
+          <section className="rounded-xl border border-stone-300 bg-white p-5">
+            <h2 className="text-xl font-semibold text-landing-pine">Child devices</h2>
+            <p className="mt-2 text-sm text-stone-600">Kid Mode devices are household resources. They are separate from parent-device enrollment and never receive adult privileges.</p>
+            {devices.filter((device) => device.intendedMode === "kid").length === 0 ? (
+              <p className="mt-3">No child devices are paired yet.</p>
+            ) : (
+              <ul className="mt-3 space-y-3">
+                {devices.filter((device) => device.intendedMode === "kid").map((device) => (
+                  <li key={device.deviceId} className="rounded border border-stone-200 p-3 text-sm">
+                    <p><strong>{device.displayName || "Child device"}</strong> · {device.revoked ? "revoked" : "active"}</p>
+                    <p>Paired {new Date(device.createdAt).toLocaleString()}{device.lastSeenAt ? ` · last seen ${new Date(device.lastSeenAt).toLocaleString()}` : ""}</p>
+                    {renameId === device.deviceId ? (
+                      <div className="mt-2 space-y-2">
+                        <label className="block font-semibold" htmlFor={`rename-kid-${device.deviceId}`}>New child device name</label>
+                        <input id={`rename-kid-${device.deviceId}`} className={field} maxLength={80} value={renameValue} onChange={(event) => setRenameValue(event.target.value)} />
+                        <div className="flex flex-wrap gap-2">
+                          <button type="button" className={button} disabled={busy || !renameValue.trim()} onClick={() => saveRename(device.deviceId)}>Save name</button>
+                          <button type="button" className={quiet} onClick={() => setRenameId("")}>Cancel</button>
+                        </div>
+                      </div>
+                    ) : !device.revoked && (
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button type="button" className={quiet} onClick={() => { setRenameId(device.deviceId); setRenameValue(device.displayName || ""); }}>Rename</button>
+                        <button type="button" className={quiet} onClick={() => revokeDevice(device)}>Revoke access</button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="rounded-xl border border-stone-300 bg-white p-5">
             <h2 className="text-xl font-semibold text-landing-pine">Mission management</h2>
-            <p className="mt-2 text-sm text-stone-600">Create and assign real household missions. Submissions and approval are handled through the server endpoints.</p>
+            <p className="mt-2 text-sm text-stone-600">Create, edit, assign, and review real household missions from server-backed data.</p>
+            {missionsLoading && <p role="status" className="mt-3">Loading missions…</p>}
+            {missionsError && <p role="alert" className="mt-3 text-landing-cranberry">{missionsError}</p>}
             <div className="mt-4 space-y-3">
               <label className="block font-semibold" htmlFor="mission-title">New mission title</label>
               <input id="mission-title" className={field} value={newTitle} onChange={(e) => setNewTitle(e.target.value)} maxLength={120} />
@@ -452,6 +602,9 @@ export function ParentApplication({
               <input id="mission-points" className={field} type="number" min={1} max={100} value={newPoints} onChange={(e) => setNewPoints(e.target.value)} />
               <button type="button" className={button} disabled={busy || !newTitle.trim()} onClick={createMission}>Create mission</button>
             </div>
+            {!missionsLoading && !missionsError && missions.length === 0 && (
+              <p className="mt-4">No household missions yet.</p>
+            )}
             {missions.length > 0 && children.length > 0 && (
               <div className="mt-6 space-y-3">
                 <h3 className="font-semibold">Assign a mission</h3>
@@ -473,10 +626,41 @@ export function ParentApplication({
                     <strong>{m.title}</strong> — {m.points} pts
                     {m.assigned_child_id ? ` · assigned` : " · unassigned"}
                     {m.note && <p className="text-stone-600">{m.note}</p>}
+                    <button type="button" className={quiet + " mt-2"} onClick={() => { setEditMissionId(m.id); setEditTitle(m.title); setEditPoints(String(m.points)); }}>Edit</button>
                   </li>
                 ))}
               </ul>
             )}
+            {editMissionId && (
+              <div className="mt-4 space-y-3">
+                <h3 className="font-semibold">Edit mission</h3>
+                <input className={field} value={editTitle} onChange={(e) => setEditTitle(e.target.value)} maxLength={120} />
+                <input className={field} type="number" min={1} max={100} value={editPoints} onChange={(e) => setEditPoints(e.target.value)} />
+                <button type="button" className={button} disabled={busy || !editTitle.trim()} onClick={saveMissionEdit}>Save mission</button>
+              </div>
+            )}
+            <div className="mt-6">
+              <h3 className="font-semibold">Pending submissions</h3>
+              {submissions.filter((submission) => submission.status === "pending_approval").length === 0 ? (
+                <p className="mt-2">No submissions are waiting for review.</p>
+              ) : (
+                <ul className="mt-2 space-y-2">
+                  {submissions.filter((submission) => submission.status === "pending_approval").map((submission) => {
+                    const mission = missions.find((item) => item.id === submission.mission_id);
+                    const child = children.find((item) => item.id === submission.child_id);
+                    return (
+                      <li key={submission.id} className="rounded border border-stone-200 p-2 text-sm">
+                        <p>{mission?.title || "Mission"} · {child?.nickname || "Child"}</p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <button type="button" className={button} disabled={busy} onClick={() => reviewSubmission(submission.id, "approve")}>Approve</button>
+                          <button type="button" className={quiet} disabled={busy} onClick={() => reviewSubmission(submission.id, "redo")}>Request redo</button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
           </section>
         </div>
       )}
