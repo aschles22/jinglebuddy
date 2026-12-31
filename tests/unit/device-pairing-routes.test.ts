@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   claimDevicePairingRequest: vi.fn(),
   revokeDeviceAfterFailedClaim: vi.fn(),
   approveDevicePairingRequest: vi.fn(),
+  previewDevicePairingRequest: vi.fn(),
   listHouseholdDevices: vi.fn(),
   revokeHouseholdDevice: vi.fn(),
   writeDeviceCredentialCookie: vi.fn(),
@@ -23,7 +24,15 @@ vi.mock("@/lib/supabase/device-pairing-registry", () => ({
   claimDevicePairingRequest: mocks.claimDevicePairingRequest,
   revokeDeviceAfterFailedClaim: mocks.revokeDeviceAfterFailedClaim,
   approveDevicePairingRequest: mocks.approveDevicePairingRequest,
+  previewDevicePairingRequest: mocks.previewDevicePairingRequest,
   listHouseholdDevices: mocks.listHouseholdDevices,
+}));
+vi.mock("@/lib/supabase/parent-step-up-policy", () => ({
+  enforceParentStepUpIfRequired: vi.fn(async () => true),
+  parentStepUpRequiredResponse: vi.fn(),
+}));
+vi.mock("@/lib/supabase/household-notifications", () => ({
+  recordHouseholdSecurityEvent: vi.fn(),
 }));
 vi.mock("@/lib/supabase/device-credentials", () => ({
   writeDeviceCredentialCookie: mocks.writeDeviceCredentialCookie,
@@ -144,6 +153,13 @@ describe("device pairing routes", () => {
     mocks.resolveParentPinContext.mockResolvedValue({
       userId: "user-1",
       householdId: "00000000-0000-4000-8000-000000000001",
+    });
+    mocks.previewDevicePairingRequest.mockResolvedValue({
+      requestId: "00000000-0000-4000-8000-000000000002",
+      intendedMode: "parent",
+      displayName: "Office tablet",
+      expiresAt: "2026-12-31T04:00:00Z",
+      status: "pending",
     });
     mocks.approveDevicePairingRequest.mockResolvedValue(true);
     const res = await approvePairing(

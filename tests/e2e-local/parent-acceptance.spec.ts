@@ -83,7 +83,7 @@ test.describe("authenticated parent workspace", () => {
 
     await first.page.getByLabel("Enter PIN to confirm a step-up").fill("246802");
     await first.page.getByRole("button", { name: "Verify parent PIN" }).click();
-    await expect(first.page.getByText("Step-up is active on this device.")).toBeVisible();
+    await expect(first.page.getByText("Step-up is active on this device for 5 minutes.")).toBeVisible();
 
     await signIn(second.page);
     await expect(second.page.getByRole("heading", { name: "Parent home" })).toBeVisible();
@@ -94,6 +94,7 @@ test.describe("authenticated parent workspace", () => {
     await first.page.locator("#approval-token").fill(secondPairing.token);
     await first.page.getByRole("button", { name: "Approve parent device" }).click();
     await expect(first.page.getByText("Parent device approved.")).toBeVisible();
+    await expect(first.page.getByRole("heading", { name: "Notifications" })).toBeVisible();
     await second.page.getByRole("button", { name: "Check approval and finish pairing" }).click();
     await expect(second.page.getByRole("heading", { name: "Trusted parent devices" })).toBeVisible();
 
@@ -106,6 +107,8 @@ test.describe("authenticated parent workspace", () => {
     await second.page.goto("/parent/recovery?mode=approve");
     await expect(second.page.getByText(/Parent PIN recovery requested/)).toBeVisible({ timeout: 15_000 });
     await second.page.getByRole("button", { name: "Approve this request" }).click();
+    await second.page.getByLabel("Parent PIN").fill("246802");
+    await second.page.getByRole("button", { name: "Verify PIN and approve" }).click();
     await expect(second.page.getByText("Approval recorded.")).toBeVisible();
 
     await expect(first.page.getByText("Approved on your other device. Choose a new PIN.")).toBeVisible({ timeout: 15_000 });
@@ -119,6 +122,10 @@ test.describe("authenticated parent workspace", () => {
     await first.page.getByRole("button", { name: "Create mission" }).click();
     await expect(first.page.getByText("Mission created.")).toBeVisible();
     await expect(first.page.getByText("Hang the stockings", { exact: true })).toBeVisible();
+
+    await first.page.getByLabel("Enter PIN to confirm a step-up").fill("864209");
+    await first.page.getByRole("button", { name: "Verify parent PIN" }).click();
+    await expect(first.page.getByText("Step-up is active on this device for 5 minutes.")).toBeVisible();
 
     first.page.once("dialog", (dialog) => dialog.accept());
     await first.page.getByRole("listitem").filter({ hasText: "Office tablet" }).getByRole("button", { name: "Revoke access" }).click();

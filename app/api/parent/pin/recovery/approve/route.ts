@@ -3,6 +3,8 @@ import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { checkMutationOrigin } from "@/lib/supabase/request-origin";
 import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { enforceParentStepUpIfRequired, parentStepUpRequiredResponse } from "@/lib/supabase/parent-step-up-policy";
+import { recordHouseholdSecurityEvent } from "@/lib/supabase/household-notifications";
 
 export const dynamic = "force-dynamic";
 const MAX_BODY_BYTES = 1024;
@@ -36,6 +38,9 @@ export async function POST(request: Request) {
     if (!context) {
       return privateAuthResponse(NextResponse.json({ error: "Parent authorization context could not be verified." }, { status: 403 }));
     }
+    if (!(await enforceParentStepUpIfRequired("approvePinRecovery", context.householdId))) {
+      return parentStepUpRequiredResponse();
+    }
     const service = createSupabaseServiceRoleClient();
     const { data, error } = await service.rpc("approve_parent_pin_recovery_request", {
       p_user_id: context.userId,
@@ -49,6 +54,13 @@ export async function POST(request: Request) {
         error: "Approval was rejected. Confirm this is the same adult account on a different trusted device with a recently refreshed sign-in.",
       }, { status: 409 }));
     }
+    await recordHouseholdSecurityEvent(service, {
+      householdId: context.householdId,
+      actorUserId: context.userId,
+      deviceId: context.deviceId,
+      eventType: "pin_recovery_approved",
+      summary: "Parent PIN recovery was approved on a trusted device.",
+    });
     return privateAuthResponse(NextResponse.json({ approved: true }));
   } catch {
     return privateAuthResponse(NextResponse.json({ error: "PIN recovery approval is temporarily unavailable." }, { status: 503 }));

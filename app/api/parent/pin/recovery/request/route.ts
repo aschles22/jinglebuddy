@@ -8,6 +8,7 @@ import {
   writeParentPinRecoveryCookie,
 } from "@/lib/supabase/parent-pin-recovery";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { recordHouseholdSecurityEvent } from "@/lib/supabase/household-notifications";
 
 export const dynamic = "force-dynamic";
 const MAX_BODY_BYTES = 1024;
@@ -72,6 +73,13 @@ export async function POST(request: Request) {
       return privateAuthResponse(NextResponse.json({ error: "Unable to secure recovery request on this device." }, { status: 503 }));
     }
 
+    await recordHouseholdSecurityEvent(service, {
+      householdId: context.householdId,
+      actorUserId: context.userId,
+      deviceId: context.deviceId,
+      eventType: "pin_recovery_requested",
+      summary: "Parent PIN recovery was requested.",
+    });
     return privateAuthResponse(NextResponse.json({
       requestId: row.request_id,
       expiresAt: row.expires_at,

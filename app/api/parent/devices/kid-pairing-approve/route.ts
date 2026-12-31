@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { approveKidDevicePairingRequest } from "@/lib/supabase/device-pairing-registry";
 import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
-import { enforceParentStepUpIfRequired } from "@/lib/supabase/parent-step-up-policy";
+import { enforceParentStepUpIfRequired, parentStepUpRequiredResponse } from "@/lib/supabase/parent-step-up-policy";
+import { recordHouseholdSecurityEvent } from "@/lib/supabase/household-notifications";
 import { checkMutationOrigin } from "@/lib/supabase/request-origin";
 import { readAdultSessionKeyFromCookies } from "@/lib/supabase/session-lifecycle";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
@@ -36,10 +37,11 @@ export async function POST(request: Request) {
       return privateAuthResponse(NextResponse.json({ error: "Parent authorization context could not be verified." }, { status: 403 }));
     }
     if (!(await enforceParentStepUpIfRequired("approveKidDevice", context.householdId))) {
-      return privateAuthResponse(NextResponse.json({ error: "Parent PIN step-up is required." }, { status: 403 }));
+      return parentStepUpRequiredResponse();
     }
+    const service = createSupabaseServiceRoleClient();
     const ok = await approveKidDevicePairingRequest(
-      createSupabaseServiceRoleClient(),
+      service,
       context.userId,
       sessionKey,
       context.householdId,
@@ -51,6 +53,12 @@ export async function POST(request: Request) {
         NextResponse.json({ error: "Child pairing could not be approved (expired, invalid, wrong mode, or already used)." }, { status: 409 }),
       );
     }
+    await recordHouseholdSecurityEvent(service, {
+      householdId: context.householdId,
+      actorUserId: context.userId,
+      eventType: "pairing_approved",
+      summary: "Child device pairing approved.",
+    });
     return privateAuthResponse(NextResponse.json({ approved: true }));
   } catch {
     return privateAuthResponse(NextResponse.json({ error: "Pairing approval is temporarily unavailable." }, { status: 503 }));

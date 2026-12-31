@@ -1,29 +1,33 @@
+import { NextResponse } from "next/server";
+import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { validateParentStepUpForHousehold } from "@/lib/supabase/parent-pin-context";
 
 /**
- * Founder policy for PIN step-up is still open on Issue #135.
- * Every operation stays unenforced until that matrix is decided.
- * Flip a single flag here later; do not infer enforcement from PIN verification.
+ * Founder-approved PIN step-up policy (Issue #135, 2026-12-31).
+ * Window is 5 minutes, bound to adult, household, device, session, and PIN version.
  */
 export const PARENT_STEP_UP_POLICY = {
   createMission: false,
   editMission: false,
   assignMission: false,
-  approveMission: false,
+  approveMission: true,
   redoMission: false,
-  approveParentDevice: false,
-  approveKidDevice: false,
+  approveParentDevice: true,
+  approveKidDevice: true,
   cancelPairing: false,
   renameDevice: false,
-  revokeDevice: false,
+  revokeDevice: true,
   requestPinRecovery: false,
-  approvePinRecovery: false,
+  approvePinRecovery: true,
   completePinRecovery: false,
   cancelPinRecovery: false,
-  signOutEverywhere: false,
+  signOutEverywhere: true,
 } as const;
 
 export type ParentStepUpOperation = keyof typeof PARENT_STEP_UP_POLICY;
+
+export const PARENT_STEP_UP_REQUIRED_ERROR = "Parent PIN step-up is required.";
+export const PARENT_STEP_UP_REQUIRED_CODE = "step_up_required";
 
 export async function enforceParentStepUpIfRequired(
   operation: ParentStepUpOperation,
@@ -31,4 +35,13 @@ export async function enforceParentStepUpIfRequired(
 ): Promise<boolean> {
   if (!PARENT_STEP_UP_POLICY[operation]) return true;
   return validateParentStepUpForHousehold(householdId);
+}
+
+export function parentStepUpRequiredResponse() {
+  return privateAuthResponse(
+    NextResponse.json(
+      { error: PARENT_STEP_UP_REQUIRED_ERROR, code: PARENT_STEP_UP_REQUIRED_CODE },
+      { status: 403 },
+    ),
+  );
 }

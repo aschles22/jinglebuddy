@@ -1,3 +1,5 @@
+import { getDevExtraOrigins } from "@/lib/dev-origins";
+
 const DEFAULT_AFTER_SIGN_IN = "/parent";
 
 export function safeInternalPath(value: string | null | undefined): string {
@@ -40,7 +42,7 @@ export function getSafeCallbackOrigin(requestUrl: URL): URL | null {
   const siteUrl = getConfiguredSiteUrl();
   const allowedOrigins = process.env.NODE_ENV === "production"
     ? [siteUrl.origin]
-    : [siteUrl.origin, "http://127.0.0.1:3000", "http://localhost:3000"];
+    : [siteUrl.origin, "http://127.0.0.1:3000", "http://localhost:3000", ...getDevExtraOrigins()];
   return allowedOrigins.includes(requestUrl.origin) ? new URL(requestUrl.origin) : null;
 }
 

@@ -7,6 +7,7 @@ import {
 } from "@/lib/supabase/device-pairing-registry";
 import { writeDeviceCredentialCookie } from "@/lib/supabase/device-credentials";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { recordHouseholdSecurityEvent } from "@/lib/supabase/household-notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -94,6 +95,13 @@ export async function POST(request: Request) {
         NextResponse.json({ error: "Device credential could not be saved." }, { status: 503 }),
       );
     }
+
+    await recordHouseholdSecurityEvent(service, {
+      householdId: claimed.householdId,
+      deviceId: claimed.deviceId,
+      eventType: "device_paired",
+      summary: "A child device was paired to the household.",
+    });
 
     return privateAuthResponse(
       NextResponse.json({

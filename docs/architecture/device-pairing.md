@@ -49,7 +49,7 @@ Returns household-scoped metadata only: id, display name, intended mode (`parent
 
 ## Remaining Issue #122 work / explicit gaps
 
-- **Notifications:** no notification subsystem exists. The platform research recommends durable in-app notifications as the first channel, but this is a product decision requiring founder approval before adding persistence/UI or selecting a provider. Pairing/revocation notifications to all active adults are therefore not implemented.
+- **Notifications:** founder-approved local/DEV household event records, in-app parent list, and Mailpit security email are implemented. Real delivery remains gated on #80. Push is out of scope.
 - **Audit events:** current device/request rows preserve lifecycle state and revocation attribution, but there is not yet a complete append-only event stream covering request, approval, claim, rename, cancellation, and revocation. Define/implement that separately before representing audit requirements as complete.
 - **Status polling:** no token-authenticated read-only pending/approved status endpoint exists. The Kid Mode claim endpoint currently gives a generic conflict until the request is claimable; clients must use bounded retry and handle expiry/refresh. A dedicated status API is a follow-up candidate.
 - **Last-seen throttling:** the current credential-validation SQL updates `last_seen_at` and rolling expiry on each validation; a write-throttle is not present in the inspected migration. Add a bounded throttle before production use. Household deletion cascades through household-scoped device/request relationships.

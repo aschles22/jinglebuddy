@@ -19,6 +19,10 @@ vi.mock("@/lib/supabase/device-pairing-registry", () => ({
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServiceRoleClient: mocks.createSupabaseServiceRoleClient }));
 vi.mock("@/lib/supabase/parent-step-up-policy", () => ({
   enforceParentStepUpIfRequired: vi.fn(async () => true),
+  parentStepUpRequiredResponse: vi.fn(),
+}));
+vi.mock("@/lib/supabase/household-notifications", () => ({
+  recordHouseholdSecurityEvent: vi.fn(),
 }));
 
 import { POST as preview } from "@/app/api/parent/devices/kid-pairing-preview/route";

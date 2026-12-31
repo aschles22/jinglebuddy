@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
-import { enforceParentStepUpIfRequired } from "@/lib/supabase/parent-step-up-policy";
+import { enforceParentStepUpIfRequired, parentStepUpRequiredResponse } from "@/lib/supabase/parent-step-up-policy";
 import { checkMutationOrigin } from "@/lib/supabase/request-origin";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   }
   const operation = action === "approve" ? "approveMission" : "redoMission";
   if (!(await enforceParentStepUpIfRequired(operation, context.householdId))) {
-    return privateAuthResponse(NextResponse.json({ error: "Parent PIN step-up is required." }, { status: 403 }));
+    return parentStepUpRequiredResponse();
   }
 
   const service = createSupabaseServiceRoleClient();

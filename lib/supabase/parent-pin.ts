@@ -97,7 +97,7 @@ export async function writeParentStepUpCookie(token: string): Promise<void> {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "strict",
-    path: "/api/parent",
+    path: "/",
     maxAge: STEP_UP_TTL_SECONDS,
   });
 }
@@ -109,7 +109,7 @@ export async function clearParentStepUpCookie(): Promise<void> {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
-      path: "/api/parent",
+      path: "/",
       maxAge: 0,
     });
   } catch {

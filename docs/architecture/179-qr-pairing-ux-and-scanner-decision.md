@@ -1,6 +1,6 @@
 # Issue #179 — QR pairing UX and scanner decisions
 
-**Status:** Research recommendation for founder review. Documentation only; no dependency, application code, schema, hosted configuration, or production changes.
+**Status:** Founder-approved and implemented for local/DEV. Native camera handoff, `qrcode` generation, fragment tokens, and copy-link fallback are in the application. This is not production authorization.
 
 ## Executive decision
 

@@ -14,6 +14,7 @@ vi.mock("@/lib/supabase/parent-pin-context", () => ({
 }));
 vi.mock("@/lib/supabase/parent-step-up-policy", () => ({
   enforceParentStepUpIfRequired: vi.fn(async () => true),
+  parentStepUpRequiredResponse: vi.fn(),
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServiceRoleClient: mocks.createSupabaseServiceRoleClient,

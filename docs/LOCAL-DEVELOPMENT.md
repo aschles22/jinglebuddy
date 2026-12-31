@@ -118,17 +118,45 @@ Use two isolated browser profiles and only synthetic data. Record the date, comm
 
 1. `npm run local:reset`, clear site data for both loopback hosts, then start `npm run local:dev`.
 2. Profile A: sign in from the local mail inbox, trust the first device with `npm run local:trust-device -- <requestId>`, and open `/parent`.
-3. Profile A: set a parent PIN, then verify it. Confirm Parent home did not ask for a PIN merely to sign in. Current Parent home actions still use adult sign-in, membership, and device trust; verifying the PIN does not by itself gate those actions.
+3. Profile A: set a parent PIN, then verify it. Confirm Parent home did not ask for a PIN merely to sign in. Approving a device, revoking a device, approving PIN recovery, awarding mission points, and signing out everywhere require a fresh 5-minute PIN check.
 4. Click **Forgot parent PIN?** and confirm `/parent/recovery` opens immediately, with no prototype `1234` gate.
 5. Profile B: sign in independently. Confirm Profile A stays signed in.
-6. Pair Profile B from Profile A using the on-screen request ID and token.
-7. Start PIN recovery on A, complete a fresh magic-link sign-in on B, approve on B, and replace the PIN on A.
-8. Revoke B from A. Confirm B is blocked on the next protected parent action and A remains usable.
+6. Pair Profile B from Profile A by scanning the QR code with Profile A's device camera, pasting the pairing link, or using the request ID and token fallback. Confirm the confirmation code matches on both screens. If the 5-minute step-up has expired, enter the PIN when asked and confirm the approval retries.
+7. Start PIN recovery on A, complete a fresh magic-link sign-in on B, verify the PIN on B, approve on B, and replace the PIN on A.
+8. Verify the PIN on A, then revoke B from A. Confirm B is blocked on the next protected parent action and A remains usable. Confirm Parent home shows a notification and, in local DEV, Mailpit received a security email.
 9. Sign out on A. Confirm A must sign in again and B's remaining session is independent until it is signed out or revoked.
 10. Leave `/parent` open for 60–75 minutes, then perform a protected action. The adult session should renew rather than bounce to sign-in.
 11. Check the browser console, network responses, and local logs: pairing tokens, device credentials, PINs, and session keys must not appear.
 
 The 60–75 minute renewal check is a founder manual step. Automated coverage confirms that `/parent` and `/api/parent/*` now run the session-refresh proxy.
+
+## Real-phone QR pairing on a local network or tunnel
+
+A phone cannot open `http://127.0.0.1:3000` or `http://localhost:3000` on this computer. Use one of these local-only approaches. Do not change production config, hosted Auth settings, or default `allowedDevOrigins`.
+
+1. Keep the default loopback setup for ordinary desktop testing.
+2. For a phone on the same Wi-Fi, find this computer's LAN address, then add **only** that origin to the untracked `.env.local`:
+
+```bash
+# Example only. Use your actual LAN address. Do not commit this file.
+NEXT_PUBLIC_SITE_URL=http://192.168.1.20:3000
+JINGLEBUDDY_DEV_EXTRA_ORIGINS=http://192.168.1.20:3000
+```
+
+3. Restart the app bound to all interfaces so the phone can connect:
+
+```bash
+npx next dev -H 0.0.0.0 -p 3000
+```
+
+4. `allowedDevOrigins`, CSRF Origin checks, and magic-link callback origins read `JINGLEBUDDY_DEV_EXTRA_ORIGINS` only when `NODE_ENV` is not production. Production still accepts only `NEXT_PUBLIC_SITE_URL`.
+5. Native phone cameras often require HTTPS for some QR handlers. If the camera will not open an `http://` LAN URL, use a temporary HTTPS tunnel to this computer and put that HTTPS origin in the same two variables. Restart after changing them.
+6. Open `/kid` or the unpaired parent pairing screen on one device, scan the QR with the other device's built-in camera, and confirm `/parent/pair` opens. The approval page strips the fragment, requires a trusted parent device, and never trusts a browser from the magic link alone.
+7. After the phone test, remove the extra origin from `.env.local` and return to `npm run local:dev`.
+
+## Kid device disconnect
+
+After a parent revokes a Kid Mode device, the next Kid Mode request on that browser shows **This device was disconnected**. Pairing must be approved again.
 
 ## Observed issues (local only, not currently reproducing)
 

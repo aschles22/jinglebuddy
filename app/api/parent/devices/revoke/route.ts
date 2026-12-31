@@ -5,6 +5,8 @@ import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
 import { revokeHouseholdDevice } from "@/lib/supabase/device-credentials";
 import { readAdultSessionKeyFromCookies } from "@/lib/supabase/session-lifecycle";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { enforceParentStepUpIfRequired, parentStepUpRequiredResponse } from "@/lib/supabase/parent-step-up-policy";
+import { recordHouseholdSecurityEvent } from "@/lib/supabase/household-notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -73,6 +75,9 @@ export async function POST(request: Request) {
         ),
       );
     }
+    if (!(await enforceParentStepUpIfRequired("revokeDevice", context.householdId))) {
+      return parentStepUpRequiredResponse();
+    }
 
     const service = createSupabaseServiceRoleClient();
     const ok = await revokeHouseholdDevice(
@@ -87,6 +92,13 @@ export async function POST(request: Request) {
       );
     }
 
+    await recordHouseholdSecurityEvent(service, {
+      householdId: context.householdId,
+      actorUserId: context.userId,
+      deviceId: body.deviceId,
+      eventType: "device_revoked",
+      summary: "A household device was disconnected.",
+    });
     return privateAuthResponse(NextResponse.json({ revoked: true, deviceId: body.deviceId }));
   } catch {
     return privateAuthResponse(

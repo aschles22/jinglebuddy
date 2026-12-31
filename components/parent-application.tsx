@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { PairingQr } from "@/components/pairing-qr";
+import { buildPairingApprovalUrl, pairingConfirmationCode, parsePairingApprovalInput } from "@/lib/pairing-link";
 
 type HouseholdOption = { householdId: string; label: string };
 type ParentDevice = {
@@ -58,7 +60,7 @@ async function postJson(path: string, body: Record<string, unknown>) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const error = new Error(typeof data.error === "string" ? data.error : "The request could not be completed.");
-    Object.assign(error, { status: response.status });
+    Object.assign(error, { status: response.status, code: data.code });
     throw error;
   }
   return data;
@@ -107,12 +109,9 @@ export function ParentApplication({
   const [editMissionId, setEditMissionId] = useState("");
   const [editTitle, setEditTitle] = useState("");
   const [editPoints, setEditPoints] = useState("15");
-  const [kidRequestId, setKidRequestId] = useState(() =>
-    typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("kidRequestId") ?? "",
-  );
-  const [kidPairingToken, setKidPairingToken] = useState(() =>
-    typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("kidToken") ?? "",
-  );
+  const [kidRequestId, setKidRequestId] = useState("");
+  const [kidPairingToken, setKidPairingToken] = useState("");
+  const [pairingLinkPaste, setPairingLinkPaste] = useState("");
   const [kidPreview, setKidPreview] = useState<KidPairingPreview | null>(null);
   const [newTitle, setNewTitle] = useState("");
   const [newPoints, setNewPoints] = useState("15");
@@ -123,6 +122,15 @@ export function ParentApplication({
   const [confirmPin, setConfirmPin] = useState("");
   const [stepUpPin, setStepUpPin] = useState("");
   const [stepUpReady, setStepUpReady] = useState(false);
+  const [pendingStepUp, setPendingStepUp] = useState<null | (() => Promise<void>)>(null);
+  const [notifications, setNotifications] = useState<Array<{
+    notificationId: string;
+    eventType: string;
+    summary: string;
+    occurredAt: string;
+    readAt: string | null;
+  }>>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const refreshDevices = useCallback(async () => {
     if (!pairedHouseholdId) return;
@@ -160,6 +168,18 @@ export function ParentApplication({
     }
   }, [pairedHouseholdId]);
 
+  const refreshNotifications = useCallback(async () => {
+    if (!pairedHouseholdId) return;
+    const response = await fetch(
+      `/api/parent/notifications?householdId=${encodeURIComponent(pairedHouseholdId)}`,
+      { cache: "no-store" },
+    );
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Notifications are unavailable.");
+    setNotifications(Array.isArray(data.notifications) ? data.notifications : []);
+    setUnreadCount(typeof data.unreadCount === "number" ? data.unreadCount : 0);
+  }, [pairedHouseholdId]);
+
   const refreshPinStatus = useCallback(async () => {
     if (!pairedHouseholdId) return;
     const response = await fetch(
@@ -184,12 +204,15 @@ export function ParentApplication({
       void refreshPinStatus().catch((cause) => {
         if (active) setError(cause instanceof Error ? cause.message : "PIN status is unavailable.");
       });
+      void refreshNotifications().catch((cause) => {
+        if (active) setError(cause instanceof Error ? cause.message : "Notifications are unavailable.");
+      });
     }, 0);
     return () => {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [pairedHouseholdId, refreshDevices, refreshMissions, refreshPinStatus]);
+  }, [pairedHouseholdId, refreshDevices, refreshMissions, refreshPinStatus, refreshNotifications]);
 
   async function perform(action: () => Promise<void>) {
     setBusy(true);
@@ -201,11 +224,30 @@ export function ParentApplication({
       const status = typeof cause === "object" && cause !== null && "status" in cause
         ? (cause as { status?: number }).status
         : undefined;
-      if (status === 409) setMessage("That request is not ready or is no longer valid. Check its status and try again.");
+      const code = typeof cause === "object" && cause !== null && "code" in cause
+        ? (cause as { code?: string }).code
+        : undefined;
+      if (status === 403 && code === "step_up_required") {
+        setPendingStepUp(() => action);
+        setError("Enter the parent PIN to continue this action.");
+      } else if (status === 409) setMessage("That request is not ready or is no longer valid. Check its status and try again.");
       else setError(cause instanceof Error ? cause.message : "The operation could not be completed.");
     } finally {
       setBusy(false);
     }
+  }
+
+  function verifyPinAndRetry() {
+    if (!pairedHouseholdId) return;
+    void perform(async () => {
+      await postJson("/api/parent/pin/verify", { householdId: pairedHouseholdId, pin: stepUpPin });
+      setStepUpPin("");
+      setStepUpReady(true);
+      const retry = pendingStepUp;
+      setPendingStepUp(null);
+      if (retry) await retry();
+      else setMessage("PIN verified. Sensitive actions can continue on this device for 5 minutes.");
+    });
   }
 
   function startPairing() {
@@ -216,7 +258,7 @@ export function ParentApplication({
         installationId: getInstallationId(),
       });
       setPairing({ requestId: data.requestId, token: data.token, expiresAt: data.expiresAt });
-      setMessage("Pairing request created. Share both values with an adult signed in on an already trusted parent device. The token is shown only on this device.");
+      setMessage("Pairing request created. Show the QR code to an adult on an already trusted parent device, or copy the pairing link.");
     });
   }
 
@@ -382,13 +424,35 @@ export function ParentApplication({
   }
 
   function verifyPin() {
+    verifyPinAndRetry();
+  }
+
+  function markNotificationRead(notificationId: string) {
     if (!pairedHouseholdId) return;
     void perform(async () => {
-      await postJson("/api/parent/pin/verify", { householdId: pairedHouseholdId, pin: stepUpPin });
-      setStepUpPin("");
-      setStepUpReady(true);
-      setMessage("PIN verified. This creates a short-lived step-up on this device and session. Ordinary parent actions still use adult sign-in, membership, and device trust.");
+      await postJson("/api/parent/notifications/read", {
+        householdId: pairedHouseholdId,
+        notificationId,
+      });
+      await refreshNotifications();
     });
+  }
+
+  function applyPastedPairingLink() {
+    const parsed = parsePairingApprovalInput(pairingLinkPaste);
+    if (!parsed) {
+      setError("Paste the full pairing link from the other device.");
+      return;
+    }
+    if (parsed.mode === "kid") {
+      setKidRequestId(parsed.requestId);
+      setKidPairingToken(parsed.token);
+    } else {
+      setRequestId(parsed.requestId);
+      setPairingToken(parsed.token);
+    }
+    setPairingLinkPaste("");
+    setMessage("Pairing link loaded. Review the request before approving.");
   }
 
   async function signOut() {
@@ -416,6 +480,11 @@ export function ParentApplication({
         <div>
           <h1 className="text-3xl font-semibold text-landing-pine">Parent home</h1>
           <p className="mt-2">Signed in with your adult JingleBuddy account.</p>
+          {pairedDeviceId && unreadCount > 0 && (
+            <p className="mt-2 text-sm font-semibold text-landing-cranberry" aria-live="polite">
+              {unreadCount} unread notification{unreadCount === 1 ? "" : "s"}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={quiet} disabled={busy} onClick={() => void signOut()}>Sign out</button>
@@ -439,6 +508,11 @@ export function ParentApplication({
             {pairing && (
               <div className="mt-4 space-y-3 rounded-lg border border-stone-200 p-3">
                 <p className="font-semibold">Pairing request · expires {new Date(pairing.expiresAt).toLocaleString()}</p>
+                <PairingQr value={buildPairingApprovalUrl(window.location.origin, { mode: "parent", requestId: pairing.requestId, token: pairing.token })} />
+                <p className="font-semibold">Confirmation code</p>
+                <p className="text-2xl tracking-widest">{pairingConfirmationCode(pairing.requestId)}</p>
+                <p className="text-sm text-stone-600">Scan this code with the camera on a trusted parent device, or copy the pairing link. This screen does not use the camera.</p>
+                <button type="button" className={quiet} onClick={() => void navigator.clipboard.writeText(buildPairingApprovalUrl(window.location.origin, { mode: "parent", requestId: pairing.requestId, token: pairing.token }))}>Copy pairing link</button>
                 <label className="block text-sm font-semibold" htmlFor="pairing-request-id">Request ID</label>
                 <input id="pairing-request-id" readOnly className={field} value={pairing.requestId} />
                 <button type="button" className={quiet} onClick={() => void navigator.clipboard.writeText(pairing.requestId)}>Copy request ID</button>
@@ -458,6 +532,32 @@ export function ParentApplication({
         </div>
       ) : (
         <div className="mt-8 space-y-6">
+          {pendingStepUp && (
+            <section className="rounded-xl border border-landing-gold bg-white p-5">
+              <h2 className="text-xl font-semibold text-landing-pine">Confirm parent PIN</h2>
+              <p className="mt-2">This action needs a fresh PIN check on this trusted device. The check lasts 5 minutes.</p>
+              <label className="mt-3 block font-semibold" htmlFor="inline-step-up-pin">Parent PIN</label>
+              <input id="inline-step-up-pin" className={field + " mt-1"} type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={stepUpPin} onChange={(event) => setStepUpPin(event.target.value.replace(/\D/g, ""))} />
+              <button type="button" className={button + " mt-3"} disabled={busy || !/^\d{6,12}$/.test(stepUpPin)} onClick={verifyPinAndRetry}>Verify PIN and continue</button>
+            </section>
+          )}
+          <section className="rounded-xl border border-stone-300 bg-white p-5">
+            <h2 className="text-xl font-semibold text-landing-pine">Notifications</h2>
+            <p className="mt-2 text-sm text-stone-600">Household pairing, revocation, and PIN recovery events appear here on trusted parent devices.</p>
+            {notifications.length === 0 ? <p className="mt-3">No notifications yet.</p> : (
+              <ul className="mt-3 space-y-2">
+                {notifications.map((item) => (
+                  <li key={item.notificationId} className="rounded-lg border border-stone-200 p-3 text-sm">
+                    <p>{item.summary}</p>
+                    <p className="text-stone-500">{new Date(item.occurredAt).toLocaleString()}{item.readAt ? " · Read" : " · Unread"}</p>
+                    {!item.readAt && (
+                      <button type="button" className={quiet + " mt-2"} disabled={busy} onClick={() => markNotificationRead(item.notificationId)}>Mark as read</button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
           <section className="rounded-xl border border-stone-300 bg-white p-5">
             <h2 className="text-xl font-semibold text-landing-pine">Trusted parent devices</h2>
             <p className="mt-2">This browser is paired to the active household. You can rename or immediately revoke parent-device access.</p>
@@ -494,7 +594,11 @@ export function ParentApplication({
           </section>
           <section className="rounded-xl border border-stone-300 bg-white p-5">
             <h2 className="text-xl font-semibold text-landing-pine">Approve another parent device</h2>
-            <p className="mt-2">Enter the request ID and one-time token shown on the device being paired. Approval is scoped to the household selected below.</p>
+            <p className="mt-2">Scan the QR code with this device&apos;s camera, paste the pairing link, or enter the request ID and one-time token. Approval is scoped to the household selected below and needs a fresh parent PIN.</p>
+            <p className="mt-2 text-sm"><Link className="underline" href="/parent/pair">Open the pairing approval page</Link></p>
+            <label className="mt-3 block font-semibold" htmlFor="pairing-link-paste">Pairing link</label>
+            <textarea id="pairing-link-paste" className={field + " mt-1"} rows={2} value={pairingLinkPaste} onChange={(event) => setPairingLinkPaste(event.target.value)} />
+            <button type="button" className={quiet + " mt-2"} disabled={!pairingLinkPaste.trim()} onClick={applyPastedPairingLink}>Use pasted pairing link</button>
             {households.length > 1 && (
               <label className="mt-3 block font-semibold" htmlFor="approval-household">
                 Household
@@ -511,7 +615,7 @@ export function ParentApplication({
           </section>
           <section className="rounded-xl border border-stone-300 bg-white p-5">
             <h2 className="text-xl font-semibold text-landing-pine">Parent PIN</h2>
-            <p className="mt-2">The PIN is a step-up check after adult sign-in. It is not required merely to open Parent home, and it never pairs a device. Current Parent home actions use adult sign-in, membership, and device trust. They do not yet require this PIN step-up.</p>
+            <p className="mt-2">The PIN is a step-up check after adult sign-in. It is not required merely to open Parent home, and it never pairs a device. Approving a device, revoking a device, approving PIN recovery, awarding mission points, and signing out everywhere require a fresh 5-minute PIN check.</p>
             {pinConfigured === null ? (
               <p role="status" className="mt-3">Checking whether a parent PIN is already set…</p>
             ) : pinConfigured ? (
@@ -520,7 +624,7 @@ export function ParentApplication({
                 <label className="block font-semibold" htmlFor="parent-step-up-pin">Enter PIN to confirm a step-up</label>
                 <input id="parent-step-up-pin" className={field} type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={stepUpPin} onChange={(event) => setStepUpPin(event.target.value.replace(/\D/g, ""))} />
                 <button type="button" className={button} disabled={busy || !/^\d{6,12}$/.test(stepUpPin)} onClick={verifyPin}>Verify parent PIN</button>
-                {stepUpReady && <p role="status">Step-up is active on this device. Current Parent home actions still use adult sign-in, membership, and device trust.</p>}
+                {stepUpReady && <p role="status">Step-up is active on this device for 5 minutes.</p>}
                 <p className="text-sm"><Link className="underline" href="/parent/recovery">Forgot parent PIN?</Link></p>
               </div>
             ) : (
@@ -543,7 +647,7 @@ export function ParentApplication({
 
           <section className="rounded-xl border border-stone-300 bg-white p-5">
             <h2 className="text-xl font-semibold text-landing-pine">Approve a child device</h2>
-            <p className="mt-2 text-sm text-stone-600">Open the pairing link from the child device, or enter the request ID and one-time token. Camera scanning is not included until a founder-approved scanner is chosen.</p>
+            <p className="mt-2 text-sm text-stone-600">Scan the child device QR code with this device&apos;s camera, paste the pairing link, or enter the request ID and one-time token. Approving a child device needs a fresh parent PIN.</p>
             <label className="mt-3 block font-semibold" htmlFor="kid-request-id">Child request ID</label>
             <input id="kid-request-id" className={field + " mt-1"} value={kidRequestId} onChange={(event) => setKidRequestId(event.target.value)} autoComplete="off" />
             <label className="mt-3 block font-semibold" htmlFor="kid-pairing-token">Child pairing token</label>
@@ -552,6 +656,7 @@ export function ParentApplication({
             {kidPreview && (
               <div className="mt-4 rounded-lg border border-stone-200 p-3">
                 <p><strong>{kidPreview.displayName || "Child device"}</strong> · {kidPreview.intendedMode} mode</p>
+                <p>Confirmation code: {pairingConfirmationCode(kidPreview.requestId)}</p>
                 <p className="text-sm">Household confirmed by the server. Status: {kidPreview.status}. Expires {new Date(kidPreview.expiresAt).toLocaleTimeString()}.</p>
                 <button type="button" className={button + " mt-3"} disabled={busy || kidPreview.status !== "pending"} onClick={approveKidPairing}>Approve child device</button>
               </div>
