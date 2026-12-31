@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { display } from "@/components/fonts";
 import { useGame } from "@/components/game";
+import { KidPairing } from "@/components/kid-pairing";
 import { NorthPoleMap } from "@/components/map";
 import { Frame, Room, Wordmark } from "@/components/room";
 
@@ -25,6 +26,7 @@ export default function KidMode() {
         ★ Kid Mode ★
       </h1>
       <Frame className="max-w-3xl text-center">
+      <KidPairing />
       <p role="alert" className="text-landing-cranberry">{error}</p>
       <div role="group" aria-label="Who is playing?">
         <p className="text-lg font-semibold">Who is playing?</p>
@@ -56,7 +58,7 @@ export default function KidMode() {
       </div>
       {child && (
         <section className="mt-6" aria-label={`${child.nickname}'s missions`}>
-          <h2 ref={heading} tabIndex={-1} className={`${display.className} text-landing-pine text-2xl font-semibold`}>{child.nickname}&apos;s missions</h2>
+          <h2 ref={heading} tabIndex={-1} className={`${display.className} text-landing-pine text-2xl font-semibold`}>{child.nickname}'s missions</h2>
           {missions.length === 0 && <p>No missions right now.</p>}
           <ul className="space-y-3">
             {missions.map((mission) => (
