@@ -32,9 +32,9 @@ export function getConfiguredSiteUrl(): URL {
 }
 
 /**
- * Resolve the browser origin for the post-auth redirect without trusting an
- * arbitrary Host header. Local development deliberately supports both loopback
- * names; hosted environments accept only the configured site origin.
+ * Allowlist a candidate origin for post-auth redirects. Local development
+ * deliberately supports both loopback names; hosted environments accept only
+ * the configured site origin.
  */
 export function getSafeCallbackOrigin(requestUrl: URL): URL | null {
   const siteUrl = getConfiguredSiteUrl();
@@ -42,4 +42,31 @@ export function getSafeCallbackOrigin(requestUrl: URL): URL | null {
     ? [siteUrl.origin]
     : [siteUrl.origin, "http://127.0.0.1:3000", "http://localhost:3000"];
   return allowedOrigins.includes(requestUrl.origin) ? new URL(requestUrl.origin) : null;
+}
+
+const HOST_HEADER_PATTERN = /^(?:\[[0-9a-f:.]+\]|[a-z0-9.-]+)(?::\d{1,5})?$/i;
+
+/**
+ * Next.js `request.url` can report the hostname the process was started with
+ * (`localhost`) even when the browser used `127.0.0.1`. Auth cookies are host-
+ * only, so the callback must authorize and finish on the browser Host header.
+ */
+export function getSafeCallbackOriginFromRequest(request: Request): URL | null {
+  const host = request.headers.get("host")?.trim() ?? "";
+  if (!HOST_HEADER_PATTERN.test(host)) return null;
+
+  const protocol = process.env.NODE_ENV === "production" ? "https" : "http";
+  try {
+    return getSafeCallbackOrigin(new URL(`${protocol}://${host}`));
+  } catch {
+    return null;
+  }
+}
+
+/** Keep post-auth redirects on the browser's current host. */
+export function internalAuthRedirect(path: string): Response {
+  return new Response(null, {
+    status: 303,
+    headers: { Location: safeInternalPath(path) },
+  });
 }
