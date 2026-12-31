@@ -7,9 +7,10 @@ const eslintConfig = defineConfig([
   ...nextTs,
   {
     rules: {
-      // Apostrophes in JSX text are intentional (UI copy). The rule has
-      // produced repeated CI failures on otherwise valid strings.
-      "react/no-unescaped-entities": "off",
+      // Apostrophes in JSX text are intentional (UI copy). Keep the rule
+      // as a warning so it surfaces during review (including peer AI)
+      // without failing CI.
+      "react/no-unescaped-entities": "warn",
     },
   },
   // Override default ignores of eslint-config-next.
