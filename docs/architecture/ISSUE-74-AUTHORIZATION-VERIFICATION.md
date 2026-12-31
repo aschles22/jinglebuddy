@@ -19,6 +19,16 @@ R = authenticated adult read with active household membership; X = direct client
 
 Never trust client household, child, parent, role or mode identifiers. Device trust cannot confer adult privileges; PIN verification cannot elevate session or RLS privileges. Missing, expired, revoked or inconsistent context fails closed.
 
+## Chunk 3 acceptance: atomic mission approval and points
+
+This item is **not implemented** in the Chunk 2 parent-experience PR. Parent approval currently updates `mission_submissions` and then inserts `points_ledger` as sequential application writes.
+
+Acceptance for #85 and #74:
+
+- Approval and the points-ledger insert must happen in **one transactional database operation**, not as a client or application retry sequence.
+- Tests must cover failure mid-way so a submission cannot be left approved without its ledger row, or awarded without approval.
+- Tests must cover retries and concurrency so a submission awards points **exactly once**.
+
 ## Independent database RLS suite: supabase/tests/
 
 Use synthetic households A/B and distinct active/revoked adult memberships. Assert anonymous CRUD denied for all eight tables, authenticated writes denied for all eight, own-household reads permitted for seven readable tables, foreign reads denied, membership SELECT limited to own active episode, and device table inaccessible to clients. Test missing identity, revoked membership and forged foreign IDs. Run as anon/authenticated database roles, never as table owner or service_role. Assert no mutation on denial.

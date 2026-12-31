@@ -60,6 +60,13 @@ export async function resolveParentPinContext(householdId: string) {
 }
 
 
+/**
+ * PIN verification is a short-lived step-up, distinct from adult identity and
+ * device trust. This helper currently has no callers. Sensitive operations must
+ * call it explicitly once founder policy in Issue #135 designates them. Do not
+ * treat a successful PIN verification as authorization for operations that do
+ * not enforce step-up.
+ */
 export async function validateParentStepUpForHousehold(householdId: string): Promise<boolean> {
   const context = await resolveParentPinContext(householdId);
   if (!context) return false;

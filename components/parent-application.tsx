@@ -412,7 +412,7 @@ export function ParentApplication({
           </section>
           <section className="rounded-xl border border-stone-300 bg-white p-5">
             <h2 className="text-xl font-semibold text-landing-pine">Parent PIN</h2>
-            <p className="mt-2">The PIN is a step-up check after adult sign-in. It is not required merely to open Parent home, and it never pairs a device.</p>
+            <p className="mt-2">The PIN is a step-up check after adult sign-in. It is not required merely to open Parent home, and it never pairs a device. Current Parent home actions use adult sign-in, membership, and device trust. They do not yet require this PIN step-up.</p>
             {pinConfigured === null ? (
               <p role="status" className="mt-3">Checking whether a parent PIN is already set…</p>
             ) : pinConfigured ? (
@@ -421,7 +421,7 @@ export function ParentApplication({
                 <label className="block font-semibold" htmlFor="parent-step-up-pin">Enter PIN to confirm a step-up</label>
                 <input id="parent-step-up-pin" className={field} type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={stepUpPin} onChange={(event) => setStepUpPin(event.target.value.replace(/\D/g, ""))} />
                 <button type="button" className={button} disabled={busy || !/^\d{6,12}$/.test(stepUpPin)} onClick={verifyPin}>Verify parent PIN</button>
-                {stepUpReady && <p role="status">Step-up is active on this device.</p>}
+                {stepUpReady && <p role="status">Step-up is active on this device. Current Parent home actions still use adult sign-in, membership, and device trust.</p>}
                 <p className="text-sm"><Link className="underline" href="/parent/recovery">Forgot parent PIN?</Link></p>
               </div>
             ) : (

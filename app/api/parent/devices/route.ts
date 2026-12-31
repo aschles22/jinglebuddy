@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
-import { getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
+import { checkReadOrigin } from "@/lib/supabase/request-origin";
 import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
 import { listHouseholdDevices } from "@/lib/supabase/device-pairing-registry";
 import { readAdultSessionKeyFromCookies } from "@/lib/supabase/session-lifecycle";
@@ -10,19 +10,10 @@ export const dynamic = "force-dynamic";
 
 /** Household device inventory (no credential material). */
 export async function GET(request: Request) {
-  let siteUrl: URL;
-  try {
-    siteUrl = getConfiguredSiteUrl();
-  } catch {
+  const originCheck = checkReadOrigin(request, "Device inventory is not configured.");
+  if (!originCheck.ok) {
     return privateAuthResponse(
-      NextResponse.json({ error: "Device inventory is not configured." }, { status: 503 }),
-    );
-  }
-
-  const origin = request.headers.get("origin");
-  if (origin && origin !== siteUrl.origin) {
-    return privateAuthResponse(
-      NextResponse.json({ error: "Invalid request origin." }, { status: 403 }),
+      NextResponse.json({ error: originCheck.error }, { status: originCheck.status }),
     );
   }
 

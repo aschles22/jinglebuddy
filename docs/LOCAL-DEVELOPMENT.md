@@ -16,7 +16,7 @@ npm run local:dev     # app at http://127.0.0.1:3000
 # or npm run dev       # app at http://localhost:3000
 ```
 
-Both `http://127.0.0.1:3000` and `http://localhost:3000` are supported for local development. The Next.js dev server explicitly allows both hostnames for dev-only assets and HMR; restart the dev server after changing `next.config.ts`. This setting does not affect production builds or the Cloudflare Worker. Magic links return to the same hostname that requested them; the two hostnames have separate browser cookies, so keep a test session on one address rather than switching mid-session. `127.0.0.1` remains the canonical address used by `local:dev`. The first run downloads images and takes several minutes.
+Both `http://127.0.0.1:3000` and `http://localhost:3000` are supported for local development. Cookie-authenticated mutations require a matching `Origin` header; a missing or foreign Origin is rejected. See `docs/architecture/csrf-origin-policy.md`. The Next.js dev server explicitly allows both hostnames for dev-only assets and HMR; restart the dev server after changing `next.config.ts`. This setting does not affect production builds or the Cloudflare Worker. Magic links return to the same hostname that requested them; the two hostnames have separate browser cookies, so keep a test session on one address rather than switching mid-session. `127.0.0.1` remains the canonical address used by `local:dev`. The first run downloads images and takes several minutes.
 
 `local:setup` writes these to the untracked `.env.local`, from `supabase status`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `NEXT_PUBLIC_SITE_URL`. It also sets `JINGLEBUDDY_LOCAL_PARENT_EMAIL` to the synthetic adult seed address; the sign-in page uses this only outside production and leaves the field editable.
 
@@ -118,7 +118,7 @@ Use two isolated browser profiles and only synthetic data. Record the date, comm
 
 1. `npm run local:reset`, clear site data for both loopback hosts, then start `npm run local:dev`.
 2. Profile A: sign in from the local mail inbox, trust the first device with `npm run local:trust-device -- <requestId>`, and open `/parent`.
-3. Profile A: set a parent PIN, then verify it. Confirm Parent home did not ask for a PIN merely to sign in.
+3. Profile A: set a parent PIN, then verify it. Confirm Parent home did not ask for a PIN merely to sign in. Current Parent home actions still use adult sign-in, membership, and device trust; verifying the PIN does not by itself gate those actions.
 4. Click **Forgot parent PIN?** and confirm `/parent/recovery` opens immediately, with no prototype `1234` gate.
 5. Profile B: sign in independently. Confirm Profile A stays signed in.
 6. Pair Profile B from Profile A using the on-screen request ID and token.

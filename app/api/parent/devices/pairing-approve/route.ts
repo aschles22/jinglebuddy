@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
-import { getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
+import { checkMutationOrigin } from "@/lib/supabase/request-origin";
 import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
 import { approveDevicePairingRequest } from "@/lib/supabase/device-pairing-registry";
 import { readAdultSessionKeyFromCookies } from "@/lib/supabase/session-lifecycle";
@@ -18,18 +18,10 @@ type ApproveBody = {
 
 /** Parent approves pairing for parent or kid device (same rule). */
 export async function POST(request: Request) {
-  let siteUrl: URL;
-  try {
-    siteUrl = getConfiguredSiteUrl();
-  } catch {
+  const originCheck = checkMutationOrigin(request, "Pairing is not configured.");
+  if (!originCheck.ok) {
     return privateAuthResponse(
-      NextResponse.json({ error: "Pairing is not configured." }, { status: 503 }),
-    );
-  }
-
-  if (request.headers.get("origin") !== siteUrl.origin) {
-    return privateAuthResponse(
-      NextResponse.json({ error: "Invalid request origin." }, { status: 403 }),
+      NextResponse.json({ error: originCheck.error }, { status: originCheck.status }),
     );
   }
 

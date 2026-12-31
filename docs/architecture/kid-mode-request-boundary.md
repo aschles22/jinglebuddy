@@ -8,7 +8,7 @@ The first Kid Mode write is mission submission:
 
 - Method: `POST` to `/api/kid/submissions`.
 - Content type: `application/json`.
-- Origin must exactly match the configured site origin.
+- Origin is required and must match the shared browser-mutation allowlist: the configured site origin, plus both local loopback origins in development. A missing Origin is rejected.
 - Body is limited to 4 KiB.
 - The only accepted body field is `missionId`, a UUID resource selector.
 - Reject unknown fields, including client-supplied `userId`, `householdId`, `childId`, `deviceId`, `role`, `mode`, `points`, and `status`.

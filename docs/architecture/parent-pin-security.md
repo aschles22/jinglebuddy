@@ -1,6 +1,6 @@
 # Parent PIN security (Issue #75 Slice 5)
 
-**Status:** PIN establishment, step-up, and trusted-device recovery backend are implemented locally with synthetic data. Recovery is available through server endpoints; a client UI and push/email notification delivery are not included. Support-assisted recovery remains documentation-only. No hosted changes.
+**Status:** PIN establishment, step-up verification, Parent home UI, and trusted-device recovery are implemented locally with synthetic data. Push/email notification delivery is not included. Support-assisted recovery remains documentation-only. No hosted changes. PIN verification is not currently enforced on ordinary parent operations; `validateParentStepUpForHousehold()` has no callers. Which operations require step-up remains a founder decision on Issue #135.
 
 ## Trust model
 
@@ -48,7 +48,7 @@ The step-up is bound to:
 
 The record expires after five minutes. Validation rechecks the adult session, active membership, device expiry/revocation, and current PIN version. Session sign-out/revocation, membership revocation, device revocation, PIN version change, or expiry therefore invalidates step-up. A step-up token cannot be replayed across a household, device, adult, or session.
 
-The shared validateParentStepUpForHousehold server helper must be called by every parent operation that requires the PIN gate. Base adult/session/membership/device checks remain mandatory even when a step-up exists. The exact operation inventory requiring PIN step-up is defined alongside the Issue #85 endpoint contracts; do not infer that every parent read requires a PIN.
+The shared `validateParentStepUpForHousehold` server helper must be called by every parent operation that requires the PIN gate. It currently has no callers. Base adult/session/membership/device checks remain mandatory even when a step-up exists. Adult authentication proves identity, device trust proves a paired browser, and PIN verification creates a short-lived step-up. Do not describe PIN verification as a security boundary for operations that do not enforce it. The draft action matrix for founder review is in [parent-pin-step-up-action-matrix.md](./parent-pin-step-up-action-matrix.md). The exact operation inventory requiring PIN step-up remains open on Issue #135; do not infer that every parent read requires a PIN.
 
 ## Rate limiting and lockout
 

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
-import { getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
+import { checkMutationOrigin } from "@/lib/supabase/request-origin";
 import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
 import { revokeHouseholdDevice } from "@/lib/supabase/device-credentials";
 import { readAdultSessionKeyFromCookies } from "@/lib/supabase/session-lifecycle";
@@ -14,18 +14,10 @@ type RevokeBody = { householdId?: unknown; deviceId?: unknown };
 
 /** Any active household adult may revoke any device in that household. */
 export async function POST(request: Request) {
-  let siteUrl: URL;
-  try {
-    siteUrl = getConfiguredSiteUrl();
-  } catch {
+  const originCheck = checkMutationOrigin(request, "Device revocation is not configured.");
+  if (!originCheck.ok) {
     return privateAuthResponse(
-      NextResponse.json({ error: "Device revocation is not configured." }, { status: 503 }),
-    );
-  }
-
-  if (request.headers.get("origin") !== siteUrl.origin) {
-    return privateAuthResponse(
-      NextResponse.json({ error: "Invalid request origin." }, { status: 403 }),
+      NextResponse.json({ error: originCheck.error }, { status: originCheck.status }),
     );
   }
 

@@ -2,7 +2,7 @@
 
 ## Status and boundary
 
-This is a local implementation foundation for adult Supabase Auth. It is not production authorization, household membership, device trust, or permission to use real family or child data. The existing `/parent` route and its visible prototype PIN remain unchanged and are not protected by this flow.
+This is a local implementation foundation for adult Supabase Auth. It is not production authorization or permission to use real family or child data. `/parent` now requires adult identity, application session, household membership, and parent-device trust. The retired client-only `1234` gate is gone. PIN verification is a separate short-lived step-up and is not currently enforced on ordinary parent operations.
 
 ## Authentication and authorization are separate layers
 
@@ -46,16 +46,17 @@ Use only a dedicated non-production Supabase Auth test project and synthetic tes
 
 Configure the Supabase Auth site URL and allowed redirect URL to match the local origin and `/auth/callback`. This repository change does not alter hosted Auth settings, send real email, or create live accounts.
 
-## Deliberately deferred
+## Later local/DEV work now present
 
-- Parent registration and complete household onboarding.
-- Household onboarding, household data operations, mission operations, and migration/protection of the existing prototype.
-- Kid Mode server endpoints and an API allowlist. The current Kid Mode is still a client-side fictional-data prototype; its UI restrictions are not server authorization and must not be represented as such. No child-originated Supabase access is implemented.
-- Complete household-device pairing, approval, expiry and revocation workflows; these are owned by Issue #85.
-- Parent PIN recovery implementation; the founder-approved trusted-device approval direction and support-assisted exceptional fallback are documented in `parent-pin-security.md` and tracked in [Issue #119](https://github.com/aschles22/jinglebuddy/issues/119).
-- Parent PIN hashing, step-up verification, rate limits and lockout are implemented as local/synthetic primitives; they are not a login factor and do not authorize device pairing.
-- Application-enforced 1-hour access-token, 12-hour inactivity and 7-day absolute session limits; Supabase token/cookie expiry is not a substitute for those policy controls.
-- Sign-out-everywhere and server-managed session inventory/revocation.
-- Operation-specific capability and composite resource-relationship enforcement for future domain endpoints.
+The original foundation slice above is no longer the whole parent path. Local/DEV now also includes application-session limits, household-device pairing, parent PIN establishment/verification/recovery, sign-out-everywhere, and parent mission APIs. Those additions remain local/synthetic and are not production authorization.
 
-The proxy only maintains the Supabase cookie session; it is not an authorization gate and does not protect `/parent` or any household operation. The new endpoint proves only that the current adult session and one active membership can be resolved for the requested household; it is not a general parent authorization API or proof of Kid Mode/device restrictions. Every future domain handler must independently call the relevant server-side resolver, enforce operation-specific capability and resource relationships, and validate device/Kid Mode context where applicable. SQL/RLS and HTTP/API authorization remain independent test layers. No endpoint is considered protected merely because a helper exists. No production exposure or real family/child data is authorized.
+## Still deferred or incomplete
+
+- Production/hosted Auth, email, and secrets configuration.
+- Complete household onboarding and invitations.
+- Kid Mode sample UI replacement; child-device inventory/scan UI remains on later tickets.
+- Founder decision on which parent operations require PIN step-up (#135). `validateParentStepUpForHousehold()` currently has no callers.
+- Atomic mission approval plus points-ledger insert (Chunk 3 / #85 / #74).
+- Independent security review and production exposure.
+
+The proxy refreshes cookie-backed sessions; it is not by itself an authorization gate. Protected handlers must independently resolve adult session, membership, and device trust where required. PIN step-up is an additional check only after founder policy designates the operation. No production exposure or real family/child data is authorized.

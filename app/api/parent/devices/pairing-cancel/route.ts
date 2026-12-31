@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
-import { getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
+import { checkMutationOrigin } from "@/lib/supabase/request-origin";
 import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
 import { readAdultSessionKeyFromCookies } from "@/lib/supabase/session-lifecycle";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
@@ -11,12 +11,9 @@ const MAX_BODY_BYTES = 2048;
 type Body = { householdId?: unknown; requestId?: unknown };
 
 export async function POST(request: Request) {
-  let siteUrl: URL;
-  try { siteUrl = getConfiguredSiteUrl(); } catch {
-    return privateAuthResponse(NextResponse.json({ error: "Device management is not configured." }, { status: 503 }));
-  }
-  if (request.headers.get("origin") !== siteUrl.origin) {
-    return privateAuthResponse(NextResponse.json({ error: "Invalid request origin." }, { status: 403 }));
+  const originCheck = checkMutationOrigin(request, "Device management is not configured.");
+  if (!originCheck.ok) {
+    return privateAuthResponse(NextResponse.json({ error: originCheck.error }, { status: originCheck.status }));
   }
   let raw: string;
   try { raw = await request.text(); } catch {
