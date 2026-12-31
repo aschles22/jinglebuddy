@@ -38,6 +38,16 @@ These documents are planning artifacts, not legal advice or completed security c
 - Never claim a command, test, review, or deployment succeeded unless it was actually run and verified.
 - Do not commit generated output, local environment files, or secrets.
 
+## Estimation and delivery planning
+
+- Use the canonical [T-shirt sizing rubric](docs/t-shirt-sizing.md) for all actionable work. Inspect implementation, acceptance criteria, dependencies and verification burden before estimating.
+- Record an overall XS–XL estimate plus separate FE, BE and FS integration estimates; use N/A for absent verticals and include a rationale.
+- FE covers client UI/interaction/accessibility/browser behavior; BE covers APIs/domain/auth/data/server behavior; FS covers distinct cross-layer integration and end-to-end verification.
+- Do not double-count FE/BE implementation in FS. Overall size is the holistic accepted outcome with integration counted once.
+- T-shirt size measures effort, not priority. Keep it separate from native Urgent / High / Medium / Low Priority.
+- Re-estimate when scope changes materially. Research unknowns before pretending implementation is bounded; split work exceeding XL into coherent deliverables.
+- Preserve the DEV-cycle strategy: consolidate independent changes into one coherent PR/shared CI run unless a genuine dependency, risk or acceptance boundary requires separate PRs.
+
 ## Working style
 
 Use a branch for changes and make a focused pull request when working through GitHub. Explain what changed, what was tested, and any remaining limitations. Routine work does not require simulated executive roles, handoff documents, or mandatory AI sign-offs.
