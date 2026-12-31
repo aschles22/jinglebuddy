@@ -1,29 +1,71 @@
 name: Project work item
-description: Create a project issue with a native priority and dependency map
+description: Create a project issue with native priority, engineering estimates, and dependencies
 title: "[TYPE] "
 body:
   - type: markdown
     attributes:
       value: |
-        Use the repository's [priority and dependency standard](https://github.com/aschles22/jinglebuddy/blob/main/docs/PROJECT-PRIORITIES.md). Choose Urgent, High, Medium, or Low based on impact and milestone timing, not effort or interest. The selected value is synchronized to the issue's native Priority field.
+        Follow [priority and dependency standards](https://github.com/aschles22/jinglebuddy/blob/main/docs/PROJECT-PRIORITIES.md) and the [T-shirt sizing rubric](https://github.com/aschles22/jinglebuddy/blob/main/docs/t-shirt-sizing.md). Priority is impact/timing; size is engineering effort. They are separate.
   - type: dropdown
     id: priority
     attributes:
       label: Priority
-      description: Select the native issue Priority value. Urgent = active immediate emergency; High = critical prerequisite/blocker; Medium = important planned milestone; Low = optional/backlog.
-      options:
-        - Urgent
-        - High
-        - Medium
-        - Low
+      description: Urgent = active immediate emergency; High = critical prerequisite/blocker; Medium = important planned milestone; Low = optional/backlog.
+      options: [Urgent, High, Medium, Low]
     validations:
       required: true
   - type: textarea
     id: priority_rationale
     attributes:
       label: Priority rationale
-      description: State the concrete risk, milestone, timing, or impact that justifies this rank. Urgent is only for an active immediate emergency; explain the condition and why work must stop.
-      placeholder: "Medium because this capability is required before the planned beta, but it does not block current local development."
+      description: State the concrete risk, milestone, timing, or impact that justifies this rank.
+      placeholder: "Medium because this is required before beta but does not block current local development."
+    validations:
+      required: true
+  - type: dropdown
+    id: overall_size
+    attributes:
+      label: Overall T-shirt size
+      description: Estimate the complete accepted outcome using the canonical rubric.
+      options: [XS, S, M, L, XL]
+    validations:
+      required: true
+  - type: dropdown
+    id: frontend_size
+    attributes:
+      label: Front-end (FE) estimate
+      description: Client UI, interaction/state, responsive behavior, accessibility and browser/device testing. N/A if absent.
+      options: [N/A, XS, S, M, L, XL]
+    validations:
+      required: true
+  - type: dropdown
+    id: backend_size
+    attributes:
+      label: Back-end (BE) estimate
+      description: APIs, domain rules, auth, data/RLS/migrations, integrations, server operations and tests. N/A if absent.
+      options: [N/A, XS, S, M, L, XL]
+    validations:
+      required: true
+  - type: dropdown
+    id: fullstack_size
+    attributes:
+      label: Full-stack (FS) integration estimate
+      description: Distinct cross-layer coordination and end-to-end work only; do not duplicate FE/BE implementation. N/A if absent.
+      options: [N/A, XS, S, M, L, XL]
+    validations:
+      required: true
+  - type: textarea
+    id: sizing_rationale
+    attributes:
+      label: Sizing rationale and assumptions
+      description: Explain overall and vertical estimates, effort drivers, unknowns, assumptions and verification scope. Count integration once.
+      placeholder: |
+        **Overall:**
+        **FE:**
+        **BE:**
+        **FS integration:**
+        **Assumptions / uncertainty:**
+        **Verification included:**
     validations:
       required: true
   - type: textarea
@@ -38,7 +80,7 @@ body:
     id: dependencies
     attributes:
       label: Dependencies
-      description: Identify hard blockers, downstream work, coordination, and related issues separately. Include exact issue links and deliverables. Write None where applicable.
+      description: Identify hard blockers, downstream work, coordination and related issues separately. Include exact links. Write None where applicable.
       value: |
         **Blocked by (hard prerequisite):**
         - None
@@ -66,7 +108,7 @@ body:
     id: boundaries
     attributes:
       label: Boundaries and approval gates
-      description: Record explicit exclusions, environment restrictions, founder approvals, and safety constraints.
+      description: Record exclusions, environment restrictions, founder approvals and safety constraints.
       placeholder: "No production changes, paid services, or real user data without separate explicit approval."
     validations:
       required: false
