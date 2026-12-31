@@ -49,15 +49,27 @@ export async function GET(request: Request) {
       .eq("household_id", context.householdId)
       .order("submitted_at", { ascending: false });
 
-    if (missionsError || childrenError || submissionsError) {
+    const { data: ledger, error: ledgerError } = await service
+      .from("points_ledger")
+      .select("submission_id, child_id, points_awarded")
+      .eq("household_id", context.householdId);
+
+    if (missionsError || childrenError || submissionsError || ledgerError) {
       return privateAuthResponse(NextResponse.json({ error: "Missions temporarily unavailable." }, { status: 503 }));
     }
+
+    const awards = ledger ?? [];
+    const householdPoints = awards.reduce((sum, row) => (
+      sum + (typeof row.points_awarded === "number" ? row.points_awarded : 0)
+    ), 0);
 
     return privateAuthResponse(NextResponse.json({
       householdId: context.householdId,
       children: children ?? [],
       missions: missions ?? [],
       submissions: submissions ?? [],
+      awards,
+      householdPoints,
     }));
   } catch {
     return privateAuthResponse(NextResponse.json({ error: "Missions temporarily unavailable." }, { status: 503 }));

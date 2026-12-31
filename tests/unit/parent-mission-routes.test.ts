@@ -133,9 +133,17 @@ describe("parent mission routes", () => {
       eq: vi.fn().mockReturnThis(),
       order: vi.fn().mockResolvedValue({ data: [], error: null }),
     };
+    const ledgerQuery = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockResolvedValue({
+        data: [{ submission_id: missionId, child_id: childId, points_awarded: 15 }],
+        error: null,
+      }),
+    };
     from.mockImplementation((table: string) => {
       if (table === "missions") return missionsQuery;
       if (table === "mission_submissions") return submissionsQuery;
+      if (table === "points_ledger") return ledgerQuery;
       return childrenQuery;
     });
 
@@ -143,8 +151,10 @@ describe("parent mission routes", () => {
       `https://jinglebuddy.test/api/parent/missions?householdId=${householdId}`,
     ));
     expect(response?.status).toBe(200);
+    expect(await response?.json()).toMatchObject({ householdPoints: 15 });
     expect(missionsQuery.eq).toHaveBeenCalledWith("household_id", householdId);
     expect(childrenQuery.eq).toHaveBeenCalledWith("household_id", householdId);
+    expect(ledgerQuery.eq).toHaveBeenCalledWith("household_id", householdId);
   });
 
   it("rejects assigning a forged child identifier from another household", async () => {

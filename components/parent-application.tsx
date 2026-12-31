@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { PairingQr } from "@/components/pairing-qr";
+import { STARTER_MISSION_TEMPLATES } from "@/lib/mission-templates";
 import { buildPairingApprovalUrl, pairingConfirmationCode, parsePairingApprovalInput } from "@/lib/pairing-link";
 
 type HouseholdOption = { householdId: string; label: string };
@@ -36,6 +37,12 @@ type Submission = {
 };
 
 type Child = { id: string; nickname: string };
+
+type Award = {
+  submission_id: string;
+  child_id: string;
+  points_awarded: number;
+};
 
 type KidPairingPreview = {
   requestId: string;
@@ -111,8 +118,11 @@ export function ParentApplication({
   const [missions, setMissions] = useState<Mission[]>([]);
   const [children, setChildren] = useState<Child[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [awards, setAwards] = useState<Award[]>([]);
+  const [householdPoints, setHouseholdPoints] = useState(0);
   const [missionsLoading, setMissionsLoading] = useState(false);
   const [missionsError, setMissionsError] = useState("");
+  const [missionsOffline, setMissionsOffline] = useState(false);
   const [editMissionId, setEditMissionId] = useState("");
   const [editTitle, setEditTitle] = useState("");
   const [editPoints, setEditPoints] = useState("15");
@@ -129,8 +139,8 @@ export function ParentApplication({
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
   const [stepUpPin, setStepUpPin] = useState("");
-  const [stepUpReady, setStepUpReady] = useState(false);
   const [pendingStepUp, setPendingStepUp] = useState<null | (() => Promise<void>)>(null);
+  const [stepUpOpen, setStepUpOpen] = useState(false);
   const [notifications, setNotifications] = useState<Array<{
     notificationId: string;
     eventType: string;
@@ -156,7 +166,11 @@ export function ParentApplication({
     if (!pairedHouseholdId) return;
     setMissionsLoading(true);
     setMissionsError("");
+    setMissionsOffline(false);
     try {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        throw Object.assign(new Error("You appear to be offline. Missions will reload when the connection returns."), { offline: true });
+      }
       const response = await fetch(
         `/api/parent/missions?householdId=${encodeURIComponent(pairedHouseholdId)}`,
         { cache: "no-store" },
@@ -166,11 +180,16 @@ export function ParentApplication({
       setMissions(Array.isArray(data.missions) ? data.missions : []);
       setChildren(Array.isArray(data.children) ? data.children : []);
       setSubmissions(Array.isArray(data.submissions) ? data.submissions : []);
+      setAwards(Array.isArray(data.awards) ? data.awards : []);
+      setHouseholdPoints(typeof data.householdPoints === "number" ? data.householdPoints : 0);
     } catch (cause) {
-      setMissions([]);
-      setChildren([]);
-      setSubmissions([]);
-      setMissionsError(cause instanceof Error ? cause.message : "Missions unavailable.");
+      const offline = (typeof navigator !== "undefined" && navigator.onLine === false)
+        || (typeof cause === "object" && cause !== null && "offline" in cause)
+        || (cause instanceof TypeError);
+      setMissionsOffline(offline);
+      setMissionsError(offline
+        ? "You appear to be offline. Missions will reload when the connection returns."
+        : cause instanceof Error ? cause.message : "Missions unavailable.");
       throw cause;
     } finally {
       setMissionsLoading(false);
@@ -208,8 +227,8 @@ export function ParentApplication({
       void refreshDevices().catch((cause) => {
         if (active) setError(cause instanceof Error ? cause.message : "Device inventory is unavailable.");
       });
-      void refreshMissions().catch((cause) => {
-        if (active) setError(cause instanceof Error ? cause.message : "Missions unavailable.");
+      void refreshMissions().catch(() => {
+        // Mission load errors stay in the mission section so the rest of Parent home remains usable.
       });
       void refreshPinStatus().catch((cause) => {
         if (!active) return;
@@ -226,6 +245,15 @@ export function ParentApplication({
     };
   }, [pairedHouseholdId, refreshDevices, refreshMissions, refreshPinStatus, refreshNotifications]);
 
+  useEffect(() => {
+    if (!pairedHouseholdId) return;
+    const onOnline = () => {
+      void refreshMissions().catch(() => undefined);
+    };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [pairedHouseholdId, refreshMissions]);
+
   async function perform(action: () => Promise<void>) {
     setBusy(true);
     setError("");
@@ -241,11 +269,14 @@ export function ParentApplication({
         : undefined;
       if (status === 403 && code === "step_up_required") {
         setPendingStepUp(() => action);
-        setError(pinConfigured === false
-          ? "Set a parent PIN, then verify it to continue this action."
-          : "Enter the parent PIN to continue this action.");
-      } else if (status === 409) setMessage("That request is not ready or is no longer valid. Check its status and try again.");
-      else setError(cause instanceof Error ? cause.message : "The operation could not be completed.");
+        setStepUpOpen(true);
+        setError("");
+      } else if (status === 409) {
+        setMessage("That request is not ready or is no longer valid. The latest household state is shown.");
+        void refreshMissions().catch(() => undefined);
+      } else if (cause instanceof TypeError || (typeof navigator !== "undefined" && navigator.onLine === false)) {
+        setError("You appear to be offline. Check the connection and try again.");
+      } else setError(cause instanceof Error ? cause.message : "The operation could not be completed.");
     } finally {
       setBusy(false);
     }
@@ -256,9 +287,9 @@ export function ParentApplication({
     void perform(async () => {
       await postJson("/api/parent/pin/verify", { householdId: pairedHouseholdId, pin: stepUpPin });
       setStepUpPin("");
-      setStepUpReady(true);
       const retry = pendingStepUp;
       setPendingStepUp(null);
+      setStepUpOpen(false);
       if (retry) await retry();
       else setMessage("PIN verified. Sensitive actions can continue on this device for 5 minutes.");
     });
@@ -378,13 +409,19 @@ export function ParentApplication({
   function reviewSubmission(submissionId: string, action: "approve" | "redo") {
     if (!pairedHouseholdId) return;
     void perform(async () => {
-      await postJson("/api/parent/missions/review", {
+      const result = await postJson("/api/parent/missions/review", {
         householdId: pairedHouseholdId,
         submissionId,
         action,
-      });
+      }) as { result?: string };
       await refreshMissions();
-      setMessage(action === "approve" ? "Submission approved and points awarded once." : "Redo requested.");
+      if (result.result === "already_approved") {
+        setMessage("This submission was already reviewed. The latest household state is shown. Points were not awarded again.");
+        return;
+      }
+      setMessage(action === "approve"
+        ? "Submission approved. Points were awarded once and cannot be edited or reset."
+        : "Redo requested. No points were awarded.");
     });
   }
 
@@ -450,10 +487,6 @@ export function ParentApplication({
       setPinConfigured(true);
       setMessage("Parent PIN saved. It is a step-up check, not a sign-in password.");
     });
-  }
-
-  function verifyPin() {
-    verifyPinAndRetry();
   }
 
   function markNotificationRead(notificationId: string) {
@@ -561,54 +594,64 @@ export function ParentApplication({
         </div>
       ) : (
         <div className="mt-8 space-y-6">
-          <section className="rounded-xl border border-landing-gold bg-white p-5">
-            <h2 className="text-xl font-semibold text-landing-pine">Parent PIN</h2>
-            <p className="mt-2">Set and verify a parent PIN on this trusted device before approving devices, revoking a device, approving PIN recovery, awarding mission points, or signing out everywhere. The PIN is not a sign-in password.</p>
-            {pinStatusError && (
-              <p role="alert" className="mt-3 text-landing-cranberry">{pinStatusError} You can still set or verify a PIN below, or retry the status check.</p>
-            )}
-            {pinConfigured === null && !pinStatusError ? (
-              <p role="status" className="mt-3">Checking whether a parent PIN is already set…</p>
-            ) : pinConfigured ? (
+          {pinConfigured === false && (
+            <section className="rounded-xl border border-landing-gold bg-white p-5">
+              <h2 className="text-xl font-semibold text-landing-pine">Set a parent PIN</h2>
+              <p className="mt-2">A parent PIN is a step-up check for sensitive actions. It is not a sign-in password. You will need another trusted parent device to replace it later.</p>
+              {pinStatusError && (
+                <p role="alert" className="mt-3 text-landing-cranberry">{pinStatusError}</p>
+              )}
               <div className="mt-4 space-y-3">
-                <p>A parent PIN is configured for this adult account.</p>
-                <label className="block font-semibold" htmlFor="parent-step-up-pin">Enter PIN to confirm a step-up</label>
-                <input id="parent-step-up-pin" className={field} type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={stepUpPin} onChange={(event) => setStepUpPin(event.target.value.replace(/\D/g, ""))} />
-                <button type="button" className={button} disabled={busy || !/^\d{6,12}$/.test(stepUpPin)} onClick={verifyPin}>Verify parent PIN</button>
-                {stepUpReady && <p role="status">Step-up is active on this device for 5 minutes.</p>}
-                <p className="text-sm"><Link className="underline" href="/parent/recovery">Forgot parent PIN?</Link></p>
-              </div>
-            ) : (
-              <div className="mt-4 space-y-3">
-                <p>Set a 6–12 digit parent PIN for this adult account. You will need another trusted parent device to replace it later.</p>
                 <label className="block font-semibold" htmlFor="parent-new-pin">New PIN</label>
                 <input id="parent-new-pin" className={field} type="password" inputMode="numeric" autoComplete="new-password" maxLength={12} value={newPin} onChange={(event) => setNewPin(event.target.value.replace(/\D/g, ""))} />
                 <label className="block font-semibold" htmlFor="parent-confirm-pin">Confirm PIN</label>
                 <input id="parent-confirm-pin" className={field} type="password" inputMode="numeric" autoComplete="new-password" maxLength={12} value={confirmPin} onChange={(event) => setConfirmPin(event.target.value.replace(/\D/g, ""))} />
                 <button type="button" className={button} disabled={busy} onClick={establishPin}>Save parent PIN</button>
-                {pinStatusError && (
-                  <button type="button" className={quiet} disabled={busy} onClick={() => void refreshPinStatus().catch((cause) => setPinStatusError(cause instanceof Error ? cause.message : "PIN status is unavailable."))}>Retry PIN status</button>
-                )}
               </div>
-            )}
-          </section>
-          {pendingStepUp && (
-            <section className="rounded-xl border border-landing-gold bg-white p-5">
-              <h2 className="text-xl font-semibold text-landing-pine">Confirm parent PIN</h2>
-              {pinConfigured === false ? (
-                <>
-                  <p className="mt-2">This action needs a parent PIN. Set one above, then verify it to continue.</p>
-                  <button type="button" className={button + " mt-3"} disabled={busy} onClick={() => document.getElementById("parent-new-pin")?.focus()}>Set a parent PIN</button>
-                </>
-              ) : (
-                <>
-                  <p className="mt-2">This action needs a fresh PIN check on this trusted device. The check lasts 5 minutes.</p>
-                  <label className="mt-3 block font-semibold" htmlFor="inline-step-up-pin">Parent PIN</label>
-                  <input id="inline-step-up-pin" className={field + " mt-1"} type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={stepUpPin} onChange={(event) => setStepUpPin(event.target.value.replace(/\D/g, ""))} />
-                  <button type="button" className={button + " mt-3"} disabled={busy || !/^\d{6,12}$/.test(stepUpPin)} onClick={verifyPinAndRetry}>Verify PIN and continue</button>
-                </>
-              )}
             </section>
+          )}
+          {pinConfigured && (
+            <p className="text-sm">
+              Parent PIN is set for this adult account. Sensitive actions ask for it only when needed.
+              {" "}
+              <Link className="underline" href="/parent/recovery">Forgot parent PIN?</Link>
+            </p>
+          )}
+          {pinStatusError && pinConfigured !== false && (
+            <p role="alert" className="text-landing-cranberry">
+              {pinStatusError}
+              {" "}
+              <button type="button" className="underline" disabled={busy} onClick={() => void refreshPinStatus().catch((cause) => setPinStatusError(cause instanceof Error ? cause.message : "PIN status is unavailable."))}>Retry PIN status</button>
+            </p>
+          )}
+          {stepUpOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="presentation">
+              <section
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="pin-step-up-title"
+                className="w-full max-w-md rounded-xl border border-landing-gold bg-white p-5 shadow-lg"
+              >
+                <h2 id="pin-step-up-title" className="text-xl font-semibold text-landing-pine">Confirm parent PIN</h2>
+                {pinConfigured === false ? (
+                  <>
+                    <p className="mt-2">This action needs a parent PIN. Set one first, then continue.</p>
+                    <button type="button" className={button + " mt-3"} disabled={busy} onClick={() => { setStepUpOpen(false); document.getElementById("parent-new-pin")?.focus(); }}>Set a parent PIN</button>
+                  </>
+                ) : (
+                  <>
+                    <p className="mt-2">This action needs a fresh PIN check on this trusted device. After verification, the original action continues. The check lasts 5 minutes.</p>
+                    <label className="mt-3 block font-semibold" htmlFor="inline-step-up-pin">Parent PIN</label>
+                    <input id="inline-step-up-pin" className={field + " mt-1"} type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={stepUpPin} onChange={(event) => setStepUpPin(event.target.value.replace(/\D/g, ""))} />
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button type="button" className={button} disabled={busy || !/^\d{6,12}$/.test(stepUpPin)} onClick={verifyPinAndRetry}>Verify PIN and continue</button>
+                      <button type="button" className={quiet} disabled={busy} onClick={() => { setStepUpOpen(false); setPendingStepUp(null); setStepUpPin(""); }}>Cancel</button>
+                    </div>
+                    <p className="mt-3 text-sm"><Link className="underline" href="/parent/recovery">Forgot parent PIN?</Link></p>
+                  </>
+                )}
+              </section>
+            </div>
           )}
           <section className="rounded-xl border border-stone-300 bg-white p-5">
             <h2 className="text-xl font-semibold text-landing-pine">Notifications</h2>
@@ -774,8 +817,41 @@ export function ParentApplication({
           <section className="rounded-xl border border-stone-300 bg-white p-5">
             <h2 className="text-xl font-semibold text-landing-pine">Mission management</h2>
             <p className="mt-2 text-sm text-stone-600">Create, edit, assign, and review real household missions from server-backed data.</p>
+            <p className="mt-2 text-sm text-stone-600">Points are earned only when you approve a completed mission. Submitting, assigning, or requesting a redo awards nothing. Points are not spendable, and awarded balances cannot be edited or reset. Changing a mission&apos;s point value applies to future completions only. Already approved awards stay the same.</p>
             {missionsLoading && <p role="status" className="mt-3">Loading missions…</p>}
-            {missionsError && <p role="alert" className="mt-3 text-landing-cranberry">{missionsError}</p>}
+            {missionsError && (
+              <div className="mt-3">
+                <p role="alert" className="text-landing-cranberry">{missionsError}</p>
+                <button type="button" className={quiet + " mt-2"} disabled={busy || missionsLoading} onClick={() => void refreshMissions().catch(() => undefined)}>
+                  {missionsOffline ? "Retry when online" : "Retry loading missions"}
+                </button>
+              </div>
+            )}
+            {!missionsError && (
+              <p className="mt-3 text-sm" aria-live="polite">Household points earned: {householdPoints}</p>
+            )}
+            <div className="mt-4 space-y-3">
+              <h3 className="font-semibold">Starter mission templates</h3>
+              <p className="text-sm text-stone-600">These are suggestions. Choose one to fill the form, then edit the title or points if you want. You can also ignore the list and create a custom mission.</p>
+              <ul className="space-y-2">
+                {STARTER_MISSION_TEMPLATES.map((template) => (
+                  <li key={template.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-stone-200 p-2 text-sm">
+                    <span>{template.title} · {template.points} suggested points</span>
+                    <button
+                      type="button"
+                      className={quiet}
+                      onClick={() => {
+                        setNewTitle(template.title);
+                        setNewPoints(String(template.points));
+                        setMessage(`Template loaded: ${template.title}. Edit the title or points if needed, then create the mission.`);
+                      }}
+                    >
+                      Use template
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
             <div className="mt-4 space-y-3">
               <label className="block font-semibold" htmlFor="mission-title">New mission title</label>
               <input id="mission-title" className={field} value={newTitle} onChange={(e) => setNewTitle(e.target.value)} maxLength={120} />
@@ -784,16 +860,18 @@ export function ParentApplication({
               <button type="button" className={button} disabled={busy || !newTitle.trim()} onClick={createMission}>Create mission</button>
             </div>
             {!missionsLoading && !missionsError && missions.length === 0 && (
-              <p className="mt-4">No household missions yet.</p>
+              <p className="mt-4">No household missions yet. Create the first mission for this household.</p>
             )}
             {missions.length > 0 && children.length > 0 && (
               <div className="mt-6 space-y-3">
                 <h3 className="font-semibold">Assign a mission</h3>
-                <select className={field} value={assignMissionId} onChange={(e) => setAssignMissionId(e.target.value)}>
+                <label className="block font-semibold" htmlFor="assign-mission">Mission to assign</label>
+                <select id="assign-mission" className={field} value={assignMissionId} onChange={(e) => setAssignMissionId(e.target.value)}>
                   <option value="">Select mission</option>
                   {missions.filter((m) => !m.assigned_child_id).map((m) => <option key={m.id} value={m.id}>{m.title} ({m.points} pts)</option>)}
                 </select>
-                <select className={field} value={assignChildId} onChange={(e) => setAssignChildId(e.target.value)}>
+                <label className="block font-semibold" htmlFor="assign-child">Child</label>
+                <select id="assign-child" className={field} value={assignChildId} onChange={(e) => setAssignChildId(e.target.value)}>
                   <option value="">Select child</option>
                   {children.map((c) => <option key={c.id} value={c.id}>{c.nickname}</option>)}
                 </select>
@@ -802,21 +880,40 @@ export function ParentApplication({
             )}
             {missions.length > 0 && (
               <ul className="mt-6 space-y-2">
-                {missions.map((m) => (
-                  <li key={m.id} className="rounded border border-stone-200 p-2 text-sm">
-                    <strong>{m.title}</strong> — {m.points} pts
-                    {m.assigned_child_id ? ` · assigned` : " · unassigned"}
-                    {m.note && <p className="text-stone-600">{m.note}</p>}
-                    <button type="button" className={quiet + " mt-2"} onClick={() => { setEditMissionId(m.id); setEditTitle(m.title); setEditPoints(String(m.points)); }}>Edit</button>
-                  </li>
-                ))}
+                {missions.map((m) => {
+                  const child = children.find((item) => item.id === m.assigned_child_id);
+                  const latest = submissions.find((item) => item.mission_id === m.id);
+                  const award = latest ? awards.find((item) => item.submission_id === latest.id) : undefined;
+                  const statusLabel = !m.assigned_child_id
+                    ? "unassigned"
+                    : latest?.status === "pending_approval"
+                      ? "pending approval"
+                      : latest?.status === "redo_requested"
+                        ? "redo requested"
+                        : latest?.status === "approved"
+                          ? "approved"
+                          : "assigned";
+                  return (
+                    <li key={m.id} className="rounded border border-stone-200 p-2 text-sm">
+                      <strong>{m.title}</strong> — {m.points} pts
+                      {child ? ` · ${child.nickname}` : " · unassigned"}
+                      {` · ${statusLabel}`}
+                      {award ? ` · ${award.points_awarded} points awarded` : ""}
+                      {m.note && <p className="text-stone-600">{m.note}</p>}
+                      <button type="button" className={quiet + " mt-2"} onClick={() => { setEditMissionId(m.id); setEditTitle(m.title); setEditPoints(String(m.points)); }}>Edit</button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
             {editMissionId && (
               <div className="mt-4 space-y-3">
                 <h3 className="font-semibold">Edit mission</h3>
-                <input className={field} value={editTitle} onChange={(e) => setEditTitle(e.target.value)} maxLength={120} />
-                <input className={field} type="number" min={1} max={100} value={editPoints} onChange={(e) => setEditPoints(e.target.value)} />
+                <p className="text-sm text-stone-600">A new point value applies to future completions only. Already approved awards stay the same.</p>
+                <label className="block font-semibold" htmlFor="edit-mission-title">Mission title</label>
+                <input id="edit-mission-title" className={field} value={editTitle} onChange={(e) => setEditTitle(e.target.value)} maxLength={120} />
+                <label className="block font-semibold" htmlFor="edit-mission-points">Points</label>
+                <input id="edit-mission-points" className={field} type="number" min={1} max={100} value={editPoints} onChange={(e) => setEditPoints(e.target.value)} />
                 <button type="button" className={button} disabled={busy || !editTitle.trim()} onClick={saveMissionEdit}>Save mission</button>
               </div>
             )}
@@ -831,7 +928,7 @@ export function ParentApplication({
                     const child = children.find((item) => item.id === submission.child_id);
                     return (
                       <li key={submission.id} className="rounded border border-stone-200 p-2 text-sm">
-                        <p>{mission?.title || "Mission"} · {child?.nickname || "Child"}</p>
+                        <p>{mission?.title || "Mission"} · {child?.nickname || "Child"} · {mission?.points ?? "?"} points if approved</p>
                         <div className="mt-2 flex flex-wrap gap-2">
                           <button type="button" className={button} disabled={busy} onClick={() => reviewSubmission(submission.id, "approve")}>Approve</button>
                           <button type="button" className={quiet} disabled={busy} onClick={() => reviewSubmission(submission.id, "redo")}>Request redo</button>

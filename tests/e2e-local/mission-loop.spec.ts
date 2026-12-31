@@ -59,7 +59,8 @@ test.describe("cross-device mission loop", () => {
     await parent.getByLabel("New PIN").fill("246802");
     await parent.getByLabel("Confirm PIN").fill("246802");
     await parent.getByRole("button", { name: "Save parent PIN" }).click();
-    await expect(parent.getByText("A parent PIN is configured for this adult account.")).toBeVisible();
+    await expect(parent.getByText("Parent PIN is set for this adult account.")).toBeVisible();
+    await expect(parent.getByLabel("Enter PIN to confirm a step-up")).toHaveCount(0);
 
     await kid.goto("/kid");
     await kid.getByLabel("Device name").fill("Snowflake tablet");
@@ -73,9 +74,10 @@ test.describe("cross-device mission loop", () => {
     await parent.getByRole("button", { name: "Review child device" }).click();
     await expect(parent.getByRole("heading", { name: "Pending device registrations" })).toBeVisible();
     await expect(parent.getByRole("listitem").filter({ hasText: "Snowflake tablet" }).filter({ hasText: "Waiting for approval" })).toBeVisible();
-    await parent.getByLabel("Enter PIN to confirm a step-up").fill("246802");
-    await parent.getByRole("button", { name: "Verify parent PIN" }).click();
     await parent.getByRole("button", { name: "Approve child device" }).click();
+    await expect(parent.getByRole("dialog", { name: "Confirm parent PIN" })).toBeVisible();
+    await parent.getByRole("textbox", { name: "Parent PIN" }).fill("246802");
+    await parent.getByRole("button", { name: "Verify PIN and continue" }).click();
     await expect(parent.getByText("Child device approved. The child device can now finish pairing.")).toBeVisible();
     await expect(parent.getByText("Approved, waiting for the device to finish pairing")).toBeVisible();
 
@@ -99,11 +101,12 @@ test.describe("cross-device mission loop", () => {
     });
     expect(kidParentReview.status()).toBeGreaterThanOrEqual(401);
 
+    await expect(parent.getByText("No household missions yet.")).toBeVisible();
     await parent.getByLabel("New mission title").fill("Hang the stockings");
     await parent.getByRole("button", { name: "Create mission" }).click();
     await expect(parent.getByText("Mission created.")).toBeVisible();
-    await parent.locator("select").nth(0).selectOption({ label: "Hang the stockings (15 pts)" });
-    await parent.locator("select").nth(1).selectOption({ label: "Snowflake" });
+    await parent.getByLabel("Mission to assign").selectOption({ label: "Hang the stockings (15 pts)" });
+    await parent.getByLabel("Child", { exact: true }).selectOption({ label: "Snowflake" });
     await parent.getByRole("button", { name: "Assign" }).click();
     await expect(parent.getByText("Mission assigned.")).toBeVisible();
 
@@ -115,7 +118,8 @@ test.describe("cross-device mission loop", () => {
     await parent.reload();
     await expect(parent.getByText("Hang the stockings · Snowflake")).toBeVisible();
     await parent.getByRole("button", { name: "Request redo" }).click();
-    await expect(parent.getByText("Redo requested.")).toBeVisible();
+    await expect(parent.getByText("Redo requested. No points were awarded.")).toBeVisible();
+    await expect(parent.getByText("Household points earned: 0")).toBeVisible();
 
     await kid.reload();
     await kid.getByRole("button", { name: "Snowflake" }).click();
@@ -124,10 +128,15 @@ test.describe("cross-device mission loop", () => {
     await expect(kid.getByText("Waiting for Grown-Up Check.")).toBeVisible();
 
     await parent.reload();
-    await parent.getByLabel("Enter PIN to confirm a step-up").fill("246802");
-    await parent.getByRole("button", { name: "Verify parent PIN" }).click();
     await parent.getByRole("button", { name: "Approve", exact: true }).click();
-    await expect(parent.getByText("Submission approved and points awarded once.")).toBeVisible();
+    const approveDialog = parent.getByRole("dialog", { name: "Confirm parent PIN" });
+    if (await approveDialog.isVisible().catch(() => false)) {
+      await parent.getByRole("textbox", { name: "Parent PIN" }).fill("246802");
+      await parent.getByRole("button", { name: "Verify PIN and continue" }).click();
+    }
+    await expect(parent.getByText("Submission approved. Points were awarded once and cannot be edited or reset.")).toBeVisible();
+    await expect(parent.getByText("Household points earned: 15")).toBeVisible();
+    await expect(parent.getByText("15 points awarded")).toBeVisible();
 
     await kid.reload();
     await kid.getByRole("button", { name: "Snowflake" }).click();
