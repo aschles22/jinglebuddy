@@ -27,7 +27,7 @@ Acceptance for #85 and #74:
 
 - Approval and the points-ledger insert must happen in **one transactional database operation**, not as a client or application retry sequence.
 - Tests must cover failure mid-way so a submission cannot be left approved without its ledger row, or awarded without approval.
-- Tests must cover retries and concurrency so a submission awards points **exactly once**.
+- Tests must cover retries and concurrency so a submission awards points **exactly once**. Retry coverage is in `supabase/tests/atomic_mission_review_test.sql`. Concurrent coverage is in `tests/local/concurrent-mission-review.mjs`, run by `npm run test:local`.
 
 ## Independent database RLS suite: supabase/tests/
 

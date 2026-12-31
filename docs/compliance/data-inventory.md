@@ -1,7 +1,7 @@
 # JingleBuddy Data Inventory
 
 - Status: **PROPOSED / IN PROGRESS** — SEC-001, [Issue #44](https://github.com/aschles22/jinglebuddy/issues/44).
-- Snapshot reviewed: authenticated parent foundation on `feat/135-authenticated-parent-shell`, 2026-12-30.
+- Snapshot reviewed: Chunk 3 authorization inventory on `cursor/chunk3-backend-authz-a8af`, 2026-12-31.
 - This is a technical planning inventory, not a legal determination or approved retention policy.
 - Update this document whenever a field, vendor, storage location, or data flow changes.
 
@@ -15,7 +15,7 @@ Only adults are intended to own accounts and settings. Child profiles should rem
 
 ## A. Current prototype data and runtime state
 
-**Persistence distinction:** the original demo mission progress is not merely in-memory. `lib/persist.ts` reads and writes the `jinglebuddy.prototype.v1` browser `localStorage` record. Separately, the authenticated parent foundation now uses Supabase for adult identity/session and household-membership access; that server-backed path is described below and does not turn the legacy demo mission store into production mission persistence. The persisted shape includes `missions[]`, `ledger[]`, `unlocked[]`, `unlockedGate`, and `savedAt`. The `missions[]` schema includes `note`, but the visible parent create/edit UI does not collect it and current create actions leave it blank. `unlocked[]` stores North Pole zone identifiers; `unlockedGate` is written but is not restored as the active parent-gate state. These distinctions describe the reviewed prototype only, not production security or persistence.
+**Persistence distinction:** authenticated parent missions and paired Kid Mode now use server-backed household data. The legacy `jinglebuddy.prototype.v1` browser `localStorage` record is no longer read or written by `GameProvider`. On load, the provider calls `clearPersisted()` so leftover fictional prototype progress is removed. `lib/persist.ts` remains in the repository for that cleanup and for unit tests. These distinctions describe the current local/DEV app only, not production security or persistence.
 
 ### A1. Seeded fixture data
 
@@ -23,27 +23,23 @@ Only adults are intended to own accounts and settings. Child profiles should rem
 | --- | --- | --- | --- | --- | --- |
 | Household ID (`household.id`) | `lib/mock-household.ts` — `household_demo_01` | Associates demo state in client-side rules | Source fixture bundled to client; copied into in-memory state | Until page/app state ends; source remains in repository | Remove/change fixture in source |
 | Parent display name (`parentName`) | `lib/mock-household.ts` — “Jordan Demo” | Demo realism; not currently shown as an account identity | Source fixture bundled to client | Source-controlled; not user-account data | Change/remove fixture |
-| Child IDs | `lib/mock-household.ts` — `child-1`, `child-2` | Identifies demo profiles and mission assignment | Source fixture bundled to client; referenced in state and localStorage mission/ledger records | Stored records remain until localStorage is cleared | Start over / clear site data |
+| Child IDs | `lib/mock-household.ts` — `child-1`, `child-2` | Identifies leftover demo profiles in unused prototype helpers | Source fixture bundled to client | Source-controlled; not written to localStorage by current pages | Change/remove fixture |
 | Child nicknames | `lib/mock-household.ts` — “Sparkle Elf”, “Dasher 1” | Child picker and mission display | Source fixture bundled to client | Source-controlled; copied into in-memory state | Change/remove fixture |
 | Child avatar keys | `lib/mock-household.ts` — `elf`, `reindeer` | Selects local avatar artwork | Source fixture bundled to client | Source-controlled | Change/remove fixture |
 | Parent PIN | Server-side verifier in `private.parent_pins`; UI on authenticated Parent home | Step-up check after adult sign-in; not a login password | PIN entered in the browser is sent only to `/api/parent/pin/*`; verifier stays server-side | Until replaced through trusted-device recovery | Recovery flow or account deletion (deletion not yet implemented) |
 
-### A2. Browser localStorage — actual durable prototype persistence
+### A2. Browser localStorage — leftover prototype record
 
-Source: `lib/persist.ts`; read/written by `components/game.tsx`.
+Source: `lib/persist.ts`. `components/game.tsx` no longer loads or saves this record. It clears the key on mount.
 
 | Stored field | Contents | Purpose | Storage | Retention today | Deletion path |
 | --- | --- | --- | --- | --- | --- |
-| Storage key | `jinglebuddy.prototype.v1` | Namespaces prototype record | Browser localStorage, per origin/browser profile | Until explicit removal or browser/site data clearing; no expiry | Parent Dashboard “Start over” calls `clearPersisted()`; browser site-data controls |
-| `missions[]` | `id`, `title`, `note`, `points`, `status`, `childId`, `attempts`, `updatedByParent` | Saves mission loop progress | JSON in localStorage | No TTL; remains across reloads on that browser profile | Same as storage key |
-| `ledger[]` | `missionId`, `childId`, `points`, `date` | Saves approved point grants | JSON in localStorage | No TTL | Same as storage key |
-| `unlocked[]` | North Pole zone identifiers | Saves progression | JSON in localStorage | No TTL | Same as storage key |
-| `unlockedGate` | Boolean written in saved shape; currently not restored as the active gate state | Legacy/convenience field in persistence shape | JSON in localStorage | No TTL while key exists | Same as storage key |
-| `savedAt` | ISO timestamp generated at save time | Records last save time; no automatic expiry currently uses it | JSON in localStorage | Replaced on each save; otherwise retained with record | Same as storage key |
+| Storage key | `jinglebuddy.prototype.v1` | Legacy prototype namespace | Browser localStorage, per origin/browser profile | Removed on the next page load after this change; otherwise until site-data clearing | `GameProvider` calls `clearPersisted()`; browser site-data controls |
+| `missions[]`, `ledger[]`, `unlocked[]`, `unlockedGate`, `savedAt` | Former fictional demo mission/progression shape | No longer written | JSON in localStorage if a leftover record still exists | Cleared on load | Same as storage key |
 
-**Security and privacy properties:** localStorage is device/browser-profile scoped, not encrypted by this application, not synchronized, and readable by same-origin JavaScript. Anyone with access to the same browser profile may be able to view or alter it. It must not be treated as a secure store for credentials, real child data, or production household records. The application validates only that the three collection fields are arrays before loading; it does not deeply validate each stored object.
+**Security and privacy properties:** localStorage is device/browser-profile scoped, not encrypted by this application, not synchronized, and readable by same-origin JavaScript. It must not be treated as a secure store for credentials, real child data, or production household records.
 
-**Retention proposal for the prototype (PROPOSED):** retain only fictional demo progress on the same browser profile until the user selects “Start over” or clears browser/site data; do not add a remote copy or account linkage. There is currently no automatic expiry, so the prototype must continue to display its local-only/demo warning. Before production, replace this with a field-specific retention and deletion schedule approved through counsel and security review; do not carry the prototype's indefinite localStorage behavior into production by default.
+**Retention:** current pages do not persist mission progress in the browser. Server-backed household missions, submissions, and points are the live local/DEV path. Do not reintroduce indefinite prototype localStorage as production persistence.
 
 ### A3. Transient client-side state and user inputs
 
@@ -55,11 +51,11 @@ These values are held in React/component memory and are not intentionally writte
 | Parent PIN entry | Authenticated Parent home PIN form | Step-up establishment and verification | Browser memory until submit; never written to localStorage | Discarded after submit. **Never persist entered PIN.** |
 | Parent gate unlocked state | `components/game.tsx` | Controls prototype dashboard display | Browser memory; reset on app start | Current: until page reload or state reset. **Proposal: keep transient only; production re-auth/session design must be reviewed separately.** |
 | Error text and celebration zone IDs | `components/game.tsx` | UI feedback | Browser memory | Until cleared or page lifecycle ends |
-| Mission form/edit values and selected child IDs | `app/parent/page.tsx` | Create/edit/assign demo missions | Browser memory; successful mission records are subsequently persisted | Form lifetime; mission values persist via A2 |
-| Selected child profile | `app/kid/page.tsx` | Chooses which demo missions to display | Browser memory | Until component/page lifecycle ends |
+| Mission form/edit values and selected child IDs | Authenticated Parent home | Create/edit/assign household missions | Browser memory; successful records persist on the server | Form lifetime; mission values persist in the household database |
+| Selected child profile | `components/kid-dashboard.tsx` | Chooses which household missions to display | Browser memory | Until component/page lifecycle ends |
 | Confirmation/input values | Parent and kid components | UI interaction | Browser memory | Until component/page lifecycle ends |
 
-Browser APIs used by the prototype include localStorage, `crypto.randomUUID()` for client-side demo mission IDs, `Date` for save timestamps, `window.confirm()`, and a 30-second UI timeout. `savePersisted()` catches storage write errors without surfacing them to the UI; the app can therefore appear to continue normally even when a save fails, and progress may be lost on reload. The app now also has server-side Supabase-backed adult authentication/session and parent-device/household access paths; these do not make the legacy demo mission loop a server-backed production feature.
+Current pages may still use `window.confirm()` for revoke confirmation. Prototype helpers in `lib/persist.ts` remain for cleanup and tests. Authenticated parent and Kid Mode mission data is server-backed in local/DEV; that is not production persistence or launch approval.
 
 ### A4. Supabase-backed adult and household access — implemented foundation, production finalization in progress
 

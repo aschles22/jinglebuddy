@@ -83,7 +83,7 @@ npm run local:reset   # wipe the local database, then seed the synthetic househo
 
 `npm run local:seed` restores the synthetic adult, household and child without wiping devices or sessions. Use `local:reset` when you need a clean pairing and sign-in state. `npx supabase stop` stops the stack.
 
-`npm run test:local` performs this reset automatically, then signs in through the mail inbox on both supported hostnames, pairs two devices, recovers the parent PIN and revokes one. It then runs the isolated two-browser Playwright parent acceptance against the same local app. Stop the interactive dev server first.
+`npm run test:local` performs this reset automatically, then signs in through the mail inbox on both supported hostnames, pairs two devices, recovers the parent PIN and revokes one. It also checks that an unknown magic-link email gets the same check-email redirect as a registered address, and that a paired Kid Mode device cannot call parent mission or device routes. It then runs the isolated two-browser Playwright parent acceptance against the same local app. Stop the interactive dev server first.
 
 ## Distinguishing app defects from Next.js HMR
 

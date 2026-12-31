@@ -83,6 +83,22 @@ test.describe("cross-device mission loop", () => {
     await expect(kid.getByRole("button", { name: "Snowflake" })).toBeVisible();
     await expect(kid.getByText("Who is playing?")).toBeVisible();
 
+    const householdId = "11111111-1111-4111-8111-111111111111";
+    const kidParentList = await kidContext.request.get(`/api/parent/missions?householdId=${householdId}`, {
+      headers: { origin: SITE },
+    });
+    expect(kidParentList.status()).toBeGreaterThanOrEqual(401);
+    const kidParentCreate = await kidContext.request.post("/api/parent/missions", {
+      headers: { origin: SITE, "content-type": "application/json" },
+      data: { householdId, title: "Kid cannot create", points: 5 },
+    });
+    expect(kidParentCreate.status()).toBeGreaterThanOrEqual(401);
+    const kidParentReview = await kidContext.request.post("/api/parent/missions/review", {
+      headers: { origin: SITE, "content-type": "application/json" },
+      data: { householdId, submissionId: householdId, action: "approve" },
+    });
+    expect(kidParentReview.status()).toBeGreaterThanOrEqual(401);
+
     await parent.getByLabel("New mission title").fill("Hang the stockings");
     await parent.getByRole("button", { name: "Create mission" }).click();
     await expect(parent.getByText("Mission created.")).toBeVisible();
