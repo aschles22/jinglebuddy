@@ -30,3 +30,16 @@ export function getConfiguredSiteUrl(): URL {
   }
   return url;
 }
+
+/**
+ * Resolve the browser origin for the post-auth redirect without trusting an
+ * arbitrary Host header. Local development deliberately supports both loopback
+ * names; hosted environments accept only the configured site origin.
+ */
+export function getSafeCallbackOrigin(requestUrl: URL): URL | null {
+  const siteUrl = getConfiguredSiteUrl();
+  const allowedOrigins = process.env.NODE_ENV === "production"
+    ? [siteUrl.origin]
+    : [siteUrl.origin, "http://127.0.0.1:3000", "http://localhost:3000"];
+  return allowedOrigins.includes(requestUrl.origin) ? new URL(requestUrl.origin) : null;
+}

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
-import { safeInternalPath, getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
+import { safeInternalPath, getConfiguredSiteUrl, getSafeCallbackOrigin } from "@/lib/supabase/auth-redirect";
 import {
   createSupabaseServerClient,
   createSupabaseServiceRoleClient,
@@ -29,10 +29,17 @@ export async function GET(request: Request) {
   }
 
   const requestUrl = new URL(request.url);
+  const callbackOrigin = getSafeCallbackOrigin(requestUrl);
+  if (!callbackOrigin) {
+    return privateAuthResponse(
+      NextResponse.redirect(new URL("/sign-in?error=link-invalid", siteUrl), 303),
+    );
+  }
+
   const code = requestUrl.searchParams.get("code");
   if (!code) {
     return privateAuthResponse(
-      NextResponse.redirect(new URL("/sign-in?error=link-invalid", siteUrl), 303),
+      NextResponse.redirect(new URL("/sign-in?error=link-invalid", callbackOrigin), 303),
     );
   }
 
@@ -41,7 +48,7 @@ export async function GET(request: Request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
       return privateAuthResponse(
-        NextResponse.redirect(new URL("/sign-in?error=link-invalid", siteUrl), 303),
+        NextResponse.redirect(new URL("/sign-in?error=link-invalid", callbackOrigin), 303),
       );
     }
 
@@ -49,7 +56,7 @@ export async function GET(request: Request) {
     if (userError || !data.user) {
       await supabase.auth.signOut({ scope: "local" });
       return privateAuthResponse(
-        NextResponse.redirect(new URL("/sign-in?error=link-invalid", siteUrl), 303),
+        NextResponse.redirect(new URL("/sign-in?error=link-invalid", callbackOrigin), 303),
       );
     }
 
@@ -59,16 +66,16 @@ export async function GET(request: Request) {
     if (!sessionKey) {
       await supabase.auth.signOut({ scope: "local" });
       return privateAuthResponse(
-        NextResponse.redirect(new URL("/sign-in?error=unavailable", siteUrl), 303),
+        NextResponse.redirect(new URL("/sign-in?error=unavailable", callbackOrigin), 303),
       );
     }
     await writeAdultSessionCookie(sessionKey);
 
     const next = safeInternalPath(requestUrl.searchParams.get("next"));
-    return privateAuthResponse(NextResponse.redirect(new URL(next, siteUrl), 303));
+    return privateAuthResponse(NextResponse.redirect(new URL(next, callbackOrigin), 303));
   } catch {
     return privateAuthResponse(
-      NextResponse.redirect(new URL("/sign-in?error=unavailable", siteUrl), 303),
+      NextResponse.redirect(new URL("/sign-in?error=unavailable", callbackOrigin), 303),
     );
   }
 }
