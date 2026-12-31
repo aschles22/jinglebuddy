@@ -34,7 +34,7 @@ Seeded data:
 2. The local synthetic adult email is prefilled. It remains editable.
 3. Submit **Email me a sign-in link**.
 4. Open the local mail inbox at http://127.0.0.1:54324. No real email is sent.
-5. Click the link in the **same browser profile** that asked for it. A successful sign-in returns to `/parent`; the parent page still enforces adult session, active household membership, and trusted-device requirements.
+5. Click the link in the **same browser profile and hostname** that asked for it. A successful sign-in returns to `/parent` on that same host; the parent page still enforces adult session, active household membership, and trusted-device requirements. Repeat the journey separately on the other supported hostname if you need to confirm both.
 
 ## Trust the first device
 
@@ -64,6 +64,39 @@ Use two separate browser profiles (a private window works). Both profiles sign i
 
 The pairing request expires. If it does, create a new request from B. Do not paste pairing tokens into browser consoles or share them in logs/issues.
 
+## Repeatable local test and reset
+
+Use this sequence whenever a previous session, pairing, or mail message could contaminate the next run:
+
+1. Stop the Next.js dev server if it is running.
+2. Reset and reseed the local stack:
+
+```bash
+npm run local:reset   # wipe the local database, then seed the synthetic household
+```
+
+3. Clear site data for **both** `127.0.0.1` and `localhost` in every browser profile used for testing. The two names are different cookie origins.
+4. Empty the local mail inbox at http://127.0.0.1:54324, or delete messages there before requesting a new link.
+5. Start the app again with either `npm run local:dev` or `npm run dev`.
+6. Open only one loopback hostname in a given browser profile. Do not request a magic link on one name and open it on the other.
+
+`npm run local:seed` restores the synthetic adult, household and child without wiping devices or sessions. Use `local:reset` when you need a clean pairing and sign-in state. `npx supabase stop` stops the stack.
+
+`npm run test:local` performs this reset automatically, then signs in through the mail inbox on both supported hostnames, pairs two devices, recovers the parent PIN and revokes one. Stop the interactive dev server first.
+
+## Distinguishing app defects from Next.js HMR
+
+These are different layers:
+
+| What you see | Likely layer | What to do |
+| --- | --- | --- |
+| Browser URL changes, `/parent` bouncing to `/sign-in`, or a magic link landing on `/?code=` | Application auth or navigation | Capture the URL sequence and treat it as an app defect. |
+| Terminal warning `Blocked cross-origin request to Next.js dev resource /_next/hmr` | Dev-server HMR origin policy | Confirm you are on `localhost` or `127.0.0.1`, restart `next dev`, and keep using one hostname per tab. |
+| `[HMR] connected` in the browser console, followed by a one-time refresh after you edit a file | Expected development reload | Ignore unless the page continues navigating after the edit is idle. |
+| Repeated `GET /` lines in the Next.js terminal while two tabs or both hostnames are open | Mixed sessions or HMR reconnects | Reproduce in one tab on one hostname before filing an app bug. |
+
+HMR never grants or removes a parent session. A signed-out visit to `/parent` redirecting once to `/sign-in?next=%2Fparent` is expected. Continued bouncing after that is not.
+
 ## Reset and reseed
 
 ```bash
@@ -76,7 +109,7 @@ After a reset, clear site data for the hostname you used (`127.0.0.1` or `localh
 
 ## Check the whole flow
 
-`npm run test:local` **resets the local database**, then signs in through the mail inbox, pairs two devices, recovers the parent PIN across them and revokes one. Stop `local:dev` first. CI runs it on every pull request.
+`npm run test:local` **resets the local database**, then signs in through the mail inbox on both `127.0.0.1` and `localhost`, pairs two devices, recovers the parent PIN across them and revokes one. Stop `local:dev` first. CI runs it on every pull request.
 
 ## Observed issues (local only, not currently reproducing)
 

@@ -6,7 +6,9 @@ import { randomBytes } from "node:crypto";
 import { SEED } from "../../scripts/local/sql.mjs";
 
 const SITE = "http://127.0.0.1:3000";
+const LOCALHOST_SITE = "http://localhost:3000";
 const MAIL = "http://127.0.0.1:54324";
+const LOOPBACK_SITES = [SITE, LOCALHOST_SITE];
 
 const bootstrap = (...args) =>
   execFileSync(process.execPath, ["scripts/local/bootstrap.mjs", ...args], { encoding: "utf8", stdio: "pipe" });
@@ -18,16 +20,26 @@ const count = (sql) =>
     { encoding: "utf8" },
   ).trim();
 
-/** A minimal isolated browser profile: its own cookie jar. */
-function profile() {
-  const jar = new Map();
+/** A minimal isolated browser profile: cookies are stored per hostname. */
+function profile(site = SITE) {
+  const jars = new Map();
+  const jarFor = (url) => {
+    const host = new URL(url, site).host;
+    if (!jars.has(host)) jars.set(host, new Map());
+    return jars.get(host);
+  };
   return {
-    jar,
+    site,
+    get jar() {
+      return jarFor(site);
+    },
     async fetch(url, init = {}) {
+      const target = new URL(url, site);
+      const jar = jarFor(target);
       const headers = new Headers(init.headers);
-      headers.set("origin", SITE);
+      headers.set("origin", target.origin);
       headers.set("cookie", [...jar].map(([name, value]) => `${name}=${value}`).join("; "));
-      const response = await fetch(new URL(url, SITE), { ...init, headers, redirect: "manual" });
+      const response = await fetch(target, { ...init, headers, redirect: "manual" });
       for (const cookie of response.headers.getSetCookie()) {
         const [pair] = cookie.split(";");
         const name = pair.slice(0, pair.indexOf("="));
@@ -53,10 +65,13 @@ async function waitFor(label, probe) {
 }
 
 /** Fresh magic-link sign-in through the local mail inbox. */
-async function signIn(browser) {
+async function signIn(browser, site = browser.site ?? SITE) {
   await fetch(`${MAIL}/api/v1/messages`, { method: "DELETE" });
+  // Local Auth enforces a one-second minimum between magic-link emails.
+  await new Promise((resolve) => setTimeout(resolve, 1100));
   const sent = await browser.fetch("/api/auth/magic-link", { method: "POST", body: new URLSearchParams({ email: SEED.email, next: "/parent" }) });
   assert.equal(sent.status, 303, "magic link requested");
+  assert.equal(new URL(sent.headers.get("location"), site).origin, site, "check-email stays on the requesting host");
 
   const link = await waitFor("the magic-link email", async () => {
     const { messages } = await (await fetch(`${MAIL}/api/v1/messages`)).json();
@@ -68,25 +83,36 @@ async function signIn(browser) {
   const requestedRedirect = verificationUrl.searchParams.get("redirect_to");
   assert.equal(
     requestedRedirect,
-    `${SITE}/auth/callback?next=%2Fparent`,
+    `${site}/auth/callback?next=%2Fparent`,
     "the email verification link preserves the requested application callback",
   );
 
   const verified = await fetch(link, { redirect: "manual" });
   assert.ok(verified.status >= 300 && verified.status < 400, "email verification redirects");
   const callbackUrl = new URL(verified.headers.get("location"));
-  assert.equal(callbackUrl.origin, SITE, "verification returns to the local app origin");
+  assert.equal(callbackUrl.origin, site, "verification returns to the local app origin");
   assert.equal(callbackUrl.pathname, "/auth/callback", "verification reaches the auth callback, not the homepage");
   assert.equal(callbackUrl.searchParams.get("next"), "/parent", "callback preserves the parent destination");
 
   const callback = await browser.fetch(callbackUrl.toString());
-  const finalLocation = new URL(callback.headers.get("location"));
-  assert.ok(
-    ["http://127.0.0.1:3000", "http://localhost:3000"].includes(finalLocation.origin),
-    "callback redirects only to a supported local loopback origin",
-  );
+  const location = callback.headers.get("location");
+  assert.ok(location, "callback redirects after a successful sign-in");
+  const finalLocation = new URL(location, site);
+  assert.equal(finalLocation.origin, site, "callback stays on the same loopback host that requested the link");
   assert.equal(finalLocation.pathname, "/parent", "signed in and returned to the parent dashboard");
   assert.ok(browser.jar.has("jb_as"), "application session issued");
+
+  const parent = await browser.fetch("/parent");
+  assert.equal(parent.status, 200, "parent dashboard is reachable on the same host after sign-in");
+}
+
+async function assertDevOrigins(site) {
+  for (const origin of LOOPBACK_SITES) {
+    const allowed = await fetch(`${site}/_next/hmr`, { headers: { origin } });
+    assert.notEqual(allowed.status, 403, `${origin} is allowed to request dev HMR resources from ${site}`);
+  }
+  const blocked = await fetch(`${site}/_next/hmr`, { headers: { origin: "http://evil.example:3000" } });
+  assert.equal(blocked.status, 403, "untrusted origins cannot request Next.js dev resources");
 }
 
 async function requestPairing(browser) {
@@ -113,6 +139,13 @@ assert.equal(
 const app = spawn("node_modules/.bin/next", ["dev", "-H", "127.0.0.1", "-p", "3000"], { stdio: "inherit" });
 try {
   await waitFor("the app", async () => (await fetch(`${SITE}/sign-in`)).ok);
+  await waitFor("localhost", async () => (await fetch(`${LOCALHOST_SITE}/sign-in`)).ok);
+  await assertDevOrigins(SITE);
+  await assertDevOrigins(LOCALHOST_SITE);
+
+  const localhostBrowser = profile(LOCALHOST_SITE);
+  await signIn(localhostBrowser, LOCALHOST_SITE);
+
   const first = profile();
   await signIn(first);
 
