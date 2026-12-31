@@ -300,6 +300,7 @@ export function ParentApplication({
       });
       setRequestId("");
       setPairingToken("");
+      await refreshDevices();
       setMessage("Parent device approved. The requesting device can now finish pairing.");
       await refreshDevices();
     });
@@ -396,6 +397,7 @@ export function ParentApplication({
         token: kidPairingToken.trim(),
       }) as KidPairingPreview;
       setKidPreview(preview);
+      await refreshDevices();
       setMessage("Review the child device details before approving.");
     });
   }
