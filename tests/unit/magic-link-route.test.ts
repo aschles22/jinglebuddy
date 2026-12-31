@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const signInWithOtp = vi.fn(async () => ({ error: null }));
+const signInWithOtp = vi.fn(
+  async (): Promise<{ error: { message: string } | null }> => ({ error: null })
+);
 
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({ auth: { signInWithOtp } }),
