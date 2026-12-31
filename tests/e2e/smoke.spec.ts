@@ -6,6 +6,21 @@ test("home page opens the adult sign-in flow", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Parent sign-in" })).toBeVisible();
 });
 
+test("legacy prototype localStorage is cleared and not rewritten", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    localStorage.setItem("jinglebuddy.prototype.v1", JSON.stringify({
+      missions: [],
+      ledger: [],
+      unlocked: [],
+      unlockedGate: false,
+      savedAt: "2026-12-01T00:00:00.000Z",
+    }));
+  });
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("jinglebuddy.prototype.v1"))).toBeNull();
+});
+
 test("parent progress prototype is no longer presented as authenticated parent functionality", async ({ page }) => {
   await page.goto("/parent");
   await expect(page).toHaveURL(/\/sign-in\?next=/);

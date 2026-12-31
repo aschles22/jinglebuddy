@@ -39,7 +39,7 @@ Legend: **Denied** = no client database privilege; **SELECT + RLS** = read privi
 
 - PostgreSQL roles do not represent Kid Mode, PIN step-up, device trust, or individual parent capabilities. Those are resolved by server-side application authorization; SQL role tests cannot prove their enforcement.
 - service_role bypasses RLS. Its presence is a privileged capability, not proof that a server operation is safe. Every actual service-role call site must be inventoried and tested at the HTTP/handler boundary.
-- Current SQL tests do not prove forged application-level actor/mode claims, device expiry/revocation, session lifecycle, PIN binding, parent-only endpoint denial, or atomic approval/points-award behavior.
+- SQL tests cover household isolation, client write denial, privileged-function grants, review membership, and concurrent exactly-once approval. HTTP tests separately cover actor/mode claims, device expiry/revocation, session lifecycle, PIN binding, and parent-only endpoint denial.
 - No generic CRUD authority is granted to server code by this matrix. Operation-specific endpoint contracts must define allowed mutations, derive trusted identifiers server-side, and enforce composite household relationships.
 - No production exposure, real household/child data, hosted database change, or security certification is authorized by this document.
 
@@ -50,3 +50,5 @@ Legend: **Denied** = no client database privilege; **SELECT + RLS** = read privi
 - Forged identifiers and fail-closed contexts: supabase/tests/rls_negative_contexts_test.sql
 - Direct client SQL denial tests: supabase/tests/rls_write_denials_test.sql
 - Catalog inventory: supabase/audit/privilege_inventory.sql and supabase/tests/privilege_inventory_test.sql
+- Review membership and private-table RLS: supabase/tests/review_membership_and_private_rls_test.sql
+- Concurrent approval: tests/local/concurrent-mission-review.mjs

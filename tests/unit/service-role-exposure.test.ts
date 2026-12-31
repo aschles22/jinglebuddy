@@ -39,4 +39,14 @@ describe("service-role credential exposure", () => {
     expect(source.startsWith('import "server-only";')).toBe(true);
     expect(source).toContain("process.env.SUPABASE_SERVICE_ROLE_KEY");
   });
+
+  it("keeps Kid Mode client components off Supabase clients and Data API calls", () => {
+    const files = walk(path.join(root, "components")).filter((file) => /\.(ts|tsx)$/.test(file));
+    const kidFiles = files.filter((file) => /kid-/.test(path.basename(file)));
+    const offenders = kidFiles.filter((file) => {
+      const source = readFileSync(file, "utf8");
+      return /createClient|createBrowserClient|createSupabase|\/rest\/v1|supabase\.co/.test(source);
+    });
+    expect(offenders).toEqual([]);
+  });
 });

@@ -128,6 +128,7 @@ bootstrap("setup");
 bootstrap("reset");
 bootstrap("seed");
 bootstrap("seed");
+execFileSync(process.execPath, ["tests/local/concurrent-mission-review.mjs"], { stdio: "inherit" });
 assert.equal(
   count(
     "select (select count(*) from auth.users),(select count(*) from households),(select count(*) from household_members),(select count(*) from child_profiles),(select count(*) from household_devices)",
@@ -142,6 +143,15 @@ try {
   await waitFor("localhost", async () => (await fetch(`${LOCALHOST_SITE}/sign-in`)).ok);
   await assertDevOrigins(SITE);
   await assertDevOrigins(LOCALHOST_SITE);
+
+  const unknownSignIn = await fetch(`${SITE}/api/auth/magic-link`, {
+    method: "POST",
+    headers: { origin: SITE },
+    body: new URLSearchParams({ email: "nobody-unknown@example.invalid", next: "/parent" }),
+    redirect: "manual",
+  });
+  assert.equal(unknownSignIn.status, 303, "unknown emails get the same check-email redirect");
+  assert.equal(new URL(unknownSignIn.headers.get("location"), SITE).pathname, "/auth/check-email");
 
   const localhostBrowser = profile(LOCALHOST_SITE);
   await signIn(localhostBrowser, LOCALHOST_SITE);
@@ -183,6 +193,31 @@ try {
     householdId: SEED.householdId, requestId: "00000000-0000-4000-8000-000000000099", token: "token-value-long-enough",
   })).status, 403, "pairing approval requires a fresh PIN step-up");
   assert.equal((await first.post("/api/parent/pin/verify", { householdId: SEED.householdId, pin: "246802" })).status, 200, "PIN step-up established");
+
+  const kid = profile();
+  const kidPairing = await kid.post("/api/kid/pairing-request", {
+    displayName: "Acceptance tablet",
+    installationId: randomBytes(32).toString("base64url"),
+  });
+  assert.equal(kidPairing.status, 200, "kid pairing request");
+  const kidRequest = await kidPairing.json();
+  assert.equal((await first.post("/api/parent/devices/kid-pairing-preview", {
+    householdId: SEED.householdId, requestId: kidRequest.requestId, token: kidRequest.token,
+  })).status, 200, "kid preview");
+  assert.equal((await first.post("/api/parent/devices/kid-pairing-approve", {
+    householdId: SEED.householdId, requestId: kidRequest.requestId, token: kidRequest.token,
+  })).status, 200, "kid approve");
+  assert.equal((await kid.post("/api/kid/pairing-claim", { token: kidRequest.token })).status, 200, "kid claim");
+  assert.equal((await kid.post("/api/kid/missions", {})).status, 200, "paired kid can read household missions");
+  assert.ok([401, 403].includes((await kid.fetch(`/api/parent/missions?householdId=${SEED.householdId}`)).status), "kid device cannot list parent missions");
+  assert.ok([401, 403].includes((await kid.post("/api/parent/missions", {
+    householdId: SEED.householdId, title: "Kid cannot create", points: 5,
+  })).status), "kid device cannot create missions");
+  assert.ok([401, 403].includes((await kid.post("/api/parent/missions/review", {
+    householdId: SEED.householdId, submissionId: SEED.householdId, action: "approve",
+  })).status), "kid device cannot approve missions");
+  assert.ok([401, 403].includes((await kid.fetch(`/api/parent/devices?householdId=${SEED.householdId}`)).status), "kid device cannot list parent devices");
+
   assert.equal((await first.post("/api/auth/sign-out-everywhere", {})).status, 200, "sign out everywhere does not require a PIN");
   await signIn(first);
   assert.equal((await first.fetch(`/api/parent/devices?householdId=${SEED.householdId}`)).status, 200, "sign out everywhere keeps device trust");
@@ -210,7 +245,8 @@ try {
   const { deviceId: secondDeviceId } = await claimed.json();
 
   const inventory = await (await first.fetch(`/api/parent/devices?householdId=${SEED.householdId}`)).json();
-  assert.equal(inventory.devices.filter((device) => !device.revoked).length, 2, "two trusted devices");
+  assert.equal(inventory.devices.filter((device) => !device.revoked && device.intendedMode === "parent").length, 2, "two trusted parent devices");
+  assert.equal(inventory.devices.filter((device) => !device.revoked && device.intendedMode === "kid").length, 1, "paired kid device is listed");
 
   // PIN recovery: requested on the first device, approved on the second after its own fresh sign-in.
   const { householdId } = SEED;
@@ -240,7 +276,7 @@ try {
   const selfApproval = { householdId, requestId: again.requestId, token: again.token };
   assert.equal((await second.post("/api/parent/devices/pairing-approve", selfApproval)).status, 403, "cannot approve itself");
   assert.equal((await second.fetch(`/api/parent/devices?householdId=${householdId}`)).status, 403, "cannot list devices");
-  const target = inventory.devices.find((device) => device.deviceId !== secondDeviceId).deviceId;
+  const target = inventory.devices.find((device) => device.deviceId !== secondDeviceId && device.intendedMode === "parent").deviceId;
   assert.equal((await second.post("/api/parent/devices/revoke", { householdId, deviceId: target })).status, 403, "cannot revoke");
 
   // Signed in, but with no device credential at all.

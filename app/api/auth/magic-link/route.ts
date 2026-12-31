@@ -3,8 +3,16 @@ import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { safeInternalPath } from "@/lib/supabase/auth-redirect";
 import { checkMutationOrigin } from "@/lib/supabase/request-origin";
+import {
+  isMagicLinkRateLimitError,
+  isPrivacyPreservingMagicLinkError,
+} from "@/lib/supabase/magic-link-privacy";
 
 export const dynamic = "force-dynamic";
+
+function checkEmailRedirect(requestOrigin: string) {
+  return privateAuthResponse(NextResponse.redirect(new URL("/auth/check-email", requestOrigin), 303));
+}
 
 export async function POST(request: Request) {
   const originCheck = checkMutationOrigin(request, "Sign-in is not configured.");
@@ -38,7 +46,7 @@ export async function POST(request: Request) {
         emailRedirectTo: callback.toString(),
       },
     });
-    if (error) {
+    if (error && !isPrivacyPreservingMagicLinkError(error) && !isMagicLinkRateLimitError(error)) {
       return privateAuthResponse(
         NextResponse.json({ error: "Sign-in is temporarily unavailable." }, { status: 503 }),
       );
@@ -47,5 +55,5 @@ export async function POST(request: Request) {
     return privateAuthResponse(NextResponse.json({ error: "Sign-in is temporarily unavailable." }, { status: 503 }));
   }
 
-  return privateAuthResponse(NextResponse.redirect(new URL("/auth/check-email", requestOrigin), 303));
+  return checkEmailRedirect(requestOrigin);
 }

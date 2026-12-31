@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const signInWithOtp = vi.fn(
-  async (): Promise<{ error: { message: string } | null }> => ({ error: null })
+  async (): Promise<{ error: { message: string; code?: string; status?: number } | null }> => ({ error: null })
 );
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -72,11 +72,22 @@ describe("POST /api/auth/magic-link", () => {
     });
   });
 
-  it("returns 503 when signInWithOtp reports an error", async () => {
+  it("returns 503 when signInWithOtp reports an infrastructure error", async () => {
     signInWithOtp.mockResolvedValueOnce({ error: { message: "redirect not allowed" } });
     const response = await POST(request("parent@jinglebuddy.test"));
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ error: "Sign-in is temporarily unavailable." });
+  });
+
+  it.each([
+    { message: "Signups not allowed for otp", code: "otp_disabled", status: 422 },
+    { message: "User not found", code: "user_not_found", status: 400 },
+    { message: "For security purposes, you can only request this after 0 seconds.", code: "over_email_send_rate_limit", status: 429 },
+  ])("does not reveal registration state for $code", async (error) => {
+    signInWithOtp.mockResolvedValueOnce({ error });
+    const response = await POST(request("nobody-unknown@example.invalid"));
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe("http://127.0.0.1:3000/auth/check-email");
   });
 
   it.each([

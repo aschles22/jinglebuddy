@@ -18,7 +18,7 @@
 - Household pairing, revocation, and PIN recovery events are recorded server-side. Trusted parent devices can list and mark in-app notifications. Local DEV security emails go to Mailpit. Real email delivery remains gated on #80. Push is out of scope.
 - Cookie-authenticated browser mutations require a matching `Origin` header and fail closed when it is missing or wrong. Local DEV accepts both `http://127.0.0.1:3000` and `http://localhost:3000`. See [CSRF Origin policy](../architecture/csrf-origin-policy.md).
 - Parent mission list/create/assign/review run on the server after those parent checks. Those handlers use the service-role client. **`service_role` bypasses RLS**, so the application checks are the security boundary for those routes.
-- Kid Mode submission is a server endpoint gated by a household device credential. The legacy Kid Mode UI still uses fictional localStorage sample missions.
+- Kid Mode submission and mission reads are server endpoints gated by a household device credential. Unpaired `/kid` shows pairing only. The leftover prototype localStorage record is cleared and is no longer rewritten.
 - Fictional household/profile fixtures remain in the repository. Real household or child data is not authorized.
 
 **Current risk posture:** local/DEV foundation paths exist for adult auth, sessions, membership, device trust, PIN establishment/verification, and parent mission APIs. Production configuration, complete authorization coverage, independent security review, privacy/vendor review, retention/deletion, hosted secrets handling, and operational controls remain open. Do not treat the current app as production-ready or put real household/child data into it.
@@ -35,7 +35,7 @@
 | Notifications | Household-scoped event records, in-app list, local Mailpit security email | Real SMTP delivery (#80), retention, and production review |
 | CSRF | Shared fail-closed Origin helper on cookie-authenticated mutations | Production origin configuration and independent review |
 | Database RLS | Local pgTAP RLS and privilege tests; narrow `service_role` grants for parent mission tables | Live hosted catalog review; `service_role` remains a privileged bypass |
-| Parent missions | Server routes with adult/session/membership/device checks | Atomic approval + points ledger (Chunk 3 / #85 / #74); Kid Mode still sample UI |
+| Parent missions | Server routes with adult/session/membership/device checks; atomic approval + ledger; concurrent approval awards once | Hosted review and production gates remain open |
 | Privacy / launch | Planning docs only | Counsel, deletion, vendor, accessibility, and founder launch approval |
 
 ### Actors and boundaries
@@ -82,7 +82,7 @@ Security objectives: confidentiality between households; least privilege within 
 | Spoofing | Attacker claims parent role; child device impersonates a parent; stolen/replayed session; guest pretends to be another invitee | Local/DEV adult Auth, application sessions, device credentials, and fail-closed Origin checks are implemented. PIN step-up exists but is not yet enforced on ordinary parent operations. Guest identity remains unimplemented. | Production session lifecycle review; stolen/replayed/expired-session tests in the hosted environment; founder step-up policy. |
 | Tampering | Client edits localStorage, mission points/status, child IDs, household IDs, or submits forged actions; link scope/token is altered | Parent mission APIs derive household from verified context and reject unverified selectors. Kid Mode sample UI remains client-controlled. Approval and points insert are not yet one database transaction. | Negative tests for forged payloads, cross-household IDs, and service-role exposure. Chunk 3 atomic approval/ledger tests. |
 | Repudiation | Adult disputes an approval, invitation, revocation, device removal, or guest share; attacker denies a sensitive action | Local recovery and device flows keep limited server records. There is no production audit program. | Define proportionate audit events, retention, and counsel input where required. |
-| Information disclosure | Shared browser exposes localStorage; XSS reads same-origin data; IDOR/cross-household query; logs leak content; guest link forwarded or preview crawler consumes it | Parent APIs return household-scoped data after server checks. Kid Mode sample state remains in localStorage. Service-role credentials must stay server-only. | Cross-household tests, shared-device behavior, log/referrer review, and confirmation that client bundles never contain the service-role key. |
+| Information disclosure | Shared browser exposes leftover localStorage; XSS reads same-origin data; IDOR/cross-household query; logs leak content; guest link forwarded or preview crawler consumes it | Parent APIs return household-scoped data after server checks. Kid Mode loads server household data only after device validation. Service-role credentials must stay server-only. | Cross-household tests, shared-device behavior, log/referrer review, and confirmation that client bundles never contain the service-role key. |
 | Denial of service | Login/session endpoints, invitation/share tokens or seasonal traffic are brute-forced or flooded; resource exhaustion | Local PIN rate limits exist. Production abuse controls are not established. | Load/abuse test auth, pairing, mission submissions, and recovery before production exposure. |
 | Elevation of privilege | Kid Mode approves/deletes/edits parent-only actions; guest becomes parent; one household accesses another; parent PIN bypass; service role bypasses RLS | Parent routes require adult session, membership, and device trust. Kid Mode credentials cannot call parent routes. `service_role` bypasses RLS, so missing application checks would be privilege escalation. | Test every role/action combination and each missing parent-context condition. Verify the service-role key is server-only. |
 
@@ -90,9 +90,9 @@ Security objectives: confidentiality between households; least privilege within 
 
 ### A. Shared device and remaining client prototype state
 
-- Kid Mode sample progress can still be inspected or altered in the browser profile.
+- Leftover prototype localStorage is cleared on load and is not rewritten.
 - Authenticated parent pages rely on HttpOnly cookies; XSS remains a residual browser risk.
-- **Required posture:** keep fictional-data labeling; do not store secrets or real family data; finish server-backed Kid Mode before any production data is introduced.
+- **Required posture:** keep fictional-data labeling; do not store secrets or real family data.
 
 ### B. Household isolation and database authorization
 
