@@ -288,7 +288,7 @@ export function ParentApplication({
       await postJson("/api/parent/pin/verify", { householdId: pairedHouseholdId, pin: stepUpPin });
       setStepUpPin("");
       setStepUpReady(true);
-      setMessage("PIN step-up succeeded. Sensitive actions stay bound to this device and session for a few minutes.");
+      setMessage("PIN verified. This creates a short-lived step-up on this device and session. Ordinary parent actions still use adult sign-in, membership, and device trust.");
     });
   }
 
