@@ -78,7 +78,7 @@ test("two isolated parent-device UIs complete the recovery journey without expos
   await requester.page.getByLabel("Confirm new PIN").fill("864209");
   await requester.page.getByRole("button", { name: "Replace parent PIN" }).click();
 
-  await expect(requester.page.getByRole("status").filter({ hasText: "The server-side parent PIN verifier was updated" })).toBeVisible();
+  await expect(requester.page.getByRole("status").filter({ hasText: "The parent PIN was replaced" })).toBeVisible();
   expect(completed).toBe(true);
   expect(JSON.stringify(await requester.page.locator("body").innerText())).not.toContain("recovery token");
   expect(JSON.stringify(await approver.page.locator("body").innerText())).not.toContain("recovery token");
@@ -88,7 +88,7 @@ test("two isolated parent-device UIs complete the recovery journey without expos
 });
 
 
-test("Forgot parent PIN navigates immediately from the locked PIN entry screen", async ({ page }) => {
+test("Forgot parent PIN navigates immediately without a prototype PIN gate", async ({ page }) => {
   await page.route("**/api/parent/households", async (route) => {
     await route.fulfill({ status: 401, json: { error: "A valid adult sign-in is required." } });
   });
@@ -100,6 +100,15 @@ test("Forgot parent PIN navigates immediately from the locked PIN entry screen",
   await expect.poll(() => new URL(page.url()).pathname).toBe("/parent/recovery");
   await expect(page.getByRole("heading", { name: "Recover parent PIN" })).toBeVisible();
   await expect(page.getByLabel("Adult account email")).toBeVisible();
+  await expect(page.getByLabel("Parent PIN")).toHaveCount(0);
+  await expect(page.getByText("Prototype PIN: 1234")).toHaveCount(0);
+});
+
+test("the recovery page never shows the retired prototype PIN gate", async ({ page }) => {
+  await page.goto("/parent/recovery");
+  await expect(page.getByRole("heading", { name: "Recover parent PIN" })).toBeVisible();
+  await expect(page.getByText("Grown-ups only")).toHaveCount(0);
+  await expect(page.getByText("Prototype PIN: 1234")).toHaveCount(0);
   await expect(page.getByLabel("Parent PIN")).toHaveCount(0);
 });
 

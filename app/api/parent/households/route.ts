@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { resolveAuthenticatedAdultWithSession } from "@/lib/supabase/session-lifecycle";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  createSupabaseServerClient,
+  createSupabaseServiceRoleClient,
+} from "@/lib/supabase/server";
 import { buildHouseholdOptions } from "@/lib/household-options";
+import { readDeviceCredentialFromCookies } from "@/lib/supabase/device-credentials";
+import { validateParentDeviceCredentialViaServiceStrict } from "@/lib/supabase/device-credential-registry";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +19,10 @@ export const dynamic = "force-dynamic";
  * under the household_members RLS policy. No client-supplied user or household
  * identifier is accepted, and no membership details beyond opaque household
  * selectors are returned.
+ *
+ * When this browser already holds a valid parent-device credential, the list
+ * is scoped to that device's household so the UI cannot offer a membership
+ * the paired device cannot operate on.
  */
 export async function GET() {
   try {
@@ -37,8 +46,27 @@ export async function GET() {
       );
     }
 
+    let households = buildHouseholdOptions(data);
+    const rawDeviceCredential = await readDeviceCredentialFromCookies();
+    if (rawDeviceCredential) {
+      try {
+        const service = createSupabaseServiceRoleClient();
+        const device = await validateParentDeviceCredentialViaServiceStrict(
+          service,
+          rawDeviceCredential,
+        );
+        if (device) {
+          households = households.filter(
+            (household) => household.householdId === device.householdId,
+          );
+        }
+      } catch {
+        // An unverifiable device credential does not grant extra households.
+      }
+    }
+
     return privateAuthResponse(
-      NextResponse.json({ households: buildHouseholdOptions(data) }),
+      NextResponse.json({ households }),
     );
   } catch {
     return privateAuthResponse(

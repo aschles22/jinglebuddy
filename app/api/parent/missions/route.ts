@@ -61,16 +61,34 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const guarded = await guard(request);
-  if ("error" in guarded) return guarded.error;
-  const { context, service } = guarded;
+  let siteUrl: URL;
+  try {
+    siteUrl = getConfiguredSiteUrl();
+  } catch {
+    return privateAuthResponse(NextResponse.json({ error: "Not configured." }, { status: 503 }));
+  }
+  const origin = request.headers.get("origin");
+  if (origin && origin !== siteUrl.origin) {
+    return privateAuthResponse(NextResponse.json({ error: "Invalid request origin." }, { status: 403 }));
+  }
 
-  let body: { title?: string; note?: string; points?: number };
+  let body: { householdId?: string; title?: string; note?: string; points?: number };
   try {
     body = await request.json();
   } catch {
     return privateAuthResponse(NextResponse.json({ error: "Invalid request." }, { status: 400 }));
   }
+
+  const householdId = String(body.householdId ?? "");
+  if (!householdId || householdId.length < 32) {
+    return privateAuthResponse(NextResponse.json({ error: "householdId is required." }, { status: 400 }));
+  }
+
+  const context = await resolveParentPinContext(householdId);
+  if (!context) {
+    return privateAuthResponse(NextResponse.json({ error: "Parent authorization context could not be verified." }, { status: 403 }));
+  }
+  const service = createSupabaseServiceRoleClient();
 
   const title = String(body.title ?? "").trim();
   const note = String(body.note ?? "").trim() || null;

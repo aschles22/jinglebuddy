@@ -176,7 +176,7 @@ export function ParentPinRecovery({ initialMode = "request" }: { initialMode?: "
       window.sessionStorage.removeItem("jb_parent_pin_recovery_expires_at");
       setPin("");
       setConfirmPin("");
-      setMessage("The server-side parent PIN verifier was updated. The current prototype dashboard still uses its separate demo gate; authenticated parent access integration is tracked in Issue #135.");
+      setMessage("The parent PIN was replaced. Existing step-up authorizations are no longer valid.");
     });
   }
 

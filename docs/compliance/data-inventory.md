@@ -26,7 +26,7 @@ Only adults are intended to own accounts and settings. Child profiles should rem
 | Child IDs | `lib/mock-household.ts` — `child-1`, `child-2` | Identifies demo profiles and mission assignment | Source fixture bundled to client; referenced in state and localStorage mission/ledger records | Stored records remain until localStorage is cleared | Start over / clear site data |
 | Child nicknames | `lib/mock-household.ts` — “Sparkle Elf”, “Dasher 1” | Child picker and mission display | Source fixture bundled to client | Source-controlled; copied into in-memory state | Change/remove fixture |
 | Child avatar keys | `lib/mock-household.ts` — `elf`, `reindeer` | Selects local avatar artwork | Source fixture bundled to client | Source-controlled | Change/remove fixture |
-| Parent PIN | `components/parent-gate.tsx` — hardcoded `1234` | Demonstrates a grown-up screen gate | Client bundle/source; entered PIN held briefly in component state | No durable storage | Remove prototype gate in future auth design |
+| Parent PIN | Server-side verifier in `private.parent_pins`; UI on authenticated Parent home | Step-up check after adult sign-in; not a login password | PIN entered in the browser is sent only to `/api/parent/pin/*`; verifier stays server-side | Until replaced through trusted-device recovery | Recovery flow or account deletion (deletion not yet implemented) |
 
 ### A2. Browser localStorage — actual durable prototype persistence
 
@@ -52,7 +52,7 @@ These values are held in React/component memory and are not intentionally writte
 | Field/category | Source | Purpose | Storage / exposure | Retention |
 | --- | --- | --- | --- | --- |
 | Current test date (`today`) | `components/game.tsx` | Demo seasonal map calculations | Browser memory | Current: page/app state only. **Proposal: do not persist; discard at page lifecycle end.** |
-| Parent gate entry, failed-attempt count, wait flag | `components/parent-gate.tsx` | Prototype PIN interaction | Browser memory; timeout for temporary wait | Current: component/page lifetime; wait timer is 30 seconds. **Proposal: discard immediately on completion/navigation; never persist entered PIN.** |
+| Parent PIN entry | Authenticated Parent home PIN form | Step-up establishment and verification | Browser memory until submit; never written to localStorage | Discarded after submit. **Never persist entered PIN.** |
 | Parent gate unlocked state | `components/game.tsx` | Controls prototype dashboard display | Browser memory; reset on app start | Current: until page reload or state reset. **Proposal: keep transient only; production re-auth/session design must be reviewed separately.** |
 | Error text and celebration zone IDs | `components/game.tsx` | UI feedback | Browser memory | Until cleared or page lifecycle ends |
 | Mission form/edit values and selected child IDs | `app/parent/page.tsx` | Create/edit/assign demo missions | Browser memory; successful mission records are subsequently persisted | Form lifetime; mission values persist via A2 |

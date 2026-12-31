@@ -87,6 +87,11 @@ export function ParentApplication({
   const [newPoints, setNewPoints] = useState("15");
   const [assignMissionId, setAssignMissionId] = useState("");
   const [assignChildId, setAssignChildId] = useState("");
+  const [pinConfigured, setPinConfigured] = useState<boolean | null>(null);
+  const [newPin, setNewPin] = useState("");
+  const [confirmPin, setConfirmPin] = useState("");
+  const [stepUpPin, setStepUpPin] = useState("");
+  const [stepUpReady, setStepUpReady] = useState(false);
 
   const refreshDevices = useCallback(async () => {
     if (!pairedHouseholdId) return;
@@ -113,6 +118,17 @@ export function ParentApplication({
     setChildren(Array.isArray(data.children) ? data.children : []);
   }, [pairedHouseholdId]);
 
+  const refreshPinStatus = useCallback(async () => {
+    if (!pairedHouseholdId) return;
+    const response = await fetch(
+      `/api/parent/pin/status?householdId=${encodeURIComponent(pairedHouseholdId)}`,
+      { cache: "no-store" },
+    );
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "PIN status is unavailable.");
+    setPinConfigured(data.configured === true);
+  }, [pairedHouseholdId]);
+
   useEffect(() => {
     if (!pairedHouseholdId) return;
     let active = true;
@@ -120,13 +136,18 @@ export function ParentApplication({
       void refreshDevices().catch((cause) => {
         if (active) setError(cause instanceof Error ? cause.message : "Device inventory is unavailable.");
       });
-      void refreshMissions().catch(() => {});
+      void refreshMissions().catch((cause) => {
+        if (active) setError(cause instanceof Error ? cause.message : "Missions unavailable.");
+      });
+      void refreshPinStatus().catch((cause) => {
+        if (active) setError(cause instanceof Error ? cause.message : "PIN status is unavailable.");
+      });
     }, 0);
     return () => {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [pairedHouseholdId, refreshDevices, refreshMissions]);
+  }, [pairedHouseholdId, refreshDevices, refreshMissions, refreshPinStatus]);
 
   async function perform(action: () => Promise<void>) {
     setBusy(true);
@@ -242,10 +263,48 @@ export function ParentApplication({
     });
   }
 
+  function establishPin() {
+    if (!pairedHouseholdId) return;
+    if (!/^\d{6,12}$/.test(newPin)) {
+      setError("Choose a PIN containing 6–12 digits.");
+      return;
+    }
+    if (newPin !== confirmPin) {
+      setError("The PIN entries do not match.");
+      return;
+    }
+    void perform(async () => {
+      await postJson("/api/parent/pin/establish", { householdId: pairedHouseholdId, pin: newPin });
+      setNewPin("");
+      setConfirmPin("");
+      setPinConfigured(true);
+      setMessage("Parent PIN saved. It is a step-up check, not a sign-in password.");
+    });
+  }
+
+  function verifyPin() {
+    if (!pairedHouseholdId) return;
+    void perform(async () => {
+      await postJson("/api/parent/pin/verify", { householdId: pairedHouseholdId, pin: stepUpPin });
+      setStepUpPin("");
+      setStepUpReady(true);
+      setMessage("PIN step-up succeeded. Sensitive actions stay bound to this device and session for a few minutes.");
+    });
+  }
+
   async function signOut() {
     await perform(async () => {
       const response = await fetch("/api/auth/sign-out", { method: "POST", cache: "no-store" });
       if (!response.ok) throw new Error("Sign-out could not be completed.");
+      window.location.assign("/sign-in");
+    });
+  }
+
+  async function signOutEverywhere() {
+    if (!window.confirm("Sign out everywhere? This ends every adult session for this account and revokes parent devices paired by this account.")) return;
+    await perform(async () => {
+      const response = await fetch("/api/auth/sign-out-everywhere", { method: "POST", cache: "no-store" });
+      if (!response.ok) throw new Error("Sign-out everywhere could not be completed.");
       window.location.assign("/sign-in");
     });
   }
@@ -259,7 +318,10 @@ export function ParentApplication({
           <h1 className="text-3xl font-semibold text-landing-pine">Parent home</h1>
           <p className="mt-2">Signed in with your adult JingleBuddy account.</p>
         </div>
-        <button type="button" className={quiet} disabled={busy} onClick={() => void signOut()}>Sign out</button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={quiet} disabled={busy} onClick={() => void signOut()}>Sign out</button>
+          <button type="button" className={quiet} disabled={busy} onClick={() => void signOutEverywhere()}>Sign out everywhere</button>
+        </div>
       </header>
 
       {households.length === 0 ? (
@@ -348,6 +410,32 @@ export function ParentApplication({
             <input id="approval-token" className={field + " mt-1"} value={pairingToken} onChange={(event) => setPairingToken(event.target.value)} autoComplete="off" />
             <button type="button" className={button + " mt-4"} disabled={busy || !requestId.trim() || !pairingToken.trim()} onClick={approvePairing}>Approve parent device</button>
           </section>
+          <section className="rounded-xl border border-stone-300 bg-white p-5">
+            <h2 className="text-xl font-semibold text-landing-pine">Parent PIN</h2>
+            <p className="mt-2">The PIN is a step-up check after adult sign-in. It is not required merely to open Parent home, and it never pairs a device.</p>
+            {pinConfigured === null ? (
+              <p role="status" className="mt-3">Checking whether a parent PIN is already set…</p>
+            ) : pinConfigured ? (
+              <div className="mt-4 space-y-3">
+                <p>A parent PIN is configured for this adult account.</p>
+                <label className="block font-semibold" htmlFor="parent-step-up-pin">Enter PIN to confirm a step-up</label>
+                <input id="parent-step-up-pin" className={field} type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={stepUpPin} onChange={(event) => setStepUpPin(event.target.value.replace(/\D/g, ""))} />
+                <button type="button" className={button} disabled={busy || !/^\d{6,12}$/.test(stepUpPin)} onClick={verifyPin}>Verify parent PIN</button>
+                {stepUpReady && <p role="status">Step-up is active on this device.</p>}
+                <p className="text-sm"><Link className="underline" href="/parent/recovery">Forgot parent PIN?</Link></p>
+              </div>
+            ) : (
+              <div className="mt-4 space-y-3">
+                <p>Set a 6–12 digit parent PIN for this adult account. You will need another trusted parent device to replace it later.</p>
+                <label className="block font-semibold" htmlFor="parent-new-pin">New PIN</label>
+                <input id="parent-new-pin" className={field} type="password" inputMode="numeric" autoComplete="new-password" maxLength={12} value={newPin} onChange={(event) => setNewPin(event.target.value.replace(/\D/g, ""))} />
+                <label className="block font-semibold" htmlFor="parent-confirm-pin">Confirm PIN</label>
+                <input id="parent-confirm-pin" className={field} type="password" inputMode="numeric" autoComplete="new-password" maxLength={12} value={confirmPin} onChange={(event) => setConfirmPin(event.target.value.replace(/\D/g, ""))} />
+                <button type="button" className={button} disabled={busy} onClick={establishPin}>Save parent PIN</button>
+              </div>
+            )}
+          </section>
+
           <section className="rounded-xl border border-stone-300 bg-white p-5">
             <h2 className="text-xl font-semibold text-landing-pine">Parent PIN recovery</h2>
             <p className="mt-2">If you need to recover the parent PIN, use the trusted-device approval process.</p>
