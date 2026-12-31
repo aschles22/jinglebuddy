@@ -42,7 +42,7 @@ Enforcement lives in `lib/supabase/parent-step-up-policy.ts`. Gated endpoints ca
 | Approve mission / award points | Adult session + membership + trusted parent device | Yes |
 | Request mission redo | Adult session + membership + trusted parent device | No |
 | Sign out this device | Adult session | No |
-| Sign out everywhere | Adult session + trusted parent device | Yes |
+| Sign out everywhere | Adult session | No |
 | List or mark household notifications | Adult session + membership + trusted parent device | No |
 
 ## Review notes

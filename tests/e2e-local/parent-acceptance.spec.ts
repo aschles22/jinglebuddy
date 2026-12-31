@@ -147,6 +147,16 @@ test.describe("authenticated parent workspace", () => {
 
     await first.page.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(first.page).toHaveURL(/\/sign-in/);
+    await signIn(first.page);
+    await expect(first.page.getByRole("heading", { name: "Trusted parent devices" })).toBeVisible();
+    await expect(first.page.getByRole("heading", { name: "Pair this parent device" })).toHaveCount(0);
+
+    first.page.once("dialog", (dialog) => dialog.accept());
+    await first.page.getByRole("button", { name: "Sign out everywhere" }).click();
+    await expect(first.page).toHaveURL(/\/sign-in/);
+    await signIn(first.page);
+    await expect(first.page.getByRole("heading", { name: "Trusted parent devices" })).toBeVisible();
+
     await signIn(second.page);
     await expect(second.page.getByRole("heading", { name: "Pair this parent device" })).toBeVisible();
 
@@ -169,5 +179,13 @@ test.describe("authenticated parent workspace", () => {
     await page.getByRole("button", { name: "Create pairing request" }).click();
     await expect(page.getByLabel("Request ID")).toBeVisible();
     await context.close();
+  });
+
+  test("unpaired Kid Mode shows pairing only", async ({ page }) => {
+    await page.goto("/kid");
+    await expect(page.getByRole("heading", { name: "Pair this device" })).toBeVisible();
+    await expect(page.getByText("Who is playing?")).toHaveCount(0);
+    await expect(page.getByText("North Pole Adventure")).toHaveCount(0);
+    await expect(page.getByText("Sparkle Elf")).toHaveCount(0);
   });
 });

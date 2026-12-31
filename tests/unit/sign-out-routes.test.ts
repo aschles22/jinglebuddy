@@ -133,7 +133,7 @@ describe("POST /api/auth/sign-out-everywhere (global)", () => {
     expect(revokeAllAdultSessions).not.toHaveBeenCalled();
   });
 
-  it("revokes paired devices then all sessions, clears cookies, global Auth", async () => {
+  it("revokes all sessions, keeps device trust, and does not require a PIN", async () => {
     const signOutAuth = vi.fn().mockResolvedValue({ error: null });
     vi.mocked(createSupabaseServerClient).mockResolvedValue({
       auth: {
@@ -156,16 +156,15 @@ describe("POST /api/auth/sign-out-everywhere (global)", () => {
     expect(await res.json()).toEqual({
       ok: true,
       applicationSessionsRevoked: 3,
-      devicesRevoked: 2,
     });
-    expect(revokeAllHouseholdDevicesForCaller).toHaveBeenCalledWith({}, userId, sessionKey);
+    expect(revokeAllHouseholdDevicesForCaller).not.toHaveBeenCalled();
     expect(revokeAllAdultSessions).toHaveBeenCalledWith({}, userId);
     expect(clearAdultSessionCookie).toHaveBeenCalled();
-    expect(clearDeviceCredentialCookie).toHaveBeenCalled();
+    expect(clearDeviceCredentialCookie).not.toHaveBeenCalled();
     expect(signOutAuth).toHaveBeenCalledWith({ scope: "global" });
   });
 
-  it("fails closed when device revoke fails", async () => {
+  it("fails closed when session revoke fails", async () => {
     vi.mocked(createSupabaseServerClient).mockResolvedValue({
       auth: {
         getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } }, error: null }),
@@ -174,15 +173,9 @@ describe("POST /api/auth/sign-out-everywhere (global)", () => {
     } as never);
     vi.mocked(createSupabaseServiceRoleClient).mockReturnValue({} as never);
     vi.mocked(readAdultSessionKeyFromCookies).mockResolvedValue(sessionKey);
-    vi.mocked(readDeviceCredentialFromCookies).mockResolvedValue("device-credential-long-enough");
-    vi.mocked(validateParentDeviceCredentialViaServiceStrict).mockResolvedValue({
-      deviceId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
-      householdId: "11111111-1111-4111-8111-111111111111",
-    });
-    vi.mocked(revokeAllHouseholdDevicesForCaller).mockResolvedValue(null);
+    vi.mocked(revokeAllAdultSessions).mockResolvedValue(null);
 
     const res = await signOutEverywhere(post("/api/auth/sign-out-everywhere"));
     expect(res.status).toBe(502);
-    expect(revokeAllAdultSessions).not.toHaveBeenCalled();
   });
 });

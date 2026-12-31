@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { checkReadOrigin } from "@/lib/supabase/request-origin";
 import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
-import { listHouseholdDevices } from "@/lib/supabase/device-pairing-registry";
+import { listHouseholdDevices, listHouseholdPairingRequests } from "@/lib/supabase/device-pairing-registry";
 import { readAdultSessionKeyFromCookies } from "@/lib/supabase/session-lifecycle";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
@@ -50,7 +50,13 @@ export async function GET(request: Request) {
       sessionKey,
       context.householdId,
     );
-    if (devices === null) {
+    const pendingRequests = await listHouseholdPairingRequests(
+      service,
+      context.userId,
+      sessionKey,
+      context.householdId,
+    );
+    if (devices === null || pendingRequests === null) {
       return privateAuthResponse(
         NextResponse.json({ error: "Device inventory is temporarily unavailable." }, { status: 503 }),
       );
@@ -59,6 +65,13 @@ export async function GET(request: Request) {
     return privateAuthResponse(
       NextResponse.json({
         householdId: context.householdId,
+        pendingRequests: pendingRequests.map((request) => ({
+          requestId: request.requestId,
+          displayName: request.displayName,
+          intendedMode: request.intendedMode,
+          expiresAt: request.expiresAt,
+          status: request.status,
+        })),
         devices: devices.map((d) => ({
           deviceId: d.deviceId,
           displayName: d.displayName,

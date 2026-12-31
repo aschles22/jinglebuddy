@@ -2,7 +2,7 @@
 -- Synthetic fixtures only. Local stack. Transaction rolled back.
 BEGIN;
 
-SELECT plan(26);
+SELECT plan(27);
 
 INSERT INTO auth.users (id, aud, role, email)
 VALUES
@@ -262,6 +262,13 @@ SELECT ok(
     'Renamed parent phone'
   ),
   'active household adult can rename a household device'
+);
+SELECT ok(
+  private.bind_pending_pairing_request_household(
+    (SELECT id FROM private.device_pairing_requests WHERE token_hash=decode(repeat('e2',32),'hex')),
+    'b2000000-0000-4000-8000-000000000001'::uuid
+  ),
+  'pending pairing request can be bound to the reviewing household'
 );
 SELECT ok(
   private.cancel_device_pairing_request(
