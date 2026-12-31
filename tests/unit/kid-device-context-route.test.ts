@@ -43,4 +43,25 @@ describe("kid device context", () => {
       error: "This device was disconnected.",
     });
   });
+
+  it("does not treat a revoked credential as an active Kid Mode device", async () => {
+    mocks.validateReturningDeviceCredential.mockResolvedValue(null);
+    mocks.readDeviceCredentialFromCookies.mockResolvedValue("revoked-kid-credential-value");
+    mocks.createSupabaseServiceRoleClient.mockReturnValue({
+      rpc: vi.fn().mockResolvedValue({ data: "revoked", error: null }),
+    });
+    const response = await POST(post());
+    const body = await response.json();
+    expect(response.status).toBe(401);
+    expect(body.deviceId).toBeUndefined();
+    expect(body.householdId).toBeUndefined();
+  });
+
+  it("rejects a missing Origin before inspecting a revoked credential", async () => {
+    const response = await POST(new Request("https://jinglebuddy.test/api/kid/device-context", {
+      method: "POST",
+    }));
+    expect(response.status).toBe(403);
+    expect(mocks.validateReturningDeviceCredential).not.toHaveBeenCalled();
+  });
 });

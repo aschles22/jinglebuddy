@@ -24,6 +24,7 @@ export function KidPairing() {
   const [pairing, setPairing] = useState<{ requestId: string; token: string; expiresAt: string } | null>(null);
   const [paired, setPaired] = useState(false);
   const [disconnected, setDisconnected] = useState(false);
+  const [repairing, setRepairing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -100,11 +101,12 @@ export function KidPairing() {
     }
   }
 
-  if (disconnected) {
+  if (disconnected && !repairing) {
     return (
       <section className="mx-auto max-w-md rounded-xl border border-landing-gold bg-white/90 p-5 text-left">
         <h2 className="text-xl font-semibold text-landing-pine">This device was disconnected</h2>
-        <p className="mt-2 text-sm">A grown-up removed this Kid Mode device. Ask them to approve a new pairing request before using Kid Mode again.</p>
+        <p className="mt-2 text-sm">A grown-up removed this Kid Mode device. The old credential stays invalid. Start a new pairing request, then ask a grown-up on a trusted parent device to approve it.</p>
+        <button type="button" className={button + " mt-4"} onClick={() => setRepairing(true)}>Start a new pairing request</button>
       </section>
     );
   }
@@ -130,7 +132,8 @@ export function KidPairing() {
 
   return (
     <section className="mx-auto max-w-md rounded-xl border border-landing-gold bg-white/90 p-5 text-left">
-      <h2 className="text-xl font-semibold text-landing-pine">Pair this device</h2>
+      <h2 className="text-xl font-semibold text-landing-pine">{disconnected ? "Pair this device again" : "Pair this device"}</h2>
+      {disconnected && <p className="mt-2 text-sm">This device was disconnected. A new request still needs approval from a trusted parent device and a fresh parent PIN check.</p>}
       <p className="mt-2 text-sm">Ask a grown-up to open the camera on a trusted parent device and scan this code. The request expires in 5 minutes. JingleBuddy does not use the camera on this screen.</p>
       <label className="mt-4 block font-semibold" htmlFor="kid-device-name">Device name</label>
       <input id="kid-device-name" className={field + " mt-1"} maxLength={80} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />

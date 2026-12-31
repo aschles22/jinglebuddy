@@ -8,10 +8,13 @@ import {
 } from "../../lib/supabase/auth-redirect";
 
 const originalSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+const originalExtraOrigins = process.env.JINGLEBUDDY_DEV_EXTRA_ORIGINS;
 
 afterEach(() => {
   if (originalSiteUrl === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
   else process.env.NEXT_PUBLIC_SITE_URL = originalSiteUrl;
+  if (originalExtraOrigins === undefined) delete process.env.JINGLEBUDDY_DEV_EXTRA_ORIGINS;
+  else process.env.JINGLEBUDDY_DEV_EXTRA_ORIGINS = originalExtraOrigins;
   vi.unstubAllEnvs();
 });
 
@@ -72,6 +75,36 @@ describe("getSafeCallbackOriginFromRequest", () => {
     vi.stubEnv("NODE_ENV", "development");
     const request = new Request("http://localhost:3000/auth/callback?code=abc", {
       headers: { host: "evil.example" },
+    });
+    expect(getSafeCallbackOriginFromRequest(request)).toBeNull();
+  });
+
+  it("preserves HTTPS for an explicitly configured development tunnel host", () => {
+    process.env.NEXT_PUBLIC_SITE_URL = "https://phone-test.trycloudflare.example";
+    process.env.JINGLEBUDDY_DEV_EXTRA_ORIGINS = "https://phone-test.trycloudflare.example";
+    vi.stubEnv("NODE_ENV", "development");
+    const request = new Request("http://localhost:3000/auth/callback?code=abc", {
+      headers: { host: "phone-test.trycloudflare.example" },
+    });
+    expect(getSafeCallbackOriginFromRequest(request)?.origin).toBe("https://phone-test.trycloudflare.example");
+  });
+
+  it("rejects an HTTPS tunnel host that is not on the development allowlist", () => {
+    process.env.NEXT_PUBLIC_SITE_URL = "http://127.0.0.1:3000";
+    delete process.env.JINGLEBUDDY_DEV_EXTRA_ORIGINS;
+    vi.stubEnv("NODE_ENV", "development");
+    const request = new Request("https://phone-test.trycloudflare.example/auth/callback?code=abc", {
+      headers: { host: "phone-test.trycloudflare.example" },
+    });
+    expect(getSafeCallbackOriginFromRequest(request)).toBeNull();
+  });
+
+  it("does not accept a development tunnel origin in production", () => {
+    process.env.NEXT_PUBLIC_SITE_URL = "https://jinglebuddy.example";
+    process.env.JINGLEBUDDY_DEV_EXTRA_ORIGINS = "https://phone-test.trycloudflare.example";
+    vi.stubEnv("NODE_ENV", "production");
+    const request = new Request("https://phone-test.trycloudflare.example/auth/callback?code=abc", {
+      headers: { host: "phone-test.trycloudflare.example" },
     });
     expect(getSafeCallbackOriginFromRequest(request)).toBeNull();
   });

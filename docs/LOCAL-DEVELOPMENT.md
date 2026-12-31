@@ -150,13 +150,13 @@ npx next dev -H 0.0.0.0 -p 3000
 ```
 
 4. `allowedDevOrigins`, CSRF Origin checks, and magic-link callback origins read `JINGLEBUDDY_DEV_EXTRA_ORIGINS` only when `NODE_ENV` is not production. Production still accepts only `NEXT_PUBLIC_SITE_URL`.
-5. Native phone cameras often require HTTPS for some QR handlers. If the camera will not open an `http://` LAN URL, use a temporary HTTPS tunnel to this computer and put that HTTPS origin in the same two variables. Restart after changing them.
+5. Native phone cameras often require HTTPS for some QR handlers. If the camera will not open an `http://` LAN URL, use a temporary HTTPS tunnel to this computer and put that HTTPS origin in the same two variables. Restart after changing them. Magic-link callbacks keep that HTTPS origin; they do not rewrite an allowlisted tunnel host to `http://`.
 6. Open `/kid` or the unpaired parent pairing screen on one device, scan the QR with the other device's built-in camera, and confirm `/parent/pair` opens. The approval page strips the fragment, requires a trusted parent device, and never trusts a browser from the magic link alone.
 7. After the phone test, remove the extra origin from `.env.local` and return to `npm run local:dev`.
 
 ## Kid device disconnect
 
-After a parent revokes a Kid Mode device, the next Kid Mode request on that browser shows **This device was disconnected**. Pairing must be approved again.
+After a parent revokes a Kid Mode device, the next Kid Mode request on that browser shows **This device was disconnected**. The revoked credential stays invalid. Choose **Start a new pairing request**, then have a trusted parent approve it with a fresh PIN step-up.
 
 ## Observed issues (local only, not currently reproducing)
 

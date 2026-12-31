@@ -2,10 +2,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { checkMutationOrigin, checkReadOrigin } from "../../lib/supabase/request-origin";
 
 const originalSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+const originalExtraOrigins = process.env.JINGLEBUDDY_DEV_EXTRA_ORIGINS;
 
 afterEach(() => {
   if (originalSiteUrl === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
   else process.env.NEXT_PUBLIC_SITE_URL = originalSiteUrl;
+  if (originalExtraOrigins === undefined) delete process.env.JINGLEBUDDY_DEV_EXTRA_ORIGINS;
+  else process.env.JINGLEBUDDY_DEV_EXTRA_ORIGINS = originalExtraOrigins;
   vi.unstubAllEnvs();
 });
 
@@ -58,6 +61,36 @@ describe("checkMutationOrigin", () => {
     process.env.NEXT_PUBLIC_SITE_URL = "https://jinglebuddy.example";
     vi.stubEnv("NODE_ENV", "production");
     expect(checkMutationOrigin(request("http://localhost:3000"))).toMatchObject({
+      ok: false,
+      status: 403,
+    });
+  });
+
+  it("accepts an explicitly configured HTTPS development origin", () => {
+    process.env.NEXT_PUBLIC_SITE_URL = "https://phone-test.trycloudflare.example";
+    process.env.JINGLEBUDDY_DEV_EXTRA_ORIGINS = "https://phone-test.trycloudflare.example";
+    vi.stubEnv("NODE_ENV", "development");
+    expect(checkMutationOrigin(request("https://phone-test.trycloudflare.example"))).toEqual({
+      ok: true,
+      origin: "https://phone-test.trycloudflare.example",
+    });
+  });
+
+  it("rejects an unlisted HTTPS origin even when a tunnel origin is configured", () => {
+    process.env.NEXT_PUBLIC_SITE_URL = "https://phone-test.trycloudflare.example";
+    process.env.JINGLEBUDDY_DEV_EXTRA_ORIGINS = "https://phone-test.trycloudflare.example";
+    vi.stubEnv("NODE_ENV", "development");
+    expect(checkMutationOrigin(request("https://attacker.example"))).toMatchObject({
+      ok: false,
+      status: 403,
+    });
+  });
+
+  it("still rejects a missing Origin when a development tunnel origin is configured", () => {
+    process.env.NEXT_PUBLIC_SITE_URL = "https://phone-test.trycloudflare.example";
+    process.env.JINGLEBUDDY_DEV_EXTRA_ORIGINS = "https://phone-test.trycloudflare.example";
+    vi.stubEnv("NODE_ENV", "development");
+    expect(checkMutationOrigin(request())).toMatchObject({
       ok: false,
       status: 403,
     });
