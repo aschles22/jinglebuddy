@@ -8,6 +8,7 @@ import {
   stripPairingSecretsFromLocation,
   type PairingLinkPayload,
 } from "@/lib/pairing-link";
+import { BackHome, Heading, Notice, ParentShell, button, card, field, item, muted, quiet } from "@/components/parent-ui";
 
 type Preview = {
   requestId: string;
@@ -17,10 +18,6 @@ type Preview = {
   status: string;
   householdId: string;
 };
-
-const field = "w-full rounded-lg border border-stone-400 bg-white px-3 py-2";
-const button = "rounded-lg bg-landing-pine px-4 py-2 font-semibold text-landing-cream disabled:opacity-50";
-const quiet = "rounded-lg border border-landing-gold bg-white px-4 py-2 font-semibold disabled:opacity-50";
 
 async function postJson(path: string, body: Record<string, unknown>) {
   const response = await fetch(path, {
@@ -199,49 +196,64 @@ export function PairingApproval() {
 
   if (gate === "signed-out") {
     return (
-      <main className="mx-auto min-h-screen max-w-xl px-5 py-10 text-landing-ink">
-        <h1 className="text-3xl font-semibold text-landing-pine">Sign in on a trusted parent device</h1>
-        <p className="mt-3">This pairing link does not sign you in or trust this browser. Sign in on a device that is already paired, then scan or paste the link again.</p>
-        <Link className="mt-4 inline-block underline" href="/sign-in?next=%2Fparent%2Fpair">Go to parent sign-in</Link>
-      </main>
+      <ParentShell narrow title="Sign in on a trusted parent device" intro="Pairing is approved by a signed-in grown-up.">
+        <section className={card}>
+          <p>This pairing link does not sign you in or trust this browser. Sign in on a device that is already paired, then scan or paste the link again.</p>
+          <Link className={`${button} mt-4 inline-flex items-center`} href="/sign-in?next=%2Fparent%2Fpair">Go to parent sign-in</Link>
+        </section>
+      </ParentShell>
     );
   }
 
   if (gate === "untrusted") {
     return (
-      <main className="mx-auto min-h-screen max-w-xl px-5 py-10 text-landing-ink">
-        <h1 className="text-3xl font-semibold text-landing-pine">Use a trusted parent device</h1>
-        <p className="mt-3">Email sign-in alone does not pair or trust this browser. Open this approval page on a device that is already paired to the household, then scan the QR code again.</p>
-        <Link className="mt-4 inline-block underline" href="/parent">Back to Parent home</Link>
-      </main>
+      <ParentShell narrow title="Use a trusted parent device" intro="Pairing is approved from a paired grown-up device.">
+        <section className={card}>
+          <p className="mb-4">Email sign-in alone does not pair or trust this browser. Open this approval page on a device that is already paired to the household, then scan the QR code again.</p>
+          <BackHome />
+        </section>
+      </ParentShell>
     );
   }
 
   return (
-    <main className="mx-auto min-h-screen max-w-xl px-5 py-10 text-landing-ink">
-      <h1 className="text-3xl font-semibold text-landing-pine">Approve a pairing request</h1>
-      <p className="mt-2">Review the server-confirmed device details. The confirmation code should match the code on the requesting device.</p>
-      {gate === "loading" && <p role="status" className="mt-4">Checking this parent device…</p>}
+    <ParentShell
+      narrow
+      title="Approve a pairing request"
+      intro="Review the server-confirmed device details. The confirmation code should match the code on the requesting device."
+      actions={<BackHome />}
+    >
+      <Notice message={message} error={error} />
+      {gate === "loading" && <p role="status" className={card}>Checking this parent device…</p>}
       {!payload && gate === "ready" && (
-        <div className="mt-6 space-y-3">
-          <p>Scan the QR code with this device&apos;s camera, or paste the pairing link.</p>
-          <label className="block font-semibold" htmlFor="pairing-link-paste">Pairing link</label>
-          <textarea id="pairing-link-paste" className={field} rows={3} value={pasteValue} onChange={(event) => setPasteValue(event.target.value)} />
-          <button type="button" className={button} disabled={busy || !pasteValue.trim()} onClick={applyPaste}>Review pasted link</button>
-        </div>
+        <section className={card}>
+          <Heading>Add a device</Heading>
+          <p className="mt-2">Scan the QR code with this device&apos;s camera, or paste the pairing link.</p>
+          <label className="mt-4 block font-semibold" htmlFor="pairing-link-paste">Pairing link</label>
+          <textarea id="pairing-link-paste" className={field + " mt-1"} rows={3} value={pasteValue} onChange={(event) => setPasteValue(event.target.value)} />
+          <button type="button" className={button + " mt-3"} disabled={busy || !pasteValue.trim()} onClick={applyPaste}>Review pasted link</button>
+        </section>
       )}
       {payload && gate === "ready" && (
-        <div className="mt-6 space-y-3 rounded-xl border border-stone-300 bg-white p-5">
-          <p><strong>Confirmation code:</strong> {confirmation}</p>
-          <p className="text-sm">Requested mode from the link: {payload.mode === "kid" ? "child device" : "parent device"}.</p>
+        <section className={card + " space-y-4"}>
+          <Heading>Check the code</Heading>
+          <div className="rounded-xl border-2 border-landing-gold bg-landing-cream/60 p-4 text-center">
+            <p>
+              <strong className={"block " + muted}>Confirmation code:</strong>{" "}
+              <span className="text-4xl font-semibold tracking-widest text-landing-pine">{confirmation}</span>
+            </p>
+          </div>
+          <p className={muted}>Requested mode from the link: {payload.mode === "kid" ? "child device" : "parent device"}.</p>
           {!preview && (
             <button type="button" className={button} disabled={busy} onClick={() => void review()}>Review request</button>
           )}
           {preview && (
             <>
-              <p><strong>{preview.displayName || (preview.intendedMode === "kid" ? "Child device" : "Parent device")}</strong></p>
-              <p className="text-sm">Server-recorded type: {preview.intendedMode === "kid" ? "child device" : "parent device"}.</p>
-              <p className="text-sm">Household confirmed by the server. Status: {preview.status}. Expires {new Date(preview.expiresAt).toLocaleTimeString()}.</p>
+              <div className={item}>
+                <p><strong>{preview.displayName || (preview.intendedMode === "kid" ? "Child device" : "Parent device")}</strong></p>
+                <p className="text-sm">Server-recorded type: {preview.intendedMode === "kid" ? "child device" : "parent device"}.</p>
+                <p className={muted}>Household confirmed by the server. Status: {preview.status}. Expires {new Date(preview.expiresAt).toLocaleTimeString()}.</p>
+              </div>
               {needsPin && (
                 <div className="space-y-2">
                   <label className="block font-semibold" htmlFor="pair-step-up-pin">Parent PIN</label>
@@ -255,11 +267,8 @@ export function PairingApproval() {
               </div>
             </>
           )}
-        </div>
+        </section>
       )}
-      {message && <p role="status" className="mt-4 text-landing-pine">{message}</p>}
-      {error && <p role="alert" className="mt-4 text-landing-cranberry">{error}</p>}
-      <p className="mt-6 text-sm"><Link className="underline" href="/parent">Back to Parent home</Link></p>
-    </main>
+    </ParentShell>
   );
 }
