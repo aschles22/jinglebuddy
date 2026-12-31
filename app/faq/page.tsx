@@ -1,55 +1,52 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { display } from "@/components/fonts";
-import { Frame, Room, Wordmark } from "@/components/room";
+import { Heading, ParentShell, card, quiet } from "@/components/parent-ui";
 import { FAQ } from "@/lib/faq";
 
 export const metadata: Metadata = { title: "Help & FAQ · JingleBuddy (prototype)" };
 
+const action = `${quiet} inline-flex items-center`;
+
 export default function FaqPage() {
   return (
-    <Room>
-      <Wordmark />
-      <Frame className="mt-3 max-w-3xl">
-        <h1 className={`${display.className} text-landing-pine text-center text-3xl font-semibold`}>Help &amp; FAQ</h1>
-        <p className="text-center">Answers for grown-ups.</p>
-        <hr className="border-landing-gold mx-auto my-4 w-32" />
+    <ParentShell
+      narrow
+      title="Help & FAQ"
+      intro="Answers for grown-ups."
+      helpLink={false}
+      actions={
+        <>
+          <Link className={action} href="/">Back to Home</Link>
+          <Link className={action} href="/parent">Parent home</Link>
+        </>
+      }
+    >
+      <nav aria-label="FAQ topics" className={card}>
+        <ul className="flex flex-wrap justify-center gap-2">
+          {FAQ.map((section) => (
+            <li key={section.id}>
+              <a href={`#${section.id}`} className={action}>{section.title}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
-        <nav aria-label="FAQ topics">
-          <ul className="flex flex-wrap justify-center gap-2">
-            {FAQ.map((section) => (
-              <li key={section.id}>
-                <a href={`#${section.id}`} className="border-landing-gold inline-block rounded-lg border-2 bg-white/70 px-3 py-2 font-semibold">
-                  {section.title}
-                </a>
-              </li>
+      {FAQ.map((section) => (
+        <section key={section.id} id={section.id} aria-labelledby={`${section.id}-title`} className={`${card} scroll-mt-4`}>
+          <Heading id={`${section.id}-title`}>{section.title}</Heading>
+          <div className="mt-3 space-y-2">
+            {section.items.map(({ q, a }) => (
+              <details key={q} className="group rounded-xl border border-landing-kraft/70 bg-landing-cream/50">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-semibold focus-visible:outline-3 focus-visible:outline-landing-pine [&::-webkit-details-marker]:hidden">
+                  {q}
+                  <span aria-hidden="true" className="text-2xl leading-none text-landing-cranberry group-open:rotate-45">+</span>
+                </summary>
+                <p className="px-4 pb-4">{a}</p>
+              </details>
             ))}
-          </ul>
-        </nav>
-
-        {FAQ.map((section) => (
-          <section key={section.id} id={section.id} aria-labelledby={`${section.id}-title`} className="mt-6 scroll-mt-4">
-            <h2 id={`${section.id}-title`} className={`${display.className} text-landing-pine text-2xl font-semibold`}>{section.title}</h2>
-            <div className="mt-2 space-y-2">
-              {section.items.map(({ q, a }) => (
-                <details key={q} className="border-landing-gold group rounded-xl border-2 bg-white/70">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
-                    {q}
-                    <span aria-hidden="true" className="text-landing-cranberry text-2xl leading-none group-open:rotate-45">+</span>
-                  </summary>
-                  <p className="px-4 pb-3">{a}</p>
-                </details>
-              ))}
-            </div>
-          </section>
-        ))}
-
-        <p className="mt-6 text-center">
-          <Link className="underline" href="/">← Back to Home</Link>
-          <span aria-hidden="true"> · </span>
-          <Link className="underline" href="/parent">For Grown-Ups</Link>
-        </p>
-      </Frame>
-    </Room>
+          </div>
+        </section>
+      ))}
+    </ParentShell>
   );
 }

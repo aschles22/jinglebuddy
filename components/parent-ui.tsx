@@ -41,12 +41,14 @@ export function ParentShell({
   intro = "Signed in with your adult JingleBuddy account.",
   actions,
   narrow = false,
+  helpLink = true,
   children,
 }: {
   title?: string;
   intro?: ReactNode;
   actions?: ReactNode;
   narrow?: boolean;
+  helpLink?: boolean;
   children: ReactNode;
 }) {
   const width = narrow ? "max-w-2xl" : "max-w-4xl";
@@ -67,7 +69,14 @@ export function ParentShell({
           </div>
         </div>
       </header>
-      <div className={`relative mx-auto -mt-8 ${width} space-y-5 px-4 sm:px-6`}>{children}</div>
+      <div className={`relative mx-auto -mt-8 ${width} space-y-5 px-4 sm:px-6`}>
+        {children}
+        {helpLink && (
+          <p className="text-center text-sm">
+            <Link className="inline-block py-2 font-semibold text-landing-pine underline" href="/faq">Help &amp; FAQ</Link>
+          </p>
+        )}
+      </div>
     </main>
   );
 }
