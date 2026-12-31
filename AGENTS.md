@@ -2,6 +2,21 @@
 
 This file is the shared, practical guide for coding assistants and contributors. The product scope and durable decisions are in [docs/PRODUCT.md](docs/PRODUCT.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
 
+## Mandatory issue workstream designation
+
+**Every issue submitted to the JingleBuddy repository must be assigned exactly one of the six required workstream designations below. Never create, submit, or hand off an issue without one.** Use the exact designation in the issue's required **Workstream designation** field and make it clear in the issue title or opening metadata where practical.
+
+1. **Research & product decisions** — resolve UX, requirements, and architectural questions.
+2. **Design & experience** — map the complete user journey, screens, states, and error handling.
+3. **Frontend** — implement the actual experience.
+4. **Backend & data** — implement APIs, schema, and business logic.
+5. **Security & authorization** — enforce access boundaries throughout the stack.
+6. **Testing** — validate the complete feature, including integration and real user journeys.
+
+Choose the single primary workstream that describes the issue's deliverable. Do not omit the designation, invent additional categories, or assign multiple designations to one issue to avoid deciding ownership. If a feature spans several workstreams, create a coordinated feature stack with separate, explicitly designated issues for each meaningful responsibility; connect them with dependencies and shared acceptance criteria. A workstream issue is not permission to deliver an isolated fragment: plan and validate the complete end-to-end feature stack.
+
+This requirement applies to every human and every AI agent, coding assistant, automation, or external contributor working in this repository, including future agents. These repository instructions are the shared source of truth; communicate them in agent handoffs and preserve them in any agent-specific instructions. If an issue cannot be assigned confidently, resolve its scope/ownership before submission rather than submitting it undesignated.
+
 ## Before changing code
 
 1. Inspect the current implementation; distinguish working behavior from proposals.

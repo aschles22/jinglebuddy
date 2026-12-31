@@ -1,11 +1,26 @@
 name: Project work item
-description: Create a project issue with native priority, engineering estimates, and dependencies
+description: Create a project issue with a required workstream, native priority, engineering estimates, and dependencies
 title: "[TYPE] "
 body:
   - type: markdown
     attributes:
       value: |
+        Every issue must have exactly one workstream designation. Choose the single primary responsibility this ticket delivers; for cross-cutting features, create a linked feature stack rather than leaving ownership ambiguous.
         Follow [priority and dependency standards](https://github.com/aschles22/jinglebuddy/blob/main/docs/PROJECT-PRIORITIES.md) and the [T-shirt sizing rubric](https://github.com/aschles22/jinglebuddy/blob/main/docs/t-shirt-sizing.md). Priority is impact/timing; size is engineering effort. They are separate.
+  - type: dropdown
+    id: workstream
+    attributes:
+      label: Workstream designation
+      description: Required. Select exactly one. Do not submit an issue without a designation.
+      options:
+        - Research & product decisions
+        - Design & experience
+        - Frontend
+        - Backend & data
+        - Security & authorization
+        - Testing
+    validations:
+      required: true
   - type: dropdown
     id: priority
     attributes:
