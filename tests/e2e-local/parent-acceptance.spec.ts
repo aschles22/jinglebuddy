@@ -75,6 +75,14 @@ test.describe("authenticated parent workspace", () => {
     await first.page.getByRole("button", { name: "Check approval and finish pairing" }).click();
     await expect(first.page.getByRole("heading", { name: "Trusted parent devices" })).toBeVisible();
     await expect(first.page.getByRole("heading", { name: "Parent PIN", exact: true })).toBeVisible();
+    await expect(first.page.getByLabel("New PIN")).toBeVisible();
+    await expect(first.page.getByRole("button", { name: "Save parent PIN" })).toBeVisible();
+
+    await first.page.locator("#approval-request-id").fill("00000000-0000-4000-8000-000000000099");
+    await first.page.locator("#approval-token").fill("token-value-long-enough");
+    await first.page.getByRole("button", { name: "Approve parent device" }).click();
+    await expect(first.page.getByRole("heading", { name: "Confirm parent PIN" })).toBeVisible();
+    await expect(first.page.getByText("This action needs a parent PIN. Set one above, then verify it to continue.")).toBeVisible();
 
     await first.page.getByLabel("New PIN").fill("246802");
     await first.page.getByLabel("Confirm PIN").fill("246802");
@@ -144,5 +152,22 @@ test.describe("authenticated parent workspace", () => {
 
     await first.context.close();
     await second.context.close();
+  });
+
+  test("localhost pairing requests succeed with the default local Origin allowlist", async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await fetch(`${MAIL}/api/v1/messages`, { method: "DELETE" });
+    await page.waitForTimeout(1_100);
+    await page.goto("http://localhost:3000/sign-in");
+    await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+    await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+    const link = await waitForMagicLink();
+    await page.goto(link);
+    await expect(page.getByRole("heading", { name: "Parent home" })).toBeVisible();
+    await page.getByLabel("Device name").fill("Localhost browser");
+    await page.getByRole("button", { name: "Create pairing request" }).click();
+    await expect(page.getByLabel("Request ID")).toBeVisible();
+    await context.close();
   });
 });

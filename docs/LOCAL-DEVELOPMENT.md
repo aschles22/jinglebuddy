@@ -117,8 +117,8 @@ After a reset, clear site data for the hostname you used (`127.0.0.1` or `localh
 Use two isolated browser profiles and only synthetic data. Record the date, commit, profiles, and pass/fail for each step.
 
 1. `npm run local:reset`, clear site data for both loopback hosts, then start `npm run local:dev`.
-2. Profile A: sign in from the local mail inbox, trust the first device with `npm run local:trust-device -- <requestId>`, and open `/parent`.
-3. Profile A: set a parent PIN, then verify it. Confirm Parent home did not ask for a PIN merely to sign in. Approving a device, revoking a device, approving PIN recovery, awarding mission points, and signing out everywhere require a fresh 5-minute PIN check.
+2. Profile A on `http://127.0.0.1:3000`: sign in from the local mail inbox, trust the first device with `npm run local:trust-device -- <requestId>`, and open `/parent`. Confirm **Parent PIN** is the first section on Parent home.
+3. Profile A: set a parent PIN, then verify it. Confirm Parent home did not ask for a PIN merely to sign in. Approving a device, revoking a device, approving PIN recovery, awarding mission points, and signing out everywhere require a fresh 5-minute PIN check. Repeat a pairing request from Profile B on `http://localhost:3000` and confirm it is not rejected for Origin.
 4. Click **Forgot parent PIN?** and confirm `/parent/recovery` opens immediately, with no prototype `1234` gate.
 5. Profile B: sign in independently. Confirm Profile A stays signed in.
 6. Pair Profile B from Profile A by scanning the QR code with Profile A's device camera, pasting the pairing link, or using the request ID and token fallback. Confirm the confirmation code matches on both screens. If the 5-minute step-up has expired, enter the PIN when asked and confirm the approval retries.

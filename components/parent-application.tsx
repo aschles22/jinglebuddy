@@ -118,6 +118,7 @@ export function ParentApplication({
   const [assignMissionId, setAssignMissionId] = useState("");
   const [assignChildId, setAssignChildId] = useState("");
   const [pinConfigured, setPinConfigured] = useState<boolean | null>(null);
+  const [pinStatusError, setPinStatusError] = useState("");
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
   const [stepUpPin, setStepUpPin] = useState("");
@@ -189,6 +190,7 @@ export function ParentApplication({
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "PIN status is unavailable.");
     setPinConfigured(data.configured === true);
+    setPinStatusError("");
   }, [pairedHouseholdId]);
 
   useEffect(() => {
@@ -202,7 +204,9 @@ export function ParentApplication({
         if (active) setError(cause instanceof Error ? cause.message : "Missions unavailable.");
       });
       void refreshPinStatus().catch((cause) => {
-        if (active) setError(cause instanceof Error ? cause.message : "PIN status is unavailable.");
+        if (!active) return;
+        setPinStatusError(cause instanceof Error ? cause.message : "PIN status is unavailable.");
+        setError(cause instanceof Error ? cause.message : "PIN status is unavailable.");
       });
       void refreshNotifications().catch((cause) => {
         if (active) setError(cause instanceof Error ? cause.message : "Notifications are unavailable.");
@@ -229,7 +233,9 @@ export function ParentApplication({
         : undefined;
       if (status === 403 && code === "step_up_required") {
         setPendingStepUp(() => action);
-        setError("Enter the parent PIN to continue this action.");
+        setError(pinConfigured === false
+          ? "Set a parent PIN, then verify it to continue this action."
+          : "Enter the parent PIN to continue this action.");
       } else if (status === 409) setMessage("That request is not ready or is no longer valid. Check its status and try again.");
       else setError(cause instanceof Error ? cause.message : "The operation could not be completed.");
     } finally {
@@ -532,13 +538,53 @@ export function ParentApplication({
         </div>
       ) : (
         <div className="mt-8 space-y-6">
+          <section className="rounded-xl border border-landing-gold bg-white p-5">
+            <h2 className="text-xl font-semibold text-landing-pine">Parent PIN</h2>
+            <p className="mt-2">Set and verify a parent PIN on this trusted device before approving devices, revoking a device, approving PIN recovery, awarding mission points, or signing out everywhere. The PIN is not a sign-in password.</p>
+            {pinStatusError && (
+              <p role="alert" className="mt-3 text-landing-cranberry">{pinStatusError} You can still set or verify a PIN below, or retry the status check.</p>
+            )}
+            {pinConfigured === null && !pinStatusError ? (
+              <p role="status" className="mt-3">Checking whether a parent PIN is already set…</p>
+            ) : pinConfigured ? (
+              <div className="mt-4 space-y-3">
+                <p>A parent PIN is configured for this adult account.</p>
+                <label className="block font-semibold" htmlFor="parent-step-up-pin">Enter PIN to confirm a step-up</label>
+                <input id="parent-step-up-pin" className={field} type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={stepUpPin} onChange={(event) => setStepUpPin(event.target.value.replace(/\D/g, ""))} />
+                <button type="button" className={button} disabled={busy || !/^\d{6,12}$/.test(stepUpPin)} onClick={verifyPin}>Verify parent PIN</button>
+                {stepUpReady && <p role="status">Step-up is active on this device for 5 minutes.</p>}
+                <p className="text-sm"><Link className="underline" href="/parent/recovery">Forgot parent PIN?</Link></p>
+              </div>
+            ) : (
+              <div className="mt-4 space-y-3">
+                <p>Set a 6–12 digit parent PIN for this adult account. You will need another trusted parent device to replace it later.</p>
+                <label className="block font-semibold" htmlFor="parent-new-pin">New PIN</label>
+                <input id="parent-new-pin" className={field} type="password" inputMode="numeric" autoComplete="new-password" maxLength={12} value={newPin} onChange={(event) => setNewPin(event.target.value.replace(/\D/g, ""))} />
+                <label className="block font-semibold" htmlFor="parent-confirm-pin">Confirm PIN</label>
+                <input id="parent-confirm-pin" className={field} type="password" inputMode="numeric" autoComplete="new-password" maxLength={12} value={confirmPin} onChange={(event) => setConfirmPin(event.target.value.replace(/\D/g, ""))} />
+                <button type="button" className={button} disabled={busy} onClick={establishPin}>Save parent PIN</button>
+                {pinStatusError && (
+                  <button type="button" className={quiet} disabled={busy} onClick={() => void refreshPinStatus().catch((cause) => setPinStatusError(cause instanceof Error ? cause.message : "PIN status is unavailable."))}>Retry PIN status</button>
+                )}
+              </div>
+            )}
+          </section>
           {pendingStepUp && (
             <section className="rounded-xl border border-landing-gold bg-white p-5">
               <h2 className="text-xl font-semibold text-landing-pine">Confirm parent PIN</h2>
-              <p className="mt-2">This action needs a fresh PIN check on this trusted device. The check lasts 5 minutes.</p>
-              <label className="mt-3 block font-semibold" htmlFor="inline-step-up-pin">Parent PIN</label>
-              <input id="inline-step-up-pin" className={field + " mt-1"} type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={stepUpPin} onChange={(event) => setStepUpPin(event.target.value.replace(/\D/g, ""))} />
-              <button type="button" className={button + " mt-3"} disabled={busy || !/^\d{6,12}$/.test(stepUpPin)} onClick={verifyPinAndRetry}>Verify PIN and continue</button>
+              {pinConfigured === false ? (
+                <>
+                  <p className="mt-2">This action needs a parent PIN. Set one above, then verify it to continue.</p>
+                  <button type="button" className={button + " mt-3"} disabled={busy} onClick={() => document.getElementById("parent-new-pin")?.focus()}>Set a parent PIN</button>
+                </>
+              ) : (
+                <>
+                  <p className="mt-2">This action needs a fresh PIN check on this trusted device. The check lasts 5 minutes.</p>
+                  <label className="mt-3 block font-semibold" htmlFor="inline-step-up-pin">Parent PIN</label>
+                  <input id="inline-step-up-pin" className={field + " mt-1"} type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={stepUpPin} onChange={(event) => setStepUpPin(event.target.value.replace(/\D/g, ""))} />
+                  <button type="button" className={button + " mt-3"} disabled={busy || !/^\d{6,12}$/.test(stepUpPin)} onClick={verifyPinAndRetry}>Verify PIN and continue</button>
+                </>
+              )}
             </section>
           )}
           <section className="rounded-xl border border-stone-300 bg-white p-5">
@@ -613,32 +659,6 @@ export function ParentApplication({
             <input id="approval-token" className={field + " mt-1"} value={pairingToken} onChange={(event) => setPairingToken(event.target.value)} autoComplete="off" />
             <button type="button" className={button + " mt-4"} disabled={busy || !requestId.trim() || !pairingToken.trim()} onClick={approvePairing}>Approve parent device</button>
           </section>
-          <section className="rounded-xl border border-stone-300 bg-white p-5">
-            <h2 className="text-xl font-semibold text-landing-pine">Parent PIN</h2>
-            <p className="mt-2">The PIN is a step-up check after adult sign-in. It is not required merely to open Parent home, and it never pairs a device. Approving a device, revoking a device, approving PIN recovery, awarding mission points, and signing out everywhere require a fresh 5-minute PIN check.</p>
-            {pinConfigured === null ? (
-              <p role="status" className="mt-3">Checking whether a parent PIN is already set…</p>
-            ) : pinConfigured ? (
-              <div className="mt-4 space-y-3">
-                <p>A parent PIN is configured for this adult account.</p>
-                <label className="block font-semibold" htmlFor="parent-step-up-pin">Enter PIN to confirm a step-up</label>
-                <input id="parent-step-up-pin" className={field} type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={stepUpPin} onChange={(event) => setStepUpPin(event.target.value.replace(/\D/g, ""))} />
-                <button type="button" className={button} disabled={busy || !/^\d{6,12}$/.test(stepUpPin)} onClick={verifyPin}>Verify parent PIN</button>
-                {stepUpReady && <p role="status">Step-up is active on this device for 5 minutes.</p>}
-                <p className="text-sm"><Link className="underline" href="/parent/recovery">Forgot parent PIN?</Link></p>
-              </div>
-            ) : (
-              <div className="mt-4 space-y-3">
-                <p>Set a 6–12 digit parent PIN for this adult account. You will need another trusted parent device to replace it later.</p>
-                <label className="block font-semibold" htmlFor="parent-new-pin">New PIN</label>
-                <input id="parent-new-pin" className={field} type="password" inputMode="numeric" autoComplete="new-password" maxLength={12} value={newPin} onChange={(event) => setNewPin(event.target.value.replace(/\D/g, ""))} />
-                <label className="block font-semibold" htmlFor="parent-confirm-pin">Confirm PIN</label>
-                <input id="parent-confirm-pin" className={field} type="password" inputMode="numeric" autoComplete="new-password" maxLength={12} value={confirmPin} onChange={(event) => setConfirmPin(event.target.value.replace(/\D/g, ""))} />
-                <button type="button" className={button} disabled={busy} onClick={establishPin}>Save parent PIN</button>
-              </div>
-            )}
-          </section>
-
           <section className="rounded-xl border border-stone-300 bg-white p-5">
             <h2 className="text-xl font-semibold text-landing-pine">Parent PIN recovery</h2>
             <p className="mt-2">If you need to recover the parent PIN, use the trusted-device approval process.</p>
