@@ -14,7 +14,6 @@ export default function KidMode() {
   const heading = useRef<HTMLHeadingElement>(null);
   const [childId, setChildId] = useState("");
   useEffect(() => clearError(), [clearError]);
-  // Entering Kid Mode always locks the grown-up screens.
   useEffect(() => setUnlocked(false), [setUnlocked]);
   const child = state.children.find((c) => c.id === childId);
   const missions = state.missions.filter((m) => m.childId === childId && m.status !== "Approved");
