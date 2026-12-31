@@ -21,6 +21,7 @@ function request(email: string, origin = "http://127.0.0.1:3000", next?: string)
 describe("POST /api/auth/magic-link", () => {
   beforeEach(() => {
     signInWithOtp.mockClear();
+    signInWithOtp.mockResolvedValue({ error: null });
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "http://127.0.0.1:3000");
   });
   afterEach(() => vi.unstubAllEnvs());
@@ -67,6 +68,13 @@ describe("POST /api/auth/magic-link", () => {
         emailRedirectTo: "http://localhost:3000/auth/callback?next=%2Fparent",
       },
     });
+  });
+
+  it("returns 503 when signInWithOtp reports an error", async () => {
+    signInWithOtp.mockResolvedValueOnce({ error: { message: "redirect not allowed" } });
+    const response = await POST(request("parent@jinglebuddy.test"));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "Sign-in is temporarily unavailable." });
   });
 
   it.each([
