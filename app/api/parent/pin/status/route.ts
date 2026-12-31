@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
-import { getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
+import { checkReadOrigin } from "@/lib/supabase/request-origin";
 import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
 
 export const dynamic = "force-dynamic";
@@ -13,11 +13,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  */
 export async function GET(request: Request) {
   try {
-    const siteUrl = getConfiguredSiteUrl();
-    const origin = request.headers.get("origin");
-    if (origin && origin !== siteUrl.origin) {
+    const originCheck = checkReadOrigin(request, "PIN status is temporarily unavailable.");
+    if (!originCheck.ok) {
       return privateAuthResponse(
-        NextResponse.json({ error: "Invalid request origin." }, { status: 403 }),
+        NextResponse.json({ error: originCheck.error }, { status: originCheck.status }),
       );
     }
 

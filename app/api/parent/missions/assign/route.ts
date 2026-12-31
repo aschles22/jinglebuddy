@@ -1,19 +1,15 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
-import { getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
 import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
+import { checkMutationOrigin } from "@/lib/supabase/request-origin";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  let siteUrl: URL;
-  try { siteUrl = getConfiguredSiteUrl(); } catch {
-    return privateAuthResponse(NextResponse.json({ error: "Not configured." }, { status: 503 }));
-  }
-  const origin = request.headers.get("origin");
-  if (origin && origin !== siteUrl.origin) {
-    return privateAuthResponse(NextResponse.json({ error: "Invalid request origin." }, { status: 403 }));
+  const originCheck = checkMutationOrigin(request, "Missions are not configured.");
+  if (!originCheck.ok) {
+    return privateAuthResponse(NextResponse.json({ error: originCheck.error }, { status: originCheck.status }));
   }
 
   let body: { householdId?: string; missionId?: string; childId?: string };

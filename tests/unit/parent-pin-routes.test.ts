@@ -79,6 +79,16 @@ describe("parent PIN endpoints", () => {
     expect(resolveParentPinContext).not.toHaveBeenCalled();
   });
 
+  it("rejects a missing Origin before resolving authorization", async () => {
+    const response = await establish(new Request("https://jinglebuddy.test/api/parent/pin", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ householdId: context.householdId, pin: "123456" }),
+    }));
+    expect(response.status).toBe(403);
+    expect(resolveParentPinContext).not.toHaveBeenCalled();
+  });
+
   it("does not replace an existing PIN through establishment", async () => {
     context.service.rpc.mockResolvedValueOnce({ data: null, error: { code: "23505" } });
     const response = await establish(request());

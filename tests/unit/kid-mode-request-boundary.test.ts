@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseKidModeSubmissionEnvelope } from "../../lib/kid-mode/request-boundary";
 
 const missionId = "11111111-1111-4111-8111-111111111111";
@@ -19,6 +19,15 @@ function makeRequest(
 }
 
 describe("parseKidModeSubmissionEnvelope", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://jinglebuddy.test");
+    vi.stubEnv("NODE_ENV", "test");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("accepts only a mission selector and normalizes its UUID", async () => {
     const result = await parseKidModeSubmissionEnvelope(
       makeRequest(JSON.stringify({ missionId: missionId.toUpperCase() })),
@@ -51,6 +60,16 @@ describe("parseKidModeSubmissionEnvelope", () => {
     const result = await parseKidModeSubmissionEnvelope(
       makeRequest(JSON.stringify({ missionId }), { origin: "https://attacker.test" }),
     );
+    expect(result).toMatchObject({ ok: false, status: 403 });
+  });
+
+  it("rejects a missing Origin", async () => {
+    const request = new Request("https://jinglebuddy.test/api/kid/submissions", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ missionId }),
+    });
+    const result = await parseKidModeSubmissionEnvelope(request);
     expect(result).toMatchObject({ ok: false, status: 403 });
   });
 

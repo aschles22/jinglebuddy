@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { parseKidModeSubmissionEnvelope } from "@/lib/kid-mode/request-boundary";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
-import { getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
+import { checkMutationOrigin } from "@/lib/supabase/request-origin";
 import {
   readDeviceCredentialFromCookies,
 } from "@/lib/supabase/device-credentials";
@@ -21,10 +21,10 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(request: Request) {
   try {
-    const siteUrl = getConfiguredSiteUrl();
-    if (request.headers.get("origin") !== siteUrl.origin) {
+    const originCheck = checkMutationOrigin(request);
+    if (!originCheck.ok) {
       return privateAuthResponse(
-        NextResponse.json({ error: "Invalid request origin." }, { status: 403 }),
+        NextResponse.json({ error: originCheck.error }, { status: originCheck.status }),
       );
     }
 
