@@ -21,7 +21,7 @@ Never trust client household, child, parent, role or mode identifiers. Device tr
 
 ## Chunk 3 acceptance: atomic mission approval and points
 
-This item is **not implemented** in the Chunk 2 parent-experience PR. Parent approval currently updates `mission_submissions` and then inserts `points_ledger` as sequential application writes.
+Chunk 3 implements this as `public.review_mission_submission`, a single transactional database operation. Retries after a successful approval return `already_approved` and do not insert a second ledger row.
 
 Acceptance for #85 and #74:
 

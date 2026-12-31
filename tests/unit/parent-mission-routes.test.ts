@@ -12,6 +12,9 @@ vi.mock("@/lib/supabase/auth-redirect", () => ({
 vi.mock("@/lib/supabase/parent-pin-context", () => ({
   resolveParentPinContext: mocks.resolveParentPinContext,
 }));
+vi.mock("@/lib/supabase/parent-step-up-policy", () => ({
+  enforceParentStepUpIfRequired: vi.fn(async () => true),
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServiceRoleClient: mocks.createSupabaseServiceRoleClient,
 }));
@@ -124,7 +127,16 @@ describe("parent mission routes", () => {
       eq: vi.fn().mockReturnThis(),
       order: vi.fn().mockResolvedValue({ data: [], error: null }),
     };
-    from.mockImplementation((table: string) => (table === "missions" ? missionsQuery : childrenQuery));
+    const submissionsQuery = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      order: vi.fn().mockResolvedValue({ data: [], error: null }),
+    };
+    from.mockImplementation((table: string) => {
+      if (table === "missions") return missionsQuery;
+      if (table === "mission_submissions") return submissionsQuery;
+      return childrenQuery;
+    });
 
     const response = await listMissions(new Request(
       `https://jinglebuddy.test/api/parent/missions?householdId=${householdId}`,
