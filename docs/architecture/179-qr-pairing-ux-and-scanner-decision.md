@@ -24,9 +24,10 @@ Use the established `qrcode` npm package (MIT) for local QR generation. It suppo
 - Repository: https://github.com/soldair/node-qrcode
 - License: MIT.
 - Current published package version observed during research: 1.5.4.
+- Bundlephobia reports approximately 23 kB minified / 8.6 kB minified + gzipped; dynamically loading it keeps that cost off non-pairing routes.
 - No hosted QR-generation API, external image URL, analytics, or third-party QR rendering service.
 
-The package is mature and widely used, but its last published version is not recent. That is acceptable for the narrow, stable task of encoding a QR symbol; pin the selected version, review its transitive dependencies/license, and include it in the normal dependency/security inventory. If its build output or Cloudflare Worker compatibility proves problematic, reassess before merge rather than silently substituting another package.
+The package is mature and widely used, but its last published version is not recent and it has three dependencies. That is acceptable for the narrow, stable task of encoding a QR symbol; pin the selected version, review its transitive dependencies/license, and include it in the normal dependency/security inventory. I also compared `qrcode-generator` (MIT, zero runtime dependencies, approximately 7 kB gzipped), which is slightly smaller, but its maintenance signal is weaker/inactive and it exposes a lower-level API. The roughly 1.6 kB gzip saving is not worth preferring the less actively maintained option for a security-adjacent pairing surface. If `qrcode` build output or Cloudflare Worker compatibility proves problematic, reassess before merge rather than silently substituting another package.
 
 ### D2 — Camera scanning: native device camera handoff; no in-app scanner in MVP
 
@@ -87,6 +88,7 @@ The UI can share a QR renderer and a neutral “scan or paste pairing link” pr
 | --- | --- | --- | --- | --- |
 | Native camera/OS QR handoff | Built into supported devices; no JingleBuddy dependency | Lowest app complexity; opens HTTPS route directly | Depends on user's camera/OS QR support; must validate on real devices | **Use for MVP** |
 | `BarcodeDetector` | Native browser API; no package | No decoder bundle where available | Not Baseline; unavailable in some major browsers; still requires camera stream handling | Do not rely on it |
+| `qrcode-generator` (generator only) | MIT; zero runtime dependencies; about 7 kB gzipped | Slightly smaller than `qrcode` | Maintenance signal is inactive/weaker; lower-level API; only saves about 1.6 kB gzip | Do not select over `qrcode` |
 | `qr-scanner` (Nimiq) | MIT; README reports about 16.3 kB gzipped fallback | Small; worker-based; native detector optimization | No recent release activity; not a good new dependency to adopt without a maintainer/maintenance check | Do not select |
 | `html5-qrcode` | Open source; package listing currently MIT | Convenient camera/file UI and broad feature set | Project README says it is in maintenance mode / seeking new owners; larger surface than QR-only need | Do not select |
 | `@zxing/browser` | MIT; npm package reports zero runtime dependencies and a recent 0.2.1 release | Browser camera APIs and QR reader; more current release activity than the older QR-only options | Pulls in the ZXing ecosystem; underlying `@zxing/library` states maintenance mode; broader decoder than needed | Keep as a future candidate only |
