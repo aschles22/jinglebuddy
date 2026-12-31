@@ -50,7 +50,8 @@ npm run local:trust-device -- <requestId>
 ```
 
 5. Return to the same browser and click **Check approval and finish pairing**.
-6. Under **Parent PIN**, set a 6–12 digit PIN, then use **Verify parent PIN** to confirm step-up. The PIN is not required merely to open Parent home.
+6. If no parent PIN is set yet, use **Set a parent PIN**. After that, Parent home does not keep an always-visible PIN field. Sensitive actions open a PIN modal; after verification the original action continues. The PIN is not required merely to open Parent home.
+7. Under **Mission management**, optional starter templates can fill the create form. Edit the title or points if needed, or ignore the list and create a custom mission. Template values live in `lib/mission-templates.ts`.
 
 The command approves only the pending, unexpired first parent-device request when the household has no trusted parent device. It does not issue or expose the device credential; the browser completes the claim through the normal application endpoint. It refuses if a trusted parent device already exists.
 
