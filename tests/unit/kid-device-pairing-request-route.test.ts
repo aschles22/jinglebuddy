@@ -82,6 +82,16 @@ describe("Kid Mode pairing request route", () => {
     expect(mocks.createDevicePairingRequest).not.toHaveBeenCalled();
   });
 
+  it("rejects a missing Origin before creating a request", async () => {
+    const response = await POST(new Request("https://app.example.test/api/kid/pairing-request", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ installationId: "A".repeat(43) }),
+    }));
+    expect(response.status).toBe(403);
+    expect(mocks.createDevicePairingRequest).not.toHaveBeenCalled();
+  });
+
   it("rejects a cross-origin request", async () => {
     const response = await POST(request(
       { installationId: "A".repeat(43) },

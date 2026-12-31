@@ -13,7 +13,9 @@
 - Adult authentication uses Supabase Auth magic links, PKCE, and cookie-backed sessions. A separate server-managed `jb_as` application session enforces inactivity and absolute lifetime.
 - Parent access requires adult identity, application session, active household membership, and a trusted parent-device credential. The retired client-only `1234` gate is gone.
 - Adult authentication proves identity. Device trust proves this browser is a paired household device. PIN verification creates a short-lived step-up. These are independent controls.
-- `validateParentStepUpForHousehold()` currently has no callers. Current parent mission, device, and recovery operations do **not** enforce PIN step-up. Which operations require step-up remains a founder decision on [Issue #135](https://github.com/aschles22/jinglebuddy/issues/135). See [parent PIN step-up action matrix](../architecture/parent-pin-step-up-action-matrix.md).
+- Founder-approved PIN step-up is enforced locally for parent/child device approval, device revocation, PIN recovery approval, mission point award, and sign-out-everywhere. The window is 5 minutes. See [parent PIN step-up action matrix](../architecture/parent-pin-step-up-action-matrix.md).
+- Pairing QR codes use the native device camera and a fragment-carried one-time token. In-app camera scanning is not implemented.
+- Household pairing, revocation, and PIN recovery events are recorded server-side. Trusted parent devices can list and mark in-app notifications. Local DEV security emails go to Mailpit. Real email delivery remains gated on #80. Push is out of scope.
 - Cookie-authenticated browser mutations require a matching `Origin` header and fail closed when it is missing or wrong. Local DEV accepts both `http://127.0.0.1:3000` and `http://localhost:3000`. See [CSRF Origin policy](../architecture/csrf-origin-policy.md).
 - Parent mission list/create/assign/review run on the server after those parent checks. Those handlers use the service-role client. **`service_role` bypasses RLS**, so the application checks are the security boundary for those routes.
 - Kid Mode submission is a server endpoint gated by a household device credential. The legacy Kid Mode UI still uses fictional localStorage sample missions.
@@ -28,7 +30,9 @@
 | Adult identity and session | Magic-link Auth, `getUser()`, `jb_as` registry, refresh proxy, sign-out and sign-out-everywhere | Hosted Auth/email configuration, production cookie/HTTPS settings, independent review |
 | Household membership | Server lookup through the caller's RLS-scoped client | Complete onboarding/invitation flows and production review |
 | Device trust | Pairing, claim, inventory, rename, revoke, Kid Mode credential checks | Notification delivery, complete child-device inventory UI, production review |
-| Parent PIN | Server-side scrypt verifier, rate limits, trusted-device recovery | Founder step-up operation policy (#135); PIN is not currently enforced on ordinary parent operations |
+| Parent PIN | Server-side scrypt verifier, rate limits, trusted-device recovery, founder-approved step-up on designated sensitive operations | Production review of the 5-minute step-up window and cookie settings |
+| Device pairing QR | Local `qrcode` generation, native camera handoff, fragment token, no-referrer approval page | Physical-device evidence, production HTTPS origin review |
+| Notifications | Household-scoped event records, in-app list, local Mailpit security email | Real SMTP delivery (#80), retention, and production review |
 | CSRF | Shared fail-closed Origin helper on cookie-authenticated mutations | Production origin configuration and independent review |
 | Database RLS | Local pgTAP RLS and privilege tests; narrow `service_role` grants for parent mission tables | Live hosted catalog review; `service_role` remains a privileged bypass |
 | Parent missions | Server routes with adult/session/membership/device checks | Atomic approval + points ledger (Chunk 3 / #85 / #74); Kid Mode still sample UI |
@@ -118,7 +122,7 @@ Security objectives: confidentiality between households; least privilege within 
 2. What exact RLS policies and negative tests enforce household isolation? How are privileged service credentials kept out of client code?
 3. What are session expiry, rotation, revocation, recovery, concurrent-device and compromised-account behaviors?
 4. How are device pairing and Kid Mode restrictions enforced without treating the child as an authenticated account?
-5. Which parent operations require PIN step-up, and do those endpoints call `validateParentStepUpForHousehold()`?
+5. Which parent operations require PIN step-up, and do those endpoints call `validateParentStepUpForHousehold()`? Local/DEV enforcement follows the founder-approved matrix; production review remains open.
 6. How will mission approval and points-ledger insert become one transactional database operation?
 7. What audit, abuse, monitoring, incident-response, and restore/deletion tests are required before production?
 8. Which controls must be completed before any real persistence, child data, external sharing, or production deployment?
@@ -135,7 +139,7 @@ Security objectives: confidentiality between households; least privilege within 
 - Threat model: **IN PROGRESS**. Not complete. Not a production-readiness claim.
 - Local/DEV adult auth and application-session foundation: **IMPLEMENTED LOCALLY**. Production configuration and independent review remain open.
 - Household RLS policy matrix and local pgTAP tests: **IMPLEMENTED LOCALLY**. Hosted catalog review remains open.
-- Server-side parent authorization for current parent APIs: **IMPLEMENTED LOCALLY** with adult session, membership, and device trust. PIN step-up operation policy remains **OPEN** on #135.
+- Server-side parent authorization for current parent APIs: **IMPLEMENTED LOCALLY** with adult session, membership, and device trust. Founder-approved PIN step-up is **IMPLEMENTED LOCALLY** for the designated sensitive operations.
 - CSRF Origin fail-closed policy: **IMPLEMENTED LOCALLY** for cookie-authenticated mutations.
 - Mission approval + points atomicity: **OPEN**, Chunk 3 / #85 / #74.
 - Session/device lifecycle production review: **OPEN**, tracked with [Issue #52](https://github.com/aschles22/jinglebuddy/issues/52). Child-device research on #59 is closed; remaining implementation is on #122/#123/#124/#149.

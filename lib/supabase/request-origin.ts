@@ -1,3 +1,4 @@
+import { getDevExtraOrigins } from "@/lib/dev-origins";
 import { getConfiguredSiteUrl } from "@/lib/supabase/auth-redirect";
 
 const LOCAL_LOOPBACK_ORIGINS = ["http://127.0.0.1:3000", "http://localhost:3000"] as const;
@@ -19,7 +20,7 @@ export type ReadOriginCheck = { ok: true; origin: string | null } | OriginCheckF
 export function getAllowedBrowserOrigins(): string[] {
   const siteUrl = getConfiguredSiteUrl();
   if (process.env.NODE_ENV === "production") return [siteUrl.origin];
-  return [...new Set([siteUrl.origin, ...LOCAL_LOOPBACK_ORIGINS])];
+  return [...new Set([siteUrl.origin, ...LOCAL_LOOPBACK_ORIGINS, ...getDevExtraOrigins()])];
 }
 
 export function checkMutationOrigin(

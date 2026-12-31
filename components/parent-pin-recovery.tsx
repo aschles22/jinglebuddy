@@ -24,7 +24,11 @@ async function post(path: string, body: Record<string, string>) {
     cache: "no-store",
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "The request could not be completed.");
+  if (!response.ok) {
+    const error = new Error(typeof data.error === "string" ? data.error : "The request could not be completed.");
+    Object.assign(error, { status: response.status, code: data.code });
+    throw error;
+  }
   return data;
 }
 
@@ -44,6 +48,8 @@ export function ParentPinRecovery({ initialMode = "request" }: { initialMode?: "
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(0);
+  const [stepUpPin, setStepUpPin] = useState("");
+  const [pendingApproveId, setPendingApproveId] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -127,7 +133,13 @@ export function ParentPinRecovery({ initialMode = "request" }: { initialMode?: "
     setError("");
     setMessage("");
     try { await action(); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Recovery is temporarily unavailable."); }
+    catch (cause) {
+      const code = typeof cause === "object" && cause !== null && "code" in cause
+        ? (cause as { code?: string }).code
+        : undefined;
+      if (code === "step_up_required") setError("Enter the parent PIN to approve recovery.");
+      else setError(cause instanceof Error ? cause.message : "Recovery is temporarily unavailable.");
+    }
     finally { setBusy(false); }
   }
 
@@ -146,7 +158,30 @@ export function ParentPinRecovery({ initialMode = "request" }: { initialMode?: "
 
   function approve(id: string) {
     void run(async () => {
-      await post("/api/parent/pin/recovery/approve", { householdId, requestId: id });
+      try {
+        await post("/api/parent/pin/recovery/approve", { householdId, requestId: id });
+      } catch (cause) {
+        const code = typeof cause === "object" && cause !== null && "code" in cause
+          ? (cause as { code?: string }).code
+          : undefined;
+        if (code === "step_up_required") {
+          setPendingApproveId(id);
+        }
+        throw cause;
+      }
+      setPendingApproveId("");
+      setMessage("Approval recorded. Return to the device that started recovery to choose the replacement PIN.");
+      await poll();
+    });
+  }
+
+  function verifyPinAndApprove() {
+    if (!pendingApproveId) return;
+    void run(async () => {
+      await post("/api/parent/pin/verify", { householdId, pin: stepUpPin });
+      setStepUpPin("");
+      await post("/api/parent/pin/recovery/approve", { householdId, requestId: pendingApproveId });
+      setPendingApproveId("");
       setMessage("Approval recorded. Return to the device that started recovery to choose the replacement PIN.");
       await poll();
     });
@@ -266,6 +301,13 @@ export function ParentPinRecovery({ initialMode = "request" }: { initialMode?: "
                 </li>
               ))}
             </ul>
+          )}
+          {pendingApproveId && (
+            <div className="mt-4 space-y-2">
+              <label className="block font-semibold" htmlFor="recovery-step-up-pin">Parent PIN</label>
+              <input id="recovery-step-up-pin" className={inputClass} type="password" inputMode="numeric" autoComplete="off" maxLength={12} value={stepUpPin} onChange={(event) => setStepUpPin(event.target.value.replace(/\D/g, ""))} />
+              <button type="button" className={buttonClass} disabled={busy || !/^\d{6,12}$/.test(stepUpPin)} onClick={verifyPinAndApprove}>Verify PIN and approve</button>
+            </div>
           )}
         </section>
       )}

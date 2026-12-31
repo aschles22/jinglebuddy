@@ -29,8 +29,10 @@ These endpoints authenticate with cookies (`jb_as`, Supabase Auth cookies, `jb_d
 - `POST /api/devices/pairing-request`
 - `POST /api/devices/pairing-claim`
 - `POST /api/parent/devices/pairing-approve`
+- `POST /api/parent/devices/pairing-preview`
 - `POST /api/parent/devices/kid-pairing-preview`
 - `POST /api/parent/devices/kid-pairing-approve`
+- `POST /api/parent/notifications/read`
 - `POST /api/parent/devices/pairing-cancel`
 - `POST /api/parent/devices/rename`
 - `POST /api/parent/devices/revoke`
@@ -54,6 +56,7 @@ Reads that reject a present-but-wrong Origin, while still allowing a missing Ori
 - `GET /api/parent/missions`
 - `GET /api/parent/devices`
 - `GET /api/parent/pin/status`
+- `GET /api/parent/notifications`
 
 ## Tests
 

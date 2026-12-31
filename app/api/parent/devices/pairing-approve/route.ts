@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { checkMutationOrigin } from "@/lib/supabase/request-origin";
 import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
-import { approveDevicePairingRequest } from "@/lib/supabase/device-pairing-registry";
+import { approveDevicePairingRequest, previewDevicePairingRequest } from "@/lib/supabase/device-pairing-registry";
+import { recordHouseholdSecurityEvent } from "@/lib/supabase/household-notifications";
+import { enforceParentStepUpIfRequired, parentStepUpRequiredResponse } from "@/lib/supabase/parent-step-up-policy";
 import { readAdultSessionKeyFromCookies } from "@/lib/supabase/session-lifecycle";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
@@ -82,8 +84,27 @@ export async function POST(request: Request) {
         ),
       );
     }
+    if (!(await enforceParentStepUpIfRequired("approveParentDevice", context.householdId))) {
+      return parentStepUpRequiredResponse();
+    }
 
     const service = createSupabaseServiceRoleClient();
+    const preview = await previewDevicePairingRequest(
+      service,
+      context.userId,
+      sessionKey,
+      context.householdId,
+      body.requestId,
+      body.token,
+    );
+    if (!preview || preview.intendedMode !== "parent") {
+      return privateAuthResponse(
+        NextResponse.json(
+          { error: "This approval path is only for parent devices." },
+          { status: 409 },
+        ),
+      );
+    }
     const ok = await approveDevicePairingRequest(
       service,
       context.userId,
@@ -101,6 +122,12 @@ export async function POST(request: Request) {
       );
     }
 
+    await recordHouseholdSecurityEvent(service, {
+      householdId: context.householdId,
+      actorUserId: context.userId,
+      eventType: "pairing_approved",
+      summary: `Parent device pairing approved${preview.displayName ? `: ${preview.displayName}` : ""}.`,
+    });
     return privateAuthResponse(NextResponse.json({ approved: true }));
   } catch {
     return privateAuthResponse(

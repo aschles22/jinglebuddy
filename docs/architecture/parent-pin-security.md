@@ -1,6 +1,6 @@
 # Parent PIN security (Issue #75 Slice 5)
 
-**Status:** PIN establishment, step-up verification, Parent home UI, and trusted-device recovery are implemented locally with synthetic data. Push/email notification delivery is not included. Support-assisted recovery remains documentation-only. No hosted changes. PIN verification is not currently enforced on ordinary parent operations; `validateParentStepUpForHousehold()` has no callers. Which operations require step-up remains a founder decision on Issue #135.
+**Status:** PIN establishment, step-up verification, Parent home UI, and trusted-device recovery are implemented locally with synthetic data. Founder-approved sensitive operations require a fresh 5-minute PIN step-up. Local DEV security emails go to Mailpit; real delivery stays gated on #80. Support-assisted recovery remains documentation-only. No hosted changes.
 
 ## Trust model
 

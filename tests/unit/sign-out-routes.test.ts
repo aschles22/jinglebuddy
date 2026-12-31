@@ -18,7 +18,15 @@ vi.mock("../../lib/supabase/session-lifecycle", () => ({
 
 vi.mock("../../lib/supabase/device-credentials", () => ({
   clearDeviceCredentialCookie: vi.fn().mockResolvedValue(undefined),
+  readDeviceCredentialFromCookies: vi.fn(),
   revokeAllHouseholdDevicesForCaller: vi.fn(),
+}));
+vi.mock("../../lib/supabase/device-credential-registry", () => ({
+  validateParentDeviceCredentialViaServiceStrict: vi.fn(),
+}));
+vi.mock("../../lib/supabase/parent-step-up-policy", () => ({
+  enforceParentStepUpIfRequired: vi.fn(async () => true),
+  parentStepUpRequiredResponse: vi.fn(),
 }));
 
 import { POST as signOut } from "../../app/api/auth/sign-out/route";
@@ -35,8 +43,10 @@ import {
 } from "../../lib/supabase/session-lifecycle";
 import {
   clearDeviceCredentialCookie,
+  readDeviceCredentialFromCookies,
   revokeAllHouseholdDevicesForCaller,
 } from "../../lib/supabase/device-credentials";
+import { validateParentDeviceCredentialViaServiceStrict } from "../../lib/supabase/device-credential-registry";
 
 const origin = "http://localhost:3000";
 const userId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
@@ -133,6 +143,11 @@ describe("POST /api/auth/sign-out-everywhere (global)", () => {
     } as never);
     vi.mocked(createSupabaseServiceRoleClient).mockReturnValue({} as never);
     vi.mocked(readAdultSessionKeyFromCookies).mockResolvedValue(sessionKey);
+    vi.mocked(readDeviceCredentialFromCookies).mockResolvedValue("device-credential-long-enough");
+    vi.mocked(validateParentDeviceCredentialViaServiceStrict).mockResolvedValue({
+      deviceId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+      householdId: "11111111-1111-4111-8111-111111111111",
+    });
     vi.mocked(revokeAllHouseholdDevicesForCaller).mockResolvedValue(2);
     vi.mocked(revokeAllAdultSessions).mockResolvedValue(3);
 
@@ -159,6 +174,11 @@ describe("POST /api/auth/sign-out-everywhere (global)", () => {
     } as never);
     vi.mocked(createSupabaseServiceRoleClient).mockReturnValue({} as never);
     vi.mocked(readAdultSessionKeyFromCookies).mockResolvedValue(sessionKey);
+    vi.mocked(readDeviceCredentialFromCookies).mockResolvedValue("device-credential-long-enough");
+    vi.mocked(validateParentDeviceCredentialViaServiceStrict).mockResolvedValue({
+      deviceId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+      householdId: "11111111-1111-4111-8111-111111111111",
+    });
     vi.mocked(revokeAllHouseholdDevicesForCaller).mockResolvedValue(null);
 
     const res = await signOutEverywhere(post("/api/auth/sign-out-everywhere"));

@@ -12,8 +12,11 @@ import {
 } from "@/lib/supabase/session-lifecycle";
 import {
   clearDeviceCredentialCookie,
+  readDeviceCredentialFromCookies,
   revokeAllHouseholdDevicesForCaller,
 } from "@/lib/supabase/device-credentials";
+import { validateParentDeviceCredentialViaServiceStrict } from "@/lib/supabase/device-credential-registry";
+import { enforceParentStepUpIfRequired, parentStepUpRequiredResponse } from "@/lib/supabase/parent-step-up-policy";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +53,22 @@ export async function POST(request: Request) {
     }
 
     const service = createSupabaseServiceRoleClient();
+    const rawDeviceCredential = await readDeviceCredentialFromCookies();
+    const parentDevice = rawDeviceCredential
+      ? await validateParentDeviceCredentialViaServiceStrict(service, rawDeviceCredential)
+      : null;
+    if (!parentDevice) {
+      return privateAuthResponse(
+        NextResponse.json(
+          { error: "Parent authorization context could not be verified." },
+          { status: 403 },
+        ),
+      );
+    }
+    if (!(await enforceParentStepUpIfRequired("signOutEverywhere", parentDevice.householdId))) {
+      return parentStepUpRequiredResponse();
+    }
+
     const devicesRevoked = await revokeAllHouseholdDevicesForCaller(
       service,
       userData.user.id,

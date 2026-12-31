@@ -1,3 +1,5 @@
+import { getDevExtraOrigins } from "@/lib/dev-origins";
+
 const DEFAULT_AFTER_SIGN_IN = "/parent";
 
 export function safeInternalPath(value: string | null | undefined): string {
@@ -40,7 +42,7 @@ export function getSafeCallbackOrigin(requestUrl: URL): URL | null {
   const siteUrl = getConfiguredSiteUrl();
   const allowedOrigins = process.env.NODE_ENV === "production"
     ? [siteUrl.origin]
-    : [siteUrl.origin, "http://127.0.0.1:3000", "http://localhost:3000"];
+    : [siteUrl.origin, "http://127.0.0.1:3000", "http://localhost:3000", ...getDevExtraOrigins()];
   return allowedOrigins.includes(requestUrl.origin) ? new URL(requestUrl.origin) : null;
 }
 
@@ -55,9 +57,16 @@ export function getSafeCallbackOriginFromRequest(request: Request): URL | null {
   const host = request.headers.get("host")?.trim() ?? "";
   if (!HOST_HEADER_PATTERN.test(host)) return null;
 
-  const protocol = process.env.NODE_ENV === "production" ? "https" : "http";
   try {
-    return getSafeCallbackOrigin(new URL(`${protocol}://${host}`));
+    if (process.env.NODE_ENV === "production") {
+      return getSafeCallbackOrigin(new URL(`https://${host}`));
+    }
+
+    // Local HTTPS tunnels are allowlisted explicitly. Prefer that HTTPS origin
+    // for the matching Host; keep loopback callbacks on http.
+    const httpsOrigin = getSafeCallbackOrigin(new URL(`https://${host}`));
+    if (httpsOrigin) return httpsOrigin;
+    return getSafeCallbackOrigin(new URL(`http://${host}`));
   } catch {
     return null;
   }

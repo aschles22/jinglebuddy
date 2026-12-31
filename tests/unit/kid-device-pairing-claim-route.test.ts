@@ -21,6 +21,9 @@ vi.mock("@/lib/supabase/device-credentials", () => ({
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServiceRoleClient: mocks.createSupabaseServiceRoleClient,
 }));
+vi.mock("@/lib/supabase/household-notifications", () => ({
+  recordHouseholdSecurityEvent: vi.fn(),
+}));
 
 import { POST } from "@/app/api/kid/pairing-claim/route";
 

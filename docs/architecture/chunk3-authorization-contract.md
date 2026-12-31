@@ -1,6 +1,6 @@
 # Chunk 3 authorization contract
 
-**Status:** Local/DEV contract for household, mission, and device operations. Not production authorization. PIN step-up remains undecided on [Issue #135](https://github.com/aschles22/jinglebuddy/issues/135).
+**Status:** Local/DEV contract for household, mission, and device operations. Not production authorization. Founder-approved PIN step-up is enforced for the designated sensitive operations.
 
 ## Distinctions
 
@@ -9,11 +9,11 @@
 | Adult authentication | Verified adult identity and application session |
 | Household membership | Active membership in the target household |
 | Device trust | Valid household-linked device credential of the required mode |
-| PIN step-up | Short-lived PIN verification. Not enforced until #135 is decided |
+| PIN step-up | Short-lived 5-minute PIN verification on founder-approved sensitive operations |
 
 `service_role` bypasses RLS. Application checks on these routes are the security boundary. Client identifiers are selectors only.
 
-Enforcement of PIN step-up is a one-line policy change in `lib/supabase/parent-step-up-policy.ts`. All flags are currently `false`.
+Enforcement of PIN step-up is configured in `lib/supabase/parent-step-up-policy.ts`. See the [action matrix](parent-pin-step-up-action-matrix.md).
 
 ## Protected operations
 
@@ -23,13 +23,16 @@ Enforcement of PIN step-up is a one-line policy change in `lib/supabase/parent-s
 | `GET /api/parent/household-context` | Adult session | Active membership | Not required | No | Selector is untrusted |
 | `GET /api/parent/devices` | Adult + membership | Verified household | Trusted parent device | No | Inventory has no credentials |
 | `POST /api/devices/pairing-request` | Unpaired browser | None yet | None | No | Creates short-lived request |
-| `POST /api/parent/devices/pairing-approve` | Adult + membership | Verified household | Trusted parent device | TBD | Parent-device path may approve parent or kid requests |
+| `POST /api/parent/devices/pairing-approve` | Adult + membership | Verified household | Trusted parent device | Yes | Parent-device path rejects kid-mode requests |
+| `POST /api/parent/devices/pairing-preview` | Adult + membership | Verified household | Trusted parent device | No | Returns server-recorded name/mode; no secrets |
 | `POST /api/parent/devices/kid-pairing-preview` | Adult + membership | Verified household | Trusted parent device | No | Returns server-recorded name/mode; no secrets |
-| `POST /api/parent/devices/kid-pairing-approve` | Adult + membership | Verified household | Trusted parent device | TBD | Rejects parent-mode requests |
-| `POST /api/parent/devices/pairing-cancel` | Adult + membership | Verified household | Trusted parent device | TBD | |
+| `POST /api/parent/devices/kid-pairing-approve` | Adult + membership | Verified household | Trusted parent device | Yes | Rejects parent-mode requests |
+| `POST /api/parent/devices/pairing-cancel` | Adult + membership | Verified household | Trusted parent device | No | |
+| `GET /api/parent/notifications` | Adult + membership | Verified household | Trusted parent device | No | Household-scoped in-app list |
+| `POST /api/parent/notifications/read` | Adult + membership | Verified household | Trusted parent device | No | Marks one notification read |
 | `POST /api/devices/pairing-claim` | Pairing token holder | Bound at approval | None yet | No | Single-use claim |
 | `POST /api/parent/devices/rename` | Adult + membership | Verified household | Trusted parent device | TBD | Parent or kid device in household |
-| `POST /api/parent/devices/revoke` | Adult + membership | Verified household | Trusted parent device | TBD | Immediate invalidation |
+| `POST /api/parent/devices/revoke` | Adult + membership | Verified household | Trusted parent device | Yes | Immediate invalidation |
 | `GET /api/parent/pin/status` | Adult + membership | Verified household | Trusted parent device | No | Boolean only |
 | `POST /api/parent/pin/establish` | Adult + membership | Verified household | Trusted parent device | No | One-time establishment |
 | `POST /api/parent/pin/verify` | Adult + membership | Verified household | Trusted parent device | N/A | Creates step-up |
@@ -38,7 +41,7 @@ Enforcement of PIN step-up is a one-line policy change in `lib/supabase/parent-s
 | `POST /api/parent/missions` | Adult + membership | Verified household | Trusted parent device | TBD | Create |
 | `POST /api/parent/missions/edit` | Adult + membership | Verified household | Trusted parent device | TBD | Title/note/points |
 | `POST /api/parent/missions/assign` | Adult + membership | Verified household | Trusted parent device | TBD | Child must belong to household |
-| `POST /api/parent/missions/review` | Adult + membership | Verified household | Trusted parent device | TBD | Atomic approve+ledger or redo |
+| `POST /api/parent/missions/review` | Adult + membership | Verified household | Trusted parent device | Yes on approve; No on redo | Atomic approve+ledger or redo |
 | `POST /api/kid/pairing-request` | Unpaired kid browser | None yet | None | No | Mode fixed to kid |
 | `POST /api/kid/pairing-claim` | Kid pairing token | Bound at approval | None yet | No | Rejects parent-mode tokens |
 | `POST /api/kid/device-context` | Kid device credential | Device household | Kid or returning device | No | Updates last seen |
@@ -64,6 +67,6 @@ Enforcement of PIN step-up is a one-line policy change in `lib/supabase/parent-s
 
 ## Outstanding founder decisions
 
-- Which parent operations require PIN step-up (#135).
-- QR camera-scanning dependency (#149). Non-camera fallback is implemented.
-- Notification delivery channel for pairing/revocation (#122). No provider is selected.
+- Real security-email delivery remains gated on #80. Local DEV uses Mailpit.
+- Push notifications remain out of scope.
+- Production HTTPS, cookie, and independent review gates remain open.

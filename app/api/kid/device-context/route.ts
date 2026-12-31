@@ -1,7 +1,12 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { checkMutationOrigin } from "@/lib/supabase/request-origin";
-import { validateReturningDeviceCredential } from "@/lib/supabase/device-credentials";
+import {
+  readDeviceCredentialFromCookies,
+  validateReturningDeviceCredential,
+} from "@/lib/supabase/device-credentials";
+import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -21,20 +26,40 @@ export async function POST(request: Request) {
 
   try {
     const device = await validateReturningDeviceCredential();
-    if (!device) {
+    if (device) {
       return privateAuthResponse(
-        NextResponse.json(
-          { error: "Device is not linked or credential is invalid." },
-          { status: 401 },
-        ),
+        NextResponse.json({
+          deviceId: device.deviceId,
+          householdId: device.householdId,
+        }),
       );
     }
 
+    const raw = await readDeviceCredentialFromCookies();
+    if (raw) {
+      const hash = `\\x${createHash("sha256").update(raw, "utf8").digest("hex")}`;
+      const { data } = await createSupabaseServiceRoleClient().rpc(
+        "inspect_kid_device_credential_status",
+        { p_credential_hash: hash },
+      );
+      if (data === "revoked") {
+        return privateAuthResponse(
+          NextResponse.json(
+            {
+              disconnected: true,
+              error: "This device was disconnected.",
+            },
+            { status: 401 },
+          ),
+        );
+      }
+    }
+
     return privateAuthResponse(
-      NextResponse.json({
-        deviceId: device.deviceId,
-        householdId: device.householdId,
-      }),
+      NextResponse.json(
+        { error: "Device is not linked or credential is invalid." },
+        { status: 401 },
+      ),
     );
   } catch {
     return privateAuthResponse(

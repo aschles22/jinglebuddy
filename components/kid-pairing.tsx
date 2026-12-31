@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PairingQr } from "@/components/pairing-qr";
+import { buildPairingApprovalUrl, pairingConfirmationCode } from "@/lib/pairing-link";
 
 const field = "w-full rounded-lg border border-stone-400 bg-white px-3 py-2";
 const button = "rounded-lg bg-landing-cranberry px-4 py-2 font-semibold text-white disabled:opacity-50";
@@ -22,15 +23,20 @@ export function KidPairing() {
   const [displayName, setDisplayName] = useState("Kid device");
   const [pairing, setPairing] = useState<{ requestId: string; token: string; expiresAt: string } | null>(null);
   const [paired, setPaired] = useState(false);
+  const [disconnected, setDisconnected] = useState(false);
+  const [repairing, setRepairing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [now, setNow] = useState(() => Date.now());
+  const [copied, setCopied] = useState("");
 
   useEffect(() => {
     void fetch("/api/kid/device-context", { method: "POST", cache: "no-store" })
-      .then((response) => {
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
         if (response.ok) setPaired(true);
+        else if (data.disconnected === true) setDisconnected(true);
       })
       .catch(() => undefined);
   }, []);
@@ -40,6 +46,15 @@ export function KidPairing() {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [pairing]);
+
+  async function copy(label: string, value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(`${label} copied.`);
+    } catch {
+      setCopied(`Could not copy ${label.toLowerCase()}. Select the text and copy it yourself.`);
+    }
+  }
 
   async function requestPairing() {
     setBusy(true);
@@ -57,7 +72,7 @@ export function KidPairing() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not create pairing request");
       setPairing({ requestId: data.requestId, token: data.token, expiresAt: data.expiresAt });
-      setMessage("Show this to a grown-up on a trusted parent device so they can approve it.");
+      setMessage("Ask a grown-up to scan this code with their trusted parent device camera, or copy the pairing link.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Pairing request failed");
     } finally {
@@ -86,6 +101,16 @@ export function KidPairing() {
     }
   }
 
+  if (disconnected && !repairing) {
+    return (
+      <section className="mx-auto max-w-md rounded-xl border border-landing-gold bg-white/90 p-5 text-left">
+        <h2 className="text-xl font-semibold text-landing-pine">This device was disconnected</h2>
+        <p className="mt-2 text-sm">A grown-up removed this Kid Mode device. The old credential stays invalid. Start a new pairing request, then ask a grown-up on a trusted parent device to approve it.</p>
+        <button type="button" className={button + " mt-4"} onClick={() => setRepairing(true)}>Start a new pairing request</button>
+      </section>
+    );
+  }
+
   if (paired) {
     return (
       <section className="mx-auto max-w-md rounded-xl border border-landing-gold bg-white/90 p-5 text-left">
@@ -96,30 +121,41 @@ export function KidPairing() {
   }
 
   const pairingUrl = pairing
-    ? `${window.location.origin}/parent?kidRequestId=${encodeURIComponent(pairing.requestId)}&kidToken=${encodeURIComponent(pairing.token)}`
+    ? buildPairingApprovalUrl(window.location.origin, {
+      mode: "kid",
+      requestId: pairing.requestId,
+      token: pairing.token,
+    })
     : "";
   const expired = pairing ? Date.parse(pairing.expiresAt) <= now : false;
+  const confirmation = pairing ? pairingConfirmationCode(pairing.requestId) : "";
 
   return (
     <section className="mx-auto max-w-md rounded-xl border border-landing-gold bg-white/90 p-5 text-left">
-      <h2 className="text-xl font-semibold text-landing-pine">Pair this device</h2>
-      <p className="mt-2 text-sm">Ask a grown-up to approve this device from their parent app. The request expires in 5 minutes.</p>
+      <h2 className="text-xl font-semibold text-landing-pine">{disconnected ? "Pair this device again" : "Pair this device"}</h2>
+      {disconnected && <p className="mt-2 text-sm">This device was disconnected. A new request still needs approval from a trusted parent device and a fresh parent PIN check.</p>}
+      <p className="mt-2 text-sm">Ask a grown-up to open the camera on a trusted parent device and scan this code. The request expires in 5 minutes. JingleBuddy does not use the camera on this screen.</p>
       <label className="mt-4 block font-semibold" htmlFor="kid-device-name">Device name</label>
       <input id="kid-device-name" className={field + " mt-1"} maxLength={80} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
       <button type="button" className={button + " mt-4"} disabled={busy} onClick={requestPairing}>Create pairing request</button>
       {pairing && (
         <div className="mt-4 space-y-3 rounded-lg border border-stone-200 p-3">
           <PairingQr value={pairingUrl} />
-          <p className="font-semibold">Request ID (show this to a grown-up)</p>
+          <p className="font-semibold">Confirmation code</p>
+          <p className="text-2xl tracking-widest" aria-live="polite">{confirmation}</p>
+          <p className="text-sm text-stone-600">The grown-up should see the same code on their approval screen.</p>
+          <button type="button" className={quiet} onClick={() => void copy("Pairing link", pairingUrl)}>Copy pairing link</button>
+          <p className="font-semibold">Request ID (fallback)</p>
           <input readOnly className={field} value={pairing.requestId} />
-          <button type="button" className={quiet} onClick={() => void navigator.clipboard.writeText(pairing.requestId)}>Copy request ID</button>
-          <p className="font-semibold">One-time pairing token</p>
+          <button type="button" className={quiet} onClick={() => void copy("Request ID", pairing.requestId)}>Copy request ID</button>
+          <p className="font-semibold">One-time pairing token (fallback)</p>
           <input readOnly className={field} value={pairing.token} />
-          <button type="button" className={quiet} onClick={() => void navigator.clipboard.writeText(pairing.token)}>Copy pairing token</button>
+          <button type="button" className={quiet} onClick={() => void copy("Pairing token", pairing.token)}>Copy pairing token</button>
           <p className="text-xs text-stone-500">
             {expired ? "This request has expired. Create a new one." : `Expires ${new Date(pairing.expiresAt).toLocaleTimeString()}`}
           </p>
           <p className="break-all text-xs text-stone-600">Pairing link: {pairingUrl}</p>
+          {copied && <p role="status" className="text-sm">{copied}</p>}
           <button type="button" className={button} disabled={busy || expired} onClick={claim}>Check if approved</button>
         </div>
       )}

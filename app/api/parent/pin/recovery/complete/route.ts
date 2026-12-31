@@ -9,6 +9,7 @@ import {
   clearParentPinRecoveryCookie,
 } from "@/lib/supabase/parent-pin-recovery";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { recordHouseholdSecurityEvent } from "@/lib/supabase/household-notifications";
 
 export const dynamic = "force-dynamic";
 const MAX_BODY_BYTES = 1024;
@@ -81,6 +82,13 @@ export async function POST(request: Request) {
 
     await clearParentPinRecoveryCookie();
     await clearParentStepUpCookie();
+    await recordHouseholdSecurityEvent(service, {
+      householdId: context.householdId,
+      actorUserId: context.userId,
+      deviceId: context.deviceId,
+      eventType: "pin_recovery_completed",
+      summary: "Parent PIN recovery was completed.",
+    });
     return privateAuthResponse(NextResponse.json({ configured: true, recovered: true }));
   } catch {
     return privateAuthResponse(NextResponse.json({ error: "PIN recovery is temporarily unavailable." }, { status: 503 }));

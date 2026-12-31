@@ -4,6 +4,7 @@ import { checkMutationOrigin } from "@/lib/supabase/request-origin";
 import { claimDevicePairingRequest, revokeDeviceAfterFailedClaim } from "@/lib/supabase/device-pairing-registry";
 import { writeDeviceCredentialCookie } from "@/lib/supabase/device-credentials";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { recordHouseholdSecurityEvent } from "@/lib/supabase/household-notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,15 @@ export async function POST(request: Request) {
       if (!revoked) throw new Error("Claim compensation failed; credential must be treated as unavailable.");
       throw new Error("Device credential cookie could not be written.");
     }
+
+    await recordHouseholdSecurityEvent(service, {
+      householdId: claimed.householdId,
+      deviceId: claimed.deviceId,
+      eventType: "device_paired",
+      summary: claimed.intendedMode === "kid"
+        ? "A child device was paired to the household."
+        : "A parent device was paired to the household.",
+    });
 
     return privateAuthResponse(
       NextResponse.json({

@@ -160,6 +160,10 @@ try {
   // PIN setup resolves the device through the ordinary parent credential check.
   const pin = await first.post("/api/parent/pin/establish", { householdId: SEED.householdId, pin: "246802" });
   assert.equal(pin.status, 201, "first device passes ordinary validation");
+  assert.equal((await first.post("/api/parent/devices/pairing-approve", {
+    householdId: SEED.householdId, requestId: "00000000-0000-4000-8000-000000000099", token: "token-value-long-enough",
+  })).status, 403, "pairing approval requires a fresh PIN step-up");
+  assert.equal((await first.post("/api/parent/pin/verify", { householdId: SEED.householdId, pin: "246802" })).status, 200, "PIN step-up established");
 
   // Second profile: normal request, approval and claim.
   const second = profile();
@@ -171,6 +175,10 @@ try {
   assert.equal((await first.post("/api/parent/devices/pairing-approve", approval)).status, 200, "approved");
   const claimed = await second.post("/api/devices/pairing-claim", { token: two.token });
   assert.equal(claimed.status, 200, "second claim");
+  const notices = await (await first.fetch(`/api/parent/notifications?householdId=${SEED.householdId}`)).json();
+  assert.ok(notices.notifications?.some((item) => item.eventType === "device_paired"), "pairing event recorded");
+  const mail = await (await fetch(`${MAIL}/api/v1/messages`)).json();
+  assert.ok((mail.messages ?? []).some((item) => String(item.Subject ?? item.subject ?? "").includes("device was paired")), "pairing email reached Mailpit");
   const { deviceId: secondDeviceId } = await claimed.json();
 
   const inventory = await (await first.fetch(`/api/parent/devices?householdId=${SEED.householdId}`)).json();
@@ -186,6 +194,8 @@ try {
   assert.equal((await first.post("/api/parent/pin/recovery/approve", decision)).status, 409, "no self-approval");
   const pending = await (await second.fetch(`/api/parent/pin/recovery/requests?householdId=${householdId}`)).json();
   assert.ok(pending.requests?.some((request) => request.requestId === requestId), "second device sees the request");
+  assert.equal((await second.post("/api/parent/pin/recovery/approve", decision)).status, 403, "recovery approval requires PIN step-up");
+  assert.equal((await second.post("/api/parent/pin/verify", { householdId, pin: "246802" })).status, 200, "second device PIN step-up");
   assert.equal((await second.post("/api/parent/pin/recovery/approve", decision)).status, 200, "recovery approved");
   assert.equal((await first.post("/api/parent/pin/recovery/complete", { householdId, pin: "864209" })).status, 200, "PIN replaced");
   assert.equal((await first.post("/api/parent/pin/verify", { householdId, pin: "864209" })).status, 200, "new PIN works");
