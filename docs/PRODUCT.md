@@ -48,6 +48,7 @@ The wishlist, Santa tracker, offline sync, payments, relative sharing, and advan
   | Espresso ink | `#2C221B` | Body text |
 
 - Text on cream uses espresso ink or pine green. Avoid pure black or white backgrounds and flashing animation.
+- Shared brand, separate experiences: grown-up pages and Kid Mode are a matched pair, like the two homepage gifts, but keep distinct looks. Do not restyle Kid Mode to match the grown-up header and cards, or the reverse. Green gift identifies For Grown-Ups; cranberry gift identifies Kid Mode.
 - Friendly, simple child-facing language and clear parent-facing explanations.
 - Celebrate effort and kindness. Never use shame, punishment, coercive streaks, fake urgency, or claims that Santa is watching children.
 - Support keyboard navigation, readable contrast, and reduced motion.
