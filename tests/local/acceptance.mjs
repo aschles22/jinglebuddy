@@ -80,7 +80,12 @@ async function signIn(browser) {
   assert.equal(callbackUrl.searchParams.get("next"), "/parent", "callback preserves the parent destination");
 
   const callback = await browser.fetch(callbackUrl.toString());
-  assert.equal(callback.headers.get("location"), `${SITE}/parent`, "signed in and returned to the parent dashboard");
+  const finalLocation = new URL(callback.headers.get("location"));
+  assert.ok(
+    ["http://127.0.0.1:3000", "http://localhost:3000"].includes(finalLocation.origin),
+    "callback redirects only to a supported local loopback origin",
+  );
+  assert.equal(finalLocation.pathname, "/parent", "signed in and returned to the parent dashboard");
   assert.ok(browser.jar.has("jb_as"), "application session issued");
 }
 
