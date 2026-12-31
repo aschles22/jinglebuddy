@@ -15,11 +15,22 @@ type ParentDevice = {
 
 type PairingRequest = { requestId: string; token: string; expiresAt: string };
 
+type Mission = {
+  id: string;
+  title: string;
+  note: string | null;
+  points: number;
+  assigned_child_id: string | null;
+  created_at: string;
+};
+
+type Child = { id: string; nickname: string };
+
 const field = "w-full rounded-lg border border-stone-400 bg-white px-3 py-2";
 const button = "rounded-lg bg-landing-pine px-4 py-2 font-semibold text-landing-cream disabled:opacity-50";
 const quiet = "rounded-lg border border-landing-gold bg-white px-4 py-2 font-semibold disabled:opacity-50";
 
-async function postJson(path: string, body: Record<string, string>) {
+async function postJson(path: string, body: Record<string, unknown>) {
   const response = await fetch(path, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -70,6 +81,13 @@ export function ParentApplication({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
+  const [missions, setMissions] = useState<Mission[]>([]);
+  const [children, setChildren] = useState<Child[]>([]);
+  const [newTitle, setNewTitle] = useState("");
+  const [newPoints, setNewPoints] = useState("15");
+  const [assignMissionId, setAssignMissionId] = useState("");
+  const [assignChildId, setAssignChildId] = useState("");
+
   const refreshDevices = useCallback(async () => {
     if (!pairedHouseholdId) return;
     const response = await fetch(
@@ -83,6 +101,18 @@ export function ParentApplication({
       : []);
   }, [pairedHouseholdId]);
 
+  const refreshMissions = useCallback(async () => {
+    if (!pairedHouseholdId) return;
+    const response = await fetch(
+      `/api/parent/missions?householdId=${encodeURIComponent(pairedHouseholdId)}`,
+      { cache: "no-store" },
+    );
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Missions unavailable.");
+    setMissions(Array.isArray(data.missions) ? data.missions : []);
+    setChildren(Array.isArray(data.children) ? data.children : []);
+  }, [pairedHouseholdId]);
+
   useEffect(() => {
     if (!pairedHouseholdId) return;
     let active = true;
@@ -90,12 +120,13 @@ export function ParentApplication({
       void refreshDevices().catch((cause) => {
         if (active) setError(cause instanceof Error ? cause.message : "Device inventory is unavailable.");
       });
+      void refreshMissions().catch(() => {});
     }, 0);
     return () => {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [pairedHouseholdId, refreshDevices]);
+  }, [pairedHouseholdId, refreshDevices, refreshMissions]);
 
   async function perform(action: () => Promise<void>) {
     setBusy(true);
@@ -178,6 +209,36 @@ export function ParentApplication({
       });
       await refreshDevices();
       setMessage("Device access revoked.");
+    });
+  }
+
+  function createMission() {
+    if (!pairedHouseholdId || !newTitle.trim()) return;
+    void perform(async () => {
+      await postJson("/api/parent/missions", {
+        householdId: pairedHouseholdId,
+        title: newTitle.trim(),
+        points: Number(newPoints) || 15,
+      });
+      setNewTitle("");
+      setNewPoints("15");
+      await refreshMissions();
+      setMessage("Mission created.");
+    });
+  }
+
+  function assignMission() {
+    if (!pairedHouseholdId || !assignMissionId || !assignChildId) return;
+    void perform(async () => {
+      await postJson("/api/parent/missions/assign", {
+        householdId: pairedHouseholdId,
+        missionId: assignMissionId,
+        childId: assignChildId,
+      });
+      setAssignMissionId("");
+      setAssignChildId("");
+      await refreshMissions();
+      setMessage("Mission assigned.");
     });
   }
 
@@ -292,15 +353,48 @@ export function ParentApplication({
             <p className="mt-2">If you need to recover the parent PIN, use the trusted-device approval process.</p>
             <Link className="mt-3 inline-block underline" href="/parent/recovery">Recover parent PIN</Link>
           </section>
+
+          <section className="rounded-xl border border-stone-300 bg-white p-5">
+            <h2 className="text-xl font-semibold text-landing-pine">Mission management</h2>
+            <p className="mt-2 text-sm text-stone-600">Create and assign real household missions. Submissions and approval are handled through the server endpoints.</p>
+            <div className="mt-4 space-y-3">
+              <label className="block font-semibold" htmlFor="mission-title">New mission title</label>
+              <input id="mission-title" className={field} value={newTitle} onChange={(e) => setNewTitle(e.target.value)} maxLength={120} />
+              <label className="block font-semibold" htmlFor="mission-points">Points</label>
+              <input id="mission-points" className={field} type="number" min={1} max={100} value={newPoints} onChange={(e) => setNewPoints(e.target.value)} />
+              <button type="button" className={button} disabled={busy || !newTitle.trim()} onClick={createMission}>Create mission</button>
+            </div>
+            {missions.length > 0 && children.length > 0 && (
+              <div className="mt-6 space-y-3">
+                <h3 className="font-semibold">Assign a mission</h3>
+                <select className={field} value={assignMissionId} onChange={(e) => setAssignMissionId(e.target.value)}>
+                  <option value="">Select mission</option>
+                  {missions.filter((m) => !m.assigned_child_id).map((m) => <option key={m.id} value={m.id}>{m.title} ({m.points} pts)</option>)}
+                </select>
+                <select className={field} value={assignChildId} onChange={(e) => setAssignChildId(e.target.value)}>
+                  <option value="">Select child</option>
+                  {children.map((c) => <option key={c.id} value={c.id}>{c.nickname}</option>)}
+                </select>
+                <button type="button" className={button} disabled={busy || !assignMissionId || !assignChildId} onClick={assignMission}>Assign</button>
+              </div>
+            )}
+            {missions.length > 0 && (
+              <ul className="mt-6 space-y-2">
+                {missions.map((m) => (
+                  <li key={m.id} className="rounded border border-stone-200 p-2 text-sm">
+                    <strong>{m.title}</strong> — {m.points} pts
+                    {m.assigned_child_id ? ` · assigned` : " · unassigned"}
+                    {m.note && <p className="text-stone-600">{m.note}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
       )}
 
       {message && <p role="status" className="mt-5 rounded-lg bg-white p-3 text-landing-pine">{message}</p>}
       {error && <p role="alert" className="mt-5 rounded-lg bg-white p-3 text-landing-cranberry">{error}</p>}
-      <section className="mt-8 rounded-xl bg-white/80 p-4">
-        <h2 className="font-semibold text-landing-pine">Mission management</h2>
-        <p className="mt-1 text-sm text-stone-600">The previous mission dashboard used fictional, browser-local sample data. It has been removed from the authenticated parent surface. Real household mission management will be connected to the operation-specific backend endpoints in the next product slice.</p>
-      </section>
       <p className="mt-6 text-sm text-stone-500">Parent access requires a verified adult account, active household membership, and a paired parent-mode device. Email sign-in alone does not pair a device or grant PIN recovery authority.</p>
     </main>
   );
