@@ -54,11 +54,13 @@ async function pairAndSetPin(page: Page) {
   const requestId = await page.getByLabel("Request ID").inputValue();
   bootstrap("trust-device", requestId);
   await page.getByRole("button", { name: "Check approval and finish pairing" }).click();
+  await page.getByRole("tab", { name: /^Devices/ }).click();
   await expect(page.getByRole("heading", { name: "Trusted parent devices" })).toBeVisible();
   await page.getByLabel("New PIN").fill("246802");
   await page.getByLabel("Confirm PIN").fill("246802");
   await page.getByRole("button", { name: "Save parent PIN" }).click();
   await expect(page.getByText("Parent PIN is set for this adult account.")).toBeVisible();
+  await page.getByRole("tab", { name: /^Missions/ }).click();
 }
 
 async function confirmPinIfAsked(page: Page) {
@@ -80,12 +82,14 @@ async function pairKid(parent: Page, kid: Page) {
   await expect(kid.getByText("Request ID (fallback)")).toBeVisible();
   const kidRequestId = await kid.locator("input[readonly]").nth(0).inputValue();
   const kidToken = await kid.locator("input[readonly]").nth(1).inputValue();
+  await parent.getByRole("tab", { name: /^Devices/ }).click();
   await parent.getByLabel("Child request ID").fill(kidRequestId);
   await parent.getByLabel("Child pairing token").fill(kidToken);
   await parent.getByRole("button", { name: "Review child device" }).click();
   await parent.getByRole("button", { name: "Approve child device" }).click();
   await confirmPinIfAsked(parent);
   await expect(parent.getByText("Child device approved. The child device can now finish pairing.")).toBeVisible();
+  await parent.getByRole("tab", { name: /^Missions/ }).click();
   await kid.getByRole("button", { name: "Check if approved" }).click();
   await expect(kid.getByRole("button", { name: "Snowflake" })).toBeVisible();
 }
@@ -245,6 +249,7 @@ test.describe("parent mission management", () => {
     await second.getByRole("button", { name: "Create pairing request" }).click();
     const secondRequestId = await second.getByLabel("Request ID").inputValue();
     const secondToken = await second.getByLabel("One-time pairing token").inputValue();
+    await first.getByRole("tab", { name: /^Devices/ }).click();
     await first.locator("#approval-request-id").fill(secondRequestId);
     await first.locator("#approval-token").fill(secondToken);
     await first.getByRole("button", { name: "Approve parent device" }).click();
