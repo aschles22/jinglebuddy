@@ -78,6 +78,16 @@ After a reset, clear site data for the hostname you used (`127.0.0.1` or `localh
 
 `npm run test:local` **resets the local database**, then signs in through the mail inbox, pairs two devices, recovers the parent PIN across them and revokes one. Stop `local:dev` first. CI runs it on every pull request.
 
+## Observed issues (local only, not currently reproducing)
+
+These were seen during local development, closed when they stopped reproducing, and kept here so they are not forgotten if they reappear.
+
+| Issue | Symptom | Last observed | Status |
+| --- | --- | --- | --- |
+| [#164](https://github.com/aschles22/jinglebuddy/issues/164) | Magic-link callback reached `/auth/callback` then redirected to `/sign-in?error=unavailable` (`registerAdultSession` returned null). | 2026-12-30 | Not reproducing after #165. Happy path (`/auth/callback` → `/parent`) confirmed on both `127.0.0.1` and `localhost`. |
+
+If this returns, capture the RPC error from `register_adult_session` (service-role call in `lib/supabase/session-registry.ts`) and reopen or file a new issue. Do not log session keys or tokens.
+
 ## Troubleshooting
 
 - **No email:** check the address is the seeded one (unknown addresses get the same response) and that the inbox at port 54324 is up.
