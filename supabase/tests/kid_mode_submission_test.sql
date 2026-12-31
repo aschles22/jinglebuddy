@@ -2,7 +2,7 @@
 -- Synthetic fixtures only. Entire test rolls back.
 BEGIN;
 
-SELECT plan(18);
+SELECT plan(20);
 
 INSERT INTO auth.users (id, aud, role, email)
 VALUES
@@ -14,8 +14,8 @@ VALUES
   ('b2000000-0000-4000-8000-000000000001', 'America/New_York'),
   ('b2000000-0000-4000-8000-000000000002', 'America/Chicago');
 
--- Both parents belong to the same household; either parent's linked device
--- represents household trust, not an individual child identity.
+-- Both parents belong to the same household. Kid Mode submission uses
+-- household-scoped kid-mode devices, not parent-mode credentials.
 INSERT INTO public.household_members (household_id, user_id, status)
 VALUES
   ('b2000000-0000-4000-8000-000000000001', 'b1000000-0000-4000-8000-000000000001', 'active'),
@@ -29,19 +29,24 @@ VALUES
 
 INSERT INTO public.household_devices (
   id, household_id, credential_hash, paired_by_user_id,
-  rolling_expires_at, absolute_expires_at
+  rolling_expires_at, absolute_expires_at, intended_mode
 )
 VALUES
   ('b4000000-0000-4000-8000-000000000001',
    'b2000000-0000-4000-8000-000000000001',
    decode(repeat('21', 32), 'hex'),
    'b1000000-0000-4000-8000-000000000001',
-   now() + interval '20 days', now() + interval '80 days'),
+   now() + interval '20 days', now() + interval '80 days', 'kid'),
   ('b4000000-0000-4000-8000-000000000002',
    'b2000000-0000-4000-8000-000000000001',
    decode(repeat('22', 32), 'hex'),
    'b1000000-0000-4000-8000-000000000002',
-   now() + interval '20 days', now() + interval '80 days');
+   now() + interval '20 days', now() + interval '80 days', 'kid'),
+  ('b4000000-0000-4000-8000-000000000003',
+   'b2000000-0000-4000-8000-000000000001',
+   decode(repeat('23', 32), 'hex'),
+   'b1000000-0000-4000-8000-000000000001',
+   now() + interval '20 days', now() + interval '80 days', 'parent');
 
 INSERT INTO public.missions (id, household_id, assigned_child_id, title, points)
 VALUES
@@ -121,7 +126,7 @@ SELECT lives_ok(
     'b2000000-0000-4000-8000-000000000001',
     'b5000000-0000-4000-8000-000000000004'
   )$$,
-  'second parent household device can submit a mission assigned to the other child'
+  'second kid-mode household device can submit a mission assigned to the other child'
 );
 SELECT is(
   (SELECT child_id FROM public.mission_submissions
@@ -173,6 +178,23 @@ SELECT throws_ok(
   'P0001',
   'Mission already has a submission for this cycle',
   'approved mission is terminal and cannot be resubmitted'
+);
+
+SELECT throws_ok(
+  $$SELECT private.submit_mission_for_device(
+    'b4000000-0000-4000-8000-000000000003',
+    'b2000000-0000-4000-8000-000000000001',
+    'b5000000-0000-4000-8000-000000000004'
+  )$$,
+  '42501',
+  'Device context is not authorized',
+  'parent-mode device cannot submit a Kid Mode mission'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.validate_kid_device_credential_server(decode(repeat('23', 32), 'hex'))),
+  0,
+  'Kid Mode credential validator rejects a parent-mode device hash'
 );
 
 SELECT throws_ok(

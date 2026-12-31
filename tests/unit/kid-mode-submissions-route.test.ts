@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "../../app/api/kid/submissions/route";
 import { getConfiguredSiteUrl } from "../../lib/supabase/auth-redirect";
 import { readDeviceCredentialFromCookies } from "../../lib/supabase/device-credentials";
-import { validateDeviceCredentialViaServiceStrict } from "../../lib/supabase/device-credential-registry";
+import { validateKidDeviceCredentialViaServiceStrict } from "../../lib/supabase/device-credential-registry";
 import { createSupabaseServiceRoleClient } from "../../lib/supabase/server";
 
 vi.mock("../../lib/supabase/auth-redirect", () => ({
@@ -12,7 +12,7 @@ vi.mock("../../lib/supabase/device-credentials", () => ({
   readDeviceCredentialFromCookies: vi.fn(),
 }));
 vi.mock("../../lib/supabase/device-credential-registry", () => ({
-  validateDeviceCredentialViaServiceStrict: vi.fn(),
+  validateKidDeviceCredentialViaServiceStrict: vi.fn(),
 }));
 vi.mock("../../lib/supabase/server", () => ({
   createSupabaseServiceRoleClient: vi.fn(),
@@ -38,7 +38,7 @@ describe("POST /api/kid/submissions", () => {
     vi.clearAllMocks();
     vi.mocked(getConfiguredSiteUrl).mockReturnValue(new URL("https://jinglebuddy.test"));
     vi.mocked(readDeviceCredentialFromCookies).mockResolvedValue("opaque-device-token");
-    vi.mocked(validateDeviceCredentialViaServiceStrict).mockResolvedValue(device);
+    vi.mocked(validateKidDeviceCredentialViaServiceStrict).mockResolvedValue(device);
     rpc.mockResolvedValue({ data: "44444444-4444-4444-8444-444444444444", error: null });
     vi.mocked(createSupabaseServiceRoleClient).mockReturnValue({ rpc } as never);
   });
@@ -48,7 +48,7 @@ describe("POST /api/kid/submissions", () => {
 
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ submitted: true });
-    expect(validateDeviceCredentialViaServiceStrict).toHaveBeenCalledWith(
+    expect(validateKidDeviceCredentialViaServiceStrict).toHaveBeenCalledWith(
       { rpc },
       "opaque-device-token",
     );
@@ -90,8 +90,8 @@ describe("POST /api/kid/submissions", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("rejects an invalid or revoked device credential", async () => {
-    vi.mocked(validateDeviceCredentialViaServiceStrict).mockResolvedValue(null);
+  it("rejects an invalid, revoked, or parent-mode device credential", async () => {
+    vi.mocked(validateKidDeviceCredentialViaServiceStrict).mockResolvedValue(null);
     const response = await POST(makeRequest());
     expect(response.status).toBe(401);
     expect(rpc).not.toHaveBeenCalled();
@@ -110,7 +110,7 @@ describe("POST /api/kid/submissions", () => {
   });
 
   it("fails closed when verifier, configuration, or database operations fail", async () => {
-    vi.mocked(validateDeviceCredentialViaServiceStrict).mockRejectedValue(new Error("RPC down"));
+    vi.mocked(validateKidDeviceCredentialViaServiceStrict).mockRejectedValue(new Error("RPC down"));
     const response = await POST(makeRequest());
     expect(response.status).toBe(503);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
