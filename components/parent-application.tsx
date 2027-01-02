@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PairingQr } from "@/components/pairing-qr";
 import { TabPanel, Tabs } from "@/components/parent-tabs";
 import { Heading, Notice, ParentShell, button, card, field, item, muted, quiet } from "@/components/parent-ui";
+import { getInstallationId } from "@/lib/client/installation-id";
+import { postJson } from "@/lib/client/post-json";
+import { createRefreshSequence } from "@/lib/client/refresh-sequence";
+import type { HouseholdOption } from "@/lib/household-options";
 import { STARTER_MISSION_TEMPLATES } from "@/lib/mission-templates";
 import { buildPairingApprovalUrl, pairingConfirmationCode, parsePairingApprovalInput } from "@/lib/pairing-link";
 
-type HouseholdOption = { householdId: string; label: string };
 type ParentDevice = {
   deviceId: string;
   displayName: string | null;
@@ -54,34 +57,6 @@ type KidPairingPreview = {
   status: string;
   householdId: string;
 };
-
-async function postJson(path: string, body: Record<string, unknown>) {
-  const response = await fetch(path, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-    cache: "no-store",
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(typeof data.error === "string" ? data.error : "The request could not be completed.");
-    Object.assign(error, { status: response.status, code: data.code });
-    throw error;
-  }
-  return data;
-}
-
-function getInstallationId() {
-  const key = "jb_parent_installation_id";
-  const saved = window.localStorage.getItem(key);
-  if (saved && /^[A-Za-z0-9_-]{40,64}$/.test(saved)) return saved;
-
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  const binary = Array.from(bytes, (value) => String.fromCharCode(value)).join("");
-  const generated = btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-  window.localStorage.setItem(key, generated);
-  return generated;
-}
 
 export function ParentApplication({
   households,
@@ -148,21 +123,33 @@ export function ParentApplication({
     readAt: string | null;
   }>>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const devicesRefresh = useRef(createRefreshSequence());
+  const missionsRefresh = useRef(createRefreshSequence());
+  const notificationsRefresh = useRef(createRefreshSequence());
+  const pinStatusRefresh = useRef(createRefreshSequence());
 
   const refreshDevices = useCallback(async () => {
     if (!pairedHouseholdId) return;
-    const response = await fetch(
-      `/api/parent/devices?householdId=${encodeURIComponent(pairedHouseholdId)}`,
-      { cache: "no-store" },
-    );
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Device inventory is unavailable.");
-    setDevices(Array.isArray(data.devices) ? data.devices : []);
-    setPendingRequests(Array.isArray(data.pendingRequests) ? data.pendingRequests : []);
+    const requestId = devicesRefresh.current.next();
+    try {
+      const response = await fetch(
+        `/api/parent/devices?householdId=${encodeURIComponent(pairedHouseholdId)}`,
+        { cache: "no-store" },
+      );
+      const data = await response.json().catch(() => ({}));
+      if (!devicesRefresh.current.isCurrent(requestId)) return;
+      if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Device inventory is unavailable.");
+      setDevices(Array.isArray(data.devices) ? data.devices : []);
+      setPendingRequests(Array.isArray(data.pendingRequests) ? data.pendingRequests : []);
+    } catch (cause) {
+      if (!devicesRefresh.current.isCurrent(requestId)) return;
+      throw cause;
+    }
   }, [pairedHouseholdId]);
 
   const refreshMissions = useCallback(async () => {
     if (!pairedHouseholdId) return;
+    const requestId = missionsRefresh.current.next();
     setMissionsLoading(true);
     setMissionsError("");
     setMissionsOffline(false);
@@ -175,6 +162,7 @@ export function ParentApplication({
         { cache: "no-store" },
       );
       const data = await response.json().catch(() => ({}));
+      if (!missionsRefresh.current.isCurrent(requestId)) return;
       if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Missions unavailable.");
       setMissions(Array.isArray(data.missions) ? data.missions : []);
       setChildren(Array.isArray(data.children) ? data.children : []);
@@ -182,6 +170,7 @@ export function ParentApplication({
       setAwards(Array.isArray(data.awards) ? data.awards : []);
       setHouseholdPoints(typeof data.householdPoints === "number" ? data.householdPoints : 0);
     } catch (cause) {
+      if (!missionsRefresh.current.isCurrent(requestId)) return;
       const offline = (typeof navigator !== "undefined" && navigator.onLine === false)
         || (typeof cause === "object" && cause !== null && "offline" in cause)
         || (cause instanceof TypeError);
@@ -191,32 +180,46 @@ export function ParentApplication({
         : cause instanceof Error ? cause.message : "Missions unavailable.");
       throw cause;
     } finally {
-      setMissionsLoading(false);
+      if (missionsRefresh.current.isCurrent(requestId)) setMissionsLoading(false);
     }
   }, [pairedHouseholdId]);
 
   const refreshNotifications = useCallback(async () => {
     if (!pairedHouseholdId) return;
-    const response = await fetch(
-      `/api/parent/notifications?householdId=${encodeURIComponent(pairedHouseholdId)}`,
-      { cache: "no-store" },
-    );
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Notifications are unavailable.");
-    setNotifications(Array.isArray(data.notifications) ? data.notifications : []);
-    setUnreadCount(typeof data.unreadCount === "number" ? data.unreadCount : 0);
+    const requestId = notificationsRefresh.current.next();
+    try {
+      const response = await fetch(
+        `/api/parent/notifications?householdId=${encodeURIComponent(pairedHouseholdId)}`,
+        { cache: "no-store" },
+      );
+      const data = await response.json().catch(() => ({}));
+      if (!notificationsRefresh.current.isCurrent(requestId)) return;
+      if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Notifications are unavailable.");
+      setNotifications(Array.isArray(data.notifications) ? data.notifications : []);
+      setUnreadCount(typeof data.unreadCount === "number" ? data.unreadCount : 0);
+    } catch (cause) {
+      if (!notificationsRefresh.current.isCurrent(requestId)) return;
+      throw cause;
+    }
   }, [pairedHouseholdId]);
 
   const refreshPinStatus = useCallback(async () => {
     if (!pairedHouseholdId) return;
-    const response = await fetch(
-      `/api/parent/pin/status?householdId=${encodeURIComponent(pairedHouseholdId)}`,
-      { cache: "no-store" },
-    );
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "PIN status is unavailable.");
-    setPinConfigured(data.configured === true);
-    setPinStatusError("");
+    const requestId = pinStatusRefresh.current.next();
+    try {
+      const response = await fetch(
+        `/api/parent/pin/status?householdId=${encodeURIComponent(pairedHouseholdId)}`,
+        { cache: "no-store" },
+      );
+      const data = await response.json().catch(() => ({}));
+      if (!pinStatusRefresh.current.isCurrent(requestId)) return;
+      if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "PIN status is unavailable.");
+      setPinConfigured(data.configured === true);
+      setPinStatusError("");
+    } catch (cause) {
+      if (!pinStatusRefresh.current.isCurrent(requestId)) return;
+      throw cause;
+    }
   }, [pairedHouseholdId]);
 
   useEffect(() => {
@@ -299,7 +302,7 @@ export function ParentApplication({
       const data = await postJson("/api/devices/pairing-request", {
         intendedMode: "parent",
         displayName: displayName.trim() || "Parent device",
-        installationId: getInstallationId(),
+        installationId: getInstallationId("jb_parent_installation_id"),
         householdId: selectedHousehold || households[0]?.householdId,
       });
       setPairing({ requestId: data.requestId, token: data.token, expiresAt: data.expiresAt });

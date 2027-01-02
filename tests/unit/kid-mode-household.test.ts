@@ -39,13 +39,20 @@ function createHouseholdStore() {
       { household_id: householdA, mission_id: missionA, child_id: childA, status: "pending_approval", cycle_number: 1 },
       { household_id: householdB, mission_id: missionB, child_id: childB, status: "approved", cycle_number: 1 },
     ],
-    points_ledger: [
-      { household_id: householdA, child_id: childA, points_awarded: 10 },
-      { household_id: householdB, child_id: childB, points_awarded: 40 },
-    ],
   };
 
   return {
+    rpc(name: string, args: { p_household_id?: string }) {
+      if (name !== "household_points_totals") {
+        return Promise.resolve({ data: null, error: { code: "unknown" } });
+      }
+      const rows = args.p_household_id === householdA
+        ? [{ child_id: childA, points: 10 }]
+        : args.p_household_id === householdB
+          ? [{ child_id: childB, points: 40 }]
+          : [];
+      return Promise.resolve({ data: rows, error: null });
+    },
     from(table: string) {
       const filters: Array<(row: Row) => boolean> = [];
       const builder = {

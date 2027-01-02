@@ -84,7 +84,7 @@ export async function POST(request: Request) {
         ),
       );
     }
-    if (!(await enforceParentStepUpIfRequired("approveParentDevice", context.householdId))) {
+    if (!(await enforceParentStepUpIfRequired("approveParentDevice", context.householdId, context))) {
       return parentStepUpRequiredResponse();
     }
 

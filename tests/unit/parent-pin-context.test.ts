@@ -36,7 +36,7 @@ vi.mock("@/lib/supabase/parent-pin", () => ({
   hashParentStepUpToken: mocks.hashParentStepUpToken,
 }));
 
-import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
+import { resolveParentPinContext, validateParentStepUpForHousehold } from "@/lib/supabase/parent-pin-context";
 
 const householdId = "11111111-1111-4111-8111-111111111111";
 const adult = {
@@ -97,3 +97,47 @@ describe("resolveParentPinContext", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 });
+
+describe("validateParentStepUpForHousehold", () => {
+  const rpc = vi.fn();
+  const resolved = {
+    userId: adult.userId,
+    householdId,
+    deviceId: device.deviceId,
+    sessionKeyHash: "session-hash",
+    service: { rpc },
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.readParentStepUpTokenFromCookies.mockResolvedValue("t".repeat(32));
+    rpc.mockResolvedValue({ data: true, error: null });
+    mocks.readAdultSessionKeyFromCookies.mockResolvedValue("session-key");
+    mocks.resolveActiveAdultHouseholdContext.mockResolvedValue(adult);
+    mocks.readDeviceCredentialFromCookies.mockResolvedValue("device-credential");
+    mocks.createSupabaseServiceRoleClient.mockReturnValue({ rpc });
+    mocks.validateParentDeviceCredentialViaServiceStrict.mockResolvedValue(device);
+  });
+
+  it("reuses a matching request-scoped context without resolving again", async () => {
+    await expect(validateParentStepUpForHousehold(householdId, resolved as never)).resolves.toBe(true);
+    expect(mocks.readAdultSessionKeyFromCookies).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledWith("validate_parent_step_up", expect.objectContaining({
+      p_household_id: householdId,
+    }));
+  });
+
+  it("rejects a passed context whose household does not match", async () => {
+    await expect(validateParentStepUpForHousehold(
+      "99999999-9999-4999-8999-999999999999",
+      resolved as never,
+    )).resolves.toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("resolves a fresh context when none is passed", async () => {
+    await expect(validateParentStepUpForHousehold(householdId)).resolves.toBe(true);
+    expect(mocks.readAdultSessionKeyFromCookies).toHaveBeenCalled();
+  });
+});
+

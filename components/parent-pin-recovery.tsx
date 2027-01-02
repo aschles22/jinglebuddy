@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BackHome, Heading, Notice, ParentShell, button, card, field, item, muted, quiet } from "@/components/parent-ui";
+import { postJson as post } from "@/lib/client/post-json";
+import type { HouseholdOption } from "@/lib/household-options";
 
 type RecoveryRequest = {
   requestId: string;
@@ -11,24 +13,6 @@ type RecoveryRequest = {
   requestingDeviceName?: string | null;
 };
 type Notification = { event: string; requestId: string | null; occurredAt: string };
-type HouseholdOption = { householdId: string; label: string };
-
-async function post(path: string, body: Record<string, string>) {
-  const response = await fetch(path, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-    cache: "no-store",
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(typeof data.error === "string" ? data.error : "The request could not be completed.");
-    Object.assign(error, { status: response.status, code: data.code });
-    throw error;
-  }
-  return data;
-}
-
 export function ParentPinRecovery({ initialMode = "request" }: { initialMode?: "request" | "approve" }) {
   const [householdId, setHouseholdId] = useState("");
   const [households, setHouseholds] = useState<HouseholdOption[]>([]);

@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     if (!context) {
       return privateAuthResponse(NextResponse.json({ error: "Parent authorization context could not be verified." }, { status: 403 }));
     }
-    if (!(await enforceParentStepUpIfRequired("approveKidDevice", context.householdId))) {
+    if (!(await enforceParentStepUpIfRequired("approveKidDevice", context.householdId, context))) {
       return parentStepUpRequiredResponse();
     }
     const service = createSupabaseServiceRoleClient();

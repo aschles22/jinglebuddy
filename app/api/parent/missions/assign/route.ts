@@ -1,22 +1,24 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
-import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
-import { enforceParentStepUpIfRequired } from "@/lib/supabase/parent-step-up-policy";
+import {
+  authorizeParentHousehold,
+  parentOriginFailureResponse,
+  parseBoundedJsonObject,
+} from "@/lib/supabase/parent-api";
+import { enforceParentStepUpIfRequired, parentStepUpRequiredResponse } from "@/lib/supabase/parent-step-up-policy";
 import { checkMutationOrigin } from "@/lib/supabase/request-origin";
-import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   const originCheck = checkMutationOrigin(request, "Missions are not configured.");
   if (!originCheck.ok) {
-    return privateAuthResponse(NextResponse.json({ error: originCheck.error }, { status: originCheck.status }));
+    return parentOriginFailureResponse(originCheck);
   }
 
-  let body: { householdId?: string; missionId?: string; childId?: string };
-  try { body = await request.json(); } catch {
-    return privateAuthResponse(NextResponse.json({ error: "Invalid request." }, { status: 400 }));
-  }
+  const parsed = await parseBoundedJsonObject(request);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body as { householdId?: string; missionId?: string; childId?: string };
 
   const householdId = String(body.householdId ?? "");
   const missionId = String(body.missionId ?? "");
@@ -25,24 +27,35 @@ export async function POST(request: Request) {
     return privateAuthResponse(NextResponse.json({ error: "householdId, missionId and childId are required." }, { status: 400 }));
   }
 
-  const context = await resolveParentPinContext(householdId);
-  if (!context) {
-    return privateAuthResponse(NextResponse.json({ error: "Parent authorization context could not be verified." }, { status: 403 }));
-  }
-  if (!(await enforceParentStepUpIfRequired("assignMission", context.householdId))) {
-    return privateAuthResponse(NextResponse.json({ error: "Parent PIN step-up is required." }, { status: 403 }));
+  const authorized = await authorizeParentHousehold(householdId);
+  if (authorized.error) return authorized.error;
+  const { context } = authorized;
+  if (!(await enforceParentStepUpIfRequired("assignMission", context.householdId, context))) {
+    return parentStepUpRequiredResponse();
   }
 
-  const service = createSupabaseServiceRoleClient();
+  const service = context.service;
   try {
-    const { data: child } = await service.from("child_profiles").select("id").eq("id", childId).eq("household_id", context.householdId).maybeSingle();
+    const { data: child, error: childError } = await service.from("child_profiles").select("id").eq("id", childId).eq("household_id", context.householdId).maybeSingle();
+    if (childError) {
+      return privateAuthResponse(NextResponse.json({ error: "Could not assign mission." }, { status: 503 }));
+    }
     if (!child) {
-      return privateAuthResponse(NextResponse.json({ error: "Child not found in household." }, { status: 400 }));
+      return privateAuthResponse(NextResponse.json({ error: "Child not found in household." }, { status: 404 }));
     }
 
-    const { error } = await service.from("missions").update({ assigned_child_id: childId, updated_at: new Date().toISOString() }).eq("id", missionId).eq("household_id", context.householdId);
+    const { data: mission, error } = await service
+      .from("missions")
+      .update({ assigned_child_id: childId, updated_at: new Date().toISOString() })
+      .eq("id", missionId)
+      .eq("household_id", context.householdId)
+      .select("id")
+      .maybeSingle();
     if (error) {
       return privateAuthResponse(NextResponse.json({ error: "Could not assign mission." }, { status: 503 }));
+    }
+    if (!mission) {
+      return privateAuthResponse(NextResponse.json({ error: "Mission not found in household." }, { status: 404 }));
     }
     return privateAuthResponse(NextResponse.json({ ok: true }));
   } catch {
