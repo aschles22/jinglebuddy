@@ -2,22 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { PairingQr } from "@/components/pairing-qr";
+import { getInstallationId } from "@/lib/client/installation-id";
 import { buildPairingApprovalUrl, pairingConfirmationCode } from "@/lib/pairing-link";
 
 const field = "w-full rounded-lg border border-stone-400 bg-white px-3 py-2";
 const button = "rounded-lg bg-landing-cranberry px-4 py-2 font-semibold text-white disabled:opacity-50";
 const quiet = "rounded-lg border border-landing-gold bg-white px-4 py-2 font-semibold disabled:opacity-50";
-
-function getInstallationId() {
-  const key = "jb_kid_installation_id";
-  const saved = window.localStorage.getItem(key);
-  if (saved && /^[A-Za-z0-9_-]{40,64}$/.test(saved)) return saved;
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  const binary = Array.from(bytes, (value) => String.fromCharCode(value)).join("");
-  const generated = btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-  window.localStorage.setItem(key, generated);
-  return generated;
-}
 
 export function KidPairing({ initialDisconnected = false }: { initialDisconnected?: boolean }) {
   const [displayName, setDisplayName] = useState("Kid device");
@@ -65,7 +55,7 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          installationId: getInstallationId(),
+          installationId: getInstallationId("jb_kid_installation_id"),
           displayName: displayName.trim() || "Kid device",
         }),
       });

@@ -50,6 +50,10 @@ const context = {
   householdId,
   deviceId: "44444444-4444-4444-8444-444444444444",
   sessionKeyHash: "hash",
+  service: {
+    rpc: vi.fn().mockResolvedValue({ data: "approved", error: null }),
+    from: vi.fn(),
+  },
 };
 
 function post(path: string, body: unknown) {
@@ -79,6 +83,7 @@ describe("gated parent routes", () => {
       rpc: vi.fn().mockResolvedValue({ data: "approved", error: null }),
       from: vi.fn(),
     });
+    context.service.rpc.mockResolvedValue({ data: "approved", error: null });
   });
 
   it.each([
@@ -103,14 +108,11 @@ describe("gated parent routes", () => {
 
   it("does not require step-up to create a mission", async () => {
     mocks.validateParentStepUpForHousehold.mockResolvedValue(false);
-    mocks.createSupabaseServiceRoleClient.mockReturnValue({
-      rpc: vi.fn(),
-      from: () => ({
-        insert: () => ({
-          select: () => ({ single: async () => ({ data: { id: requestId }, error: null }) }),
-        }),
+    context.service.from.mockReturnValue({
+      insert: () => ({
+        select: () => ({ single: async () => ({ data: { id: requestId }, error: null }) }),
       }),
-    } as never);
+    });
     const response = await createMission(post("/api/parent/missions", {
       householdId, title: "Hang stockings", points: 5,
     }));

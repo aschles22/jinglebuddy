@@ -59,6 +59,8 @@ export async function resolveParentPinContext(householdId: string) {
   };
 }
 
+export type ParentPinContext = NonNullable<Awaited<ReturnType<typeof resolveParentPinContext>>>;
+
 
 /**
  * PIN verification is a short-lived step-up, distinct from adult identity and
@@ -67,8 +69,12 @@ export async function resolveParentPinContext(householdId: string) {
  * treat a successful PIN verification as authorization for operations that do
  * not enforce step-up.
  */
-export async function validateParentStepUpForHousehold(householdId: string): Promise<boolean> {
-  const context = await resolveParentPinContext(householdId);
+export async function validateParentStepUpForHousehold(
+  householdId: string,
+  resolvedContext?: ParentPinContext | null,
+): Promise<boolean> {
+  if (resolvedContext && resolvedContext.householdId !== householdId) return false;
+  const context = resolvedContext ?? await resolveParentPinContext(householdId);
   if (!context) return false;
 
   const token = await readParentStepUpTokenFromCookies();

@@ -4,7 +4,6 @@ const mocks = vi.hoisted(() => ({
   getConfiguredSiteUrl: vi.fn(() => new URL("https://jinglebuddy.test")),
   resolveParentPinContext: vi.fn(),
   enforceParentStepUpIfRequired: vi.fn(async () => true),
-  createSupabaseServiceRoleClient: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/auth-redirect", () => ({
@@ -15,9 +14,7 @@ vi.mock("@/lib/supabase/parent-pin-context", () => ({
 }));
 vi.mock("@/lib/supabase/parent-step-up-policy", () => ({
   enforceParentStepUpIfRequired: mocks.enforceParentStepUpIfRequired,
-}));
-vi.mock("@/lib/supabase/server", () => ({
-  createSupabaseServiceRoleClient: mocks.createSupabaseServiceRoleClient,
+  parentStepUpRequiredResponse: vi.fn(),
 }));
 
 import { POST } from "@/app/api/parent/missions/edit/route";
@@ -25,11 +22,15 @@ import { POST } from "@/app/api/parent/missions/edit/route";
 const householdId = "11111111-1111-4111-8111-111111111111";
 const otherHouseholdId = "99999999-9999-4999-8999-999999999999";
 const missionId = "44444444-4444-4444-8444-444444444444";
+const eq = vi.fn();
+const update = vi.fn();
+const from = vi.fn();
 const context = {
   userId: "55555555-5555-4555-8555-555555555555",
   householdId,
   deviceId: "66666666-6666-4666-8666-666666666666",
   sessionKeyHash: "hash",
+  service: { from },
 };
 
 function editRequest(body: unknown, origin = "https://jinglebuddy.test") {
@@ -41,10 +42,6 @@ function editRequest(body: unknown, origin = "https://jinglebuddy.test") {
 }
 
 describe("POST /api/parent/missions/edit", () => {
-  const eq = vi.fn();
-  const update = vi.fn();
-  const from = vi.fn();
-
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getConfiguredSiteUrl.mockReturnValue(new URL("https://jinglebuddy.test"));
@@ -58,7 +55,6 @@ describe("POST /api/parent/missions/edit", () => {
     });
     update.mockReturnValue({ eq });
     from.mockReturnValue({ update });
-    mocks.createSupabaseServiceRoleClient.mockReturnValue({ from });
   });
 
   it("updates a mission in the verified household", async () => {
@@ -122,6 +118,22 @@ describe("POST /api/parent/missions/edit", () => {
     }));
     expect(response.status).toBe(404);
     expect(eq).toHaveBeenCalledWith("household_id", householdId);
+  });
+
+  it("returns 503 when the mission update hits a database error", async () => {
+    eq.mockReturnValue({
+      eq,
+      select: () => ({
+        maybeSingle: async () => ({ data: null, error: { code: "57014" } }),
+      }),
+    });
+    const response = await POST(editRequest({
+      householdId,
+      missionId,
+      title: "Hang stockings",
+      points: 10,
+    }));
+    expect(response.status).toBe(503);
   });
 
   it("rejects a missing Origin before reading the body", async () => {

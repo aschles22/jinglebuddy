@@ -1,22 +1,24 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
-import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
+import {
+  authorizeParentHousehold,
+  parentOriginFailureResponse,
+  parseBoundedJsonObject,
+} from "@/lib/supabase/parent-api";
 import { enforceParentStepUpIfRequired, parentStepUpRequiredResponse } from "@/lib/supabase/parent-step-up-policy";
 import { checkMutationOrigin } from "@/lib/supabase/request-origin";
-import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   const originCheck = checkMutationOrigin(request);
   if (!originCheck.ok) {
-    return privateAuthResponse(NextResponse.json({ error: originCheck.error }, { status: originCheck.status }));
+    return parentOriginFailureResponse(originCheck);
   }
 
-  let body: { householdId?: string; submissionId?: string; action?: "approve" | "redo" };
-  try { body = await request.json(); } catch {
-    return privateAuthResponse(NextResponse.json({ error: "Invalid request." }, { status: 400 }));
-  }
+  const parsed = await parseBoundedJsonObject(request);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body as { householdId?: string; submissionId?: string; action?: "approve" | "redo" };
 
   const householdId = String(body.householdId ?? "");
   const submissionId = String(body.submissionId ?? "");
@@ -25,16 +27,15 @@ export async function POST(request: Request) {
     return privateAuthResponse(NextResponse.json({ error: "householdId, submissionId and action (approve|redo) are required." }, { status: 400 }));
   }
 
-  const context = await resolveParentPinContext(householdId);
-  if (!context) {
-    return privateAuthResponse(NextResponse.json({ error: "Parent authorization context could not be verified." }, { status: 403 }));
-  }
+  const authorized = await authorizeParentHousehold(householdId);
+  if (authorized.error) return authorized.error;
+  const { context } = authorized;
   const operation = action === "approve" ? "approveMission" : "redoMission";
-  if (!(await enforceParentStepUpIfRequired(operation, context.householdId))) {
+  if (!(await enforceParentStepUpIfRequired(operation, context.householdId, context))) {
     return parentStepUpRequiredResponse();
   }
 
-  const service = createSupabaseServiceRoleClient();
+  const service = context.service;
   try {
     const { data, error } = await service.rpc("review_mission_submission", {
       p_user_id: context.userId,

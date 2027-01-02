@@ -8,6 +8,7 @@ import {
   stripPairingSecretsFromLocation,
   type PairingLinkPayload,
 } from "@/lib/pairing-link";
+import { postJson } from "@/lib/client/post-json";
 import { BackHome, Heading, Notice, ParentShell, button, card, field, item, muted, quiet } from "@/components/parent-ui";
 
 type Preview = {
@@ -18,22 +19,6 @@ type Preview = {
   status: string;
   householdId: string;
 };
-
-async function postJson(path: string, body: Record<string, unknown>) {
-  const response = await fetch(path, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-    cache: "no-store",
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(typeof data.error === "string" ? data.error : "The request could not be completed.");
-    Object.assign(error, { status: response.status, code: data.code });
-    throw error;
-  }
-  return data;
-}
 
 export function PairingApproval() {
   const [payload, setPayload] = useState<PairingLinkPayload | null>(() => {

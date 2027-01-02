@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
-import { validateParentStepUpForHousehold } from "@/lib/supabase/parent-pin-context";
+import {
+  validateParentStepUpForHousehold,
+  type ParentPinContext,
+} from "@/lib/supabase/parent-pin-context";
 
 /**
  * Founder-approved PIN step-up policy (Issue #135, 2026-12-31).
@@ -32,9 +35,10 @@ export const PARENT_STEP_UP_REQUIRED_CODE = "step_up_required";
 export async function enforceParentStepUpIfRequired(
   operation: ParentStepUpOperation,
   householdId: string,
+  resolvedContext?: ParentPinContext | null,
 ): Promise<boolean> {
   if (!PARENT_STEP_UP_POLICY[operation]) return true;
-  return validateParentStepUpForHousehold(householdId);
+  return validateParentStepUpForHousehold(householdId, resolvedContext);
 }
 
 export function parentStepUpRequiredResponse() {

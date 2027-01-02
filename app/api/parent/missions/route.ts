@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
-import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
-import { enforceParentStepUpIfRequired } from "@/lib/supabase/parent-step-up-policy";
+import { householdPointsFromTotals, PARENT_AWARDS_HISTORY_LIMIT } from "@/lib/household-points";
+import {
+  authorizeParentHousehold,
+  parentOriginFailureResponse,
+  parseBoundedJsonObject,
+} from "@/lib/supabase/parent-api";
+import { enforceParentStepUpIfRequired, parentStepUpRequiredResponse } from "@/lib/supabase/parent-step-up-policy";
 import { checkMutationOrigin, checkReadOrigin } from "@/lib/supabase/request-origin";
-import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -12,63 +16,66 @@ async function guard(request: Request, mutation: boolean) {
     ? checkMutationOrigin(request, "Missions are not configured.")
     : checkReadOrigin(request, "Missions are not configured.");
   if (!originCheck.ok) {
-    return { error: privateAuthResponse(NextResponse.json({ error: originCheck.error }, { status: originCheck.status })) };
+    return { error: parentOriginFailureResponse(originCheck) };
   }
   const householdId = new URL(request.url).searchParams.get("householdId") ?? "";
   if (!householdId || householdId.length < 32) {
     return { error: privateAuthResponse(NextResponse.json({ error: "householdId is required." }, { status: 400 })) };
   }
-  const context = await resolveParentPinContext(householdId);
-  if (!context) {
-    return { error: privateAuthResponse(NextResponse.json({ error: "Parent authorization context could not be verified." }, { status: 403 })) };
-  }
-  return { context, service: createSupabaseServiceRoleClient() };
+  const authorized = await authorizeParentHousehold(householdId);
+  if (authorized.error) return { error: authorized.error };
+  return { context: authorized.context, service: authorized.context.service };
 }
 
 export async function GET(request: Request) {
   const guarded = await guard(request, false);
-  if ("error" in guarded) return guarded.error;
+  if (guarded.error) return guarded.error;
   const { context, service } = guarded;
 
   try {
-    const { data: missions, error: missionsError } = await service
-      .from("missions")
-      .select("id, title, note, points, assigned_child_id, created_at, updated_at")
-      .eq("household_id", context.householdId)
-      .order("created_at", { ascending: false });
+    const [
+      { data: missions, error: missionsError },
+      { data: children, error: childrenError },
+      { data: submissions, error: submissionsError },
+      { data: awards, error: awardsError },
+      { data: totals, error: totalsError },
+    ] = await Promise.all([
+      service
+        .from("missions")
+        .select("id, title, note, points, assigned_child_id, created_at, updated_at")
+        .eq("household_id", context.householdId)
+        .order("created_at", { ascending: false }),
+      service
+        .from("child_profiles")
+        .select("id, nickname")
+        .eq("household_id", context.householdId)
+        .order("nickname"),
+      service
+        .from("mission_submissions")
+        .select("id, mission_id, child_id, status, submitted_at, cycle_number")
+        .eq("household_id", context.householdId)
+        .order("submitted_at", { ascending: false }),
+      service
+        .from("points_ledger")
+        .select("submission_id, child_id, points_awarded")
+        .eq("household_id", context.householdId)
+        .order("approved_at", { ascending: false })
+        .limit(PARENT_AWARDS_HISTORY_LIMIT),
+      service.rpc("household_points_totals", { p_household_id: context.householdId }),
+    ]);
 
-    const { data: children, error: childrenError } = await service
-      .from("child_profiles")
-      .select("id, nickname")
-      .eq("household_id", context.householdId)
-      .order("nickname");
-
-    const { data: submissions, error: submissionsError } = await service
-      .from("mission_submissions")
-      .select("id, mission_id, child_id, status, submitted_at, cycle_number")
-      .eq("household_id", context.householdId)
-      .order("submitted_at", { ascending: false });
-
-    const { data: ledger, error: ledgerError } = await service
-      .from("points_ledger")
-      .select("submission_id, child_id, points_awarded")
-      .eq("household_id", context.householdId);
-
-    if (missionsError || childrenError || submissionsError || ledgerError) {
+    if (missionsError || childrenError || submissionsError || awardsError || totalsError) {
       return privateAuthResponse(NextResponse.json({ error: "Missions temporarily unavailable." }, { status: 503 }));
     }
 
-    const awards = ledger ?? [];
-    const householdPoints = awards.reduce((sum, row) => (
-      sum + (typeof row.points_awarded === "number" ? row.points_awarded : 0)
-    ), 0);
+    const { householdPoints } = householdPointsFromTotals(totals);
 
     return privateAuthResponse(NextResponse.json({
       householdId: context.householdId,
       children: children ?? [],
       missions: missions ?? [],
       submissions: submissions ?? [],
-      awards,
+      awards: awards ?? [],
       householdPoints,
     }));
   } catch {
@@ -79,29 +86,25 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const originCheck = checkMutationOrigin(request, "Missions are not configured.");
   if (!originCheck.ok) {
-    return privateAuthResponse(NextResponse.json({ error: originCheck.error }, { status: originCheck.status }));
+    return parentOriginFailureResponse(originCheck);
   }
 
-  let body: { householdId?: string; title?: string; note?: string; points?: number };
-  try {
-    body = await request.json();
-  } catch {
-    return privateAuthResponse(NextResponse.json({ error: "Invalid request." }, { status: 400 }));
-  }
+  const parsed = await parseBoundedJsonObject(request);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body as { householdId?: string; title?: string; note?: string; points?: number };
 
   const householdId = String(body.householdId ?? "");
   if (!householdId || householdId.length < 32) {
     return privateAuthResponse(NextResponse.json({ error: "householdId is required." }, { status: 400 }));
   }
 
-  const context = await resolveParentPinContext(householdId);
-  if (!context) {
-    return privateAuthResponse(NextResponse.json({ error: "Parent authorization context could not be verified." }, { status: 403 }));
+  const authorized = await authorizeParentHousehold(householdId);
+  if (authorized.error) return authorized.error;
+  const { context } = authorized;
+  if (!(await enforceParentStepUpIfRequired("createMission", context.householdId, context))) {
+    return parentStepUpRequiredResponse();
   }
-  if (!(await enforceParentStepUpIfRequired("createMission", context.householdId))) {
-    return privateAuthResponse(NextResponse.json({ error: "Parent PIN step-up is required." }, { status: 403 }));
-  }
-  const service = createSupabaseServiceRoleClient();
+  const service = context.service;
 
   const title = String(body.title ?? "").trim();
   const note = String(body.note ?? "").trim() || null;

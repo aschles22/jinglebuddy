@@ -50,7 +50,7 @@ describe("parent step-up policy", () => {
   ] as const)("%s requires a fresh step-up", async (operation) => {
     validateParentStepUpForHousehold.mockResolvedValue(false);
     await expect(enforceParentStepUpIfRequired(operation, householdId)).resolves.toBe(false);
-    expect(validateParentStepUpForHousehold).toHaveBeenCalledWith(householdId);
+    expect(validateParentStepUpForHousehold).toHaveBeenCalledWith(householdId, undefined);
 
     validateParentStepUpForHousehold.mockResolvedValue(true);
     await expect(enforceParentStepUpIfRequired(operation, householdId)).resolves.toBe(true);

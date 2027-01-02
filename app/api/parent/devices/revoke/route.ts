@@ -75,7 +75,7 @@ export async function POST(request: Request) {
         ),
       );
     }
-    if (!(await enforceParentStepUpIfRequired("revokeDevice", context.householdId))) {
+    if (!(await enforceParentStepUpIfRequired("revokeDevice", context.householdId, context))) {
       return parentStepUpRequiredResponse();
     }
 

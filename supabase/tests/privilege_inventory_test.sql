@@ -1,6 +1,6 @@
 -- Issue #74: compare the live catalog privilege surface with the approved baseline.
--- Forty-five approved public RPC overloads. Only validate_adult_session remains authenticated.
--- Thirty-seven private functions; thirty-three SECURITY DEFINER implementations.
+-- Forty-six approved public RPC overloads. Only validate_adult_session remains authenticated.
+-- Thirty-eight private functions; thirty-four SECURITY DEFINER implementations.
 BEGIN;
 SELECT plan(32);
 
@@ -82,8 +82,8 @@ SELECT is((
       'revoke_adult_session', 'validate_device_credential', 'revoke_household_device',
       'issue_household_device', 'validate_device_credential_server',
       'revoke_all_household_devices_for_caller', 'submit_mission_for_device','establish_parent_pin','get_parent_pin_hash','reserve_parent_pin_attempt','record_parent_pin_failure','record_parent_pin_success','create_parent_step_up','validate_parent_step_up',
-      'create_device_pairing_request','approve_device_pairing_request','claim_device_pairing_request','cancel_device_pairing_request','list_household_devices','validate_kid_device_credential_server','revoke_device_after_failed_claim','rename_household_device','bind_adult_session_to_parent_device','validate_parent_device_credential_server','create_parent_pin_recovery_request','reserve_parent_pin_recovery_completion_attempt','list_parent_pin_recovery_requests','list_parent_pin_recovery_notifications','approve_parent_pin_recovery_request','complete_parent_pin_recovery','cancel_parent_pin_recovery_request','review_mission_submission','preview_device_pairing_request','approve_kid_device_pairing_request','record_household_security_event','list_household_notifications','mark_household_notification_read','inspect_kid_device_credential_status','list_household_adult_emails','bind_pending_pairing_request_household','list_household_pairing_requests')
-), 45, 'forty-five approved session/device, Kid Mode, parent PIN, recovery, and pairing public RPC wrappers exist');
+      'create_device_pairing_request','approve_device_pairing_request','claim_device_pairing_request','cancel_device_pairing_request','list_household_devices','validate_kid_device_credential_server','revoke_device_after_failed_claim','rename_household_device','bind_adult_session_to_parent_device','validate_parent_device_credential_server','create_parent_pin_recovery_request','reserve_parent_pin_recovery_completion_attempt','list_parent_pin_recovery_requests','list_parent_pin_recovery_notifications','approve_parent_pin_recovery_request','complete_parent_pin_recovery','cancel_parent_pin_recovery_request','review_mission_submission','preview_device_pairing_request','approve_kid_device_pairing_request','record_household_security_event','list_household_notifications','mark_household_notification_read','inspect_kid_device_credential_status','list_household_adult_emails','bind_pending_pairing_request_household','list_household_pairing_requests','household_points_totals')
+), 46, 'forty-six approved session/device, Kid Mode, parent PIN, recovery, pairing, and points public RPC wrappers exist');
 
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
@@ -93,7 +93,7 @@ SELECT is((
       'revoke_adult_session', 'validate_device_credential', 'revoke_household_device',
       'issue_household_device', 'validate_device_credential_server',
       'revoke_all_household_devices_for_caller', 'submit_mission_for_device','establish_parent_pin','get_parent_pin_hash','reserve_parent_pin_attempt','record_parent_pin_failure','record_parent_pin_success','create_parent_step_up','validate_parent_step_up',
-      'create_device_pairing_request','approve_device_pairing_request','claim_device_pairing_request','cancel_device_pairing_request','list_household_devices','validate_kid_device_credential_server','revoke_device_after_failed_claim','rename_household_device','bind_adult_session_to_parent_device','validate_parent_device_credential_server','create_parent_pin_recovery_request','reserve_parent_pin_recovery_completion_attempt','list_parent_pin_recovery_requests','list_parent_pin_recovery_notifications','approve_parent_pin_recovery_request','complete_parent_pin_recovery','cancel_parent_pin_recovery_request','review_mission_submission','preview_device_pairing_request','approve_kid_device_pairing_request','record_household_security_event','list_household_notifications','mark_household_notification_read','inspect_kid_device_credential_status','list_household_adult_emails','bind_pending_pairing_request_household','list_household_pairing_requests')
+      'create_device_pairing_request','approve_device_pairing_request','claim_device_pairing_request','cancel_device_pairing_request','list_household_devices','validate_kid_device_credential_server','revoke_device_after_failed_claim','rename_household_device','bind_adult_session_to_parent_device','validate_parent_device_credential_server','create_parent_pin_recovery_request','reserve_parent_pin_recovery_completion_attempt','list_parent_pin_recovery_requests','list_parent_pin_recovery_notifications','approve_parent_pin_recovery_request','complete_parent_pin_recovery','cancel_parent_pin_recovery_request','review_mission_submission','preview_device_pairing_request','approve_kid_device_pairing_request','record_household_security_event','list_household_notifications','mark_household_notification_read','inspect_kid_device_credential_status','list_household_adult_emails','bind_pending_pairing_request_household','list_household_pairing_requests','household_points_totals')
 ), 0, 'no unreviewed public functions exist beyond approved operation RPCs');
 
 SELECT is((
@@ -111,13 +111,13 @@ SELECT is((
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'private'
-), 37, 'private schema contains the thirty-seven reviewed functions');
+), 38, 'private schema contains the thirty-eight reviewed functions');
 
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
   WHERE n.nspname = 'private' AND p.prosecdef
-), 33, 'exactly thirty-three private SECURITY DEFINER session/device, Kid Mode, parent PIN, recovery, pairing, and review implementations');
+), 34, 'exactly thirty-four private SECURITY DEFINER session/device, Kid Mode, parent PIN, recovery, pairing, review, and points implementations');
 
 SELECT is((
   SELECT count(*)::integer FROM pg_catalog.pg_proc AS p
@@ -199,7 +199,7 @@ SELECT is((
       'revoke_adult_session', 'validate_device_credential', 'revoke_household_device',
       'issue_household_device', 'validate_device_credential_server',
       'revoke_all_household_devices_for_caller', 'submit_mission_for_device','establish_parent_pin','get_parent_pin_hash','reserve_parent_pin_attempt','record_parent_pin_failure','record_parent_pin_success','create_parent_step_up','validate_parent_step_up',
-      'create_device_pairing_request','approve_device_pairing_request','claim_device_pairing_request','cancel_device_pairing_request','list_household_devices','validate_kid_device_credential_server','revoke_device_after_failed_claim','rename_household_device','bind_adult_session_to_parent_device','validate_parent_device_credential_server','create_parent_pin_recovery_request','reserve_parent_pin_recovery_completion_attempt','list_parent_pin_recovery_requests','list_parent_pin_recovery_notifications','approve_parent_pin_recovery_request','complete_parent_pin_recovery','cancel_parent_pin_recovery_request','review_mission_submission','preview_device_pairing_request','approve_kid_device_pairing_request','record_household_security_event','list_household_notifications','mark_household_notification_read','inspect_kid_device_credential_status','list_household_adult_emails','bind_pending_pairing_request_household','list_household_pairing_requests')
+      'create_device_pairing_request','approve_device_pairing_request','claim_device_pairing_request','cancel_device_pairing_request','list_household_devices','validate_kid_device_credential_server','revoke_device_after_failed_claim','rename_household_device','bind_adult_session_to_parent_device','validate_parent_device_credential_server','create_parent_pin_recovery_request','reserve_parent_pin_recovery_completion_attempt','list_parent_pin_recovery_requests','list_parent_pin_recovery_notifications','approve_parent_pin_recovery_request','complete_parent_pin_recovery','cancel_parent_pin_recovery_request','review_mission_submission','preview_device_pairing_request','approve_kid_device_pairing_request','record_household_security_event','list_household_notifications','mark_household_notification_read','inspect_kid_device_credential_status','list_household_adult_emails','bind_pending_pairing_request_household','list_household_pairing_requests','household_points_totals')
 ), 0, 'authenticated has no EXECUTE on unreviewed public functions');
 
 SELECT is((
