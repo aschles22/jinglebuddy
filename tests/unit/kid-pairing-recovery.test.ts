@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { canRetryKidPairingClaim, retryKidPairingAction } from "@/lib/kid-pairing-recovery";
+import { describe, expect, it, vi } from "vitest";
+import {
+  canRetryKidPairingClaim,
+  clearPendingKidPairing,
+  retryKidPairingAction,
+  shouldPresentDisconnectedDevice,
+} from "@/lib/kid-pairing-recovery";
 
 describe("kid pairing recovery", () => {
   it("retries the failed request even if an older pairing is still on screen", () => {
@@ -17,9 +20,18 @@ describe("kid pairing recovery", () => {
     expect(canRetryKidPairingClaim("request", true)).toBe(true);
   });
 
-  it("does not persist the pairing token in sessionStorage", () => {
-    const source = readFileSync(path.resolve(__dirname, "../../lib/kid-pairing-recovery.ts"), "utf8");
-    expect(source).not.toContain("sessionStorage.setItem");
-    expect(source).not.toContain("token");
+  it("clears a leftover pairing key without writing a new secret", () => {
+    const setItem = vi.fn();
+    const removeItem = vi.fn();
+    vi.stubGlobal("window", { sessionStorage: { setItem, removeItem } });
+    clearPendingKidPairing();
+    expect(removeItem).toHaveBeenCalledWith("jb_kid_pairing_pending");
+    expect(setItem).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps a newly created pairing visible if a delayed disconnect check arrives", () => {
+    expect(shouldPresentDisconnectedDevice(true, true)).toBe(false);
+    expect(shouldPresentDisconnectedDevice(true, false)).toBe(true);
   });
 });

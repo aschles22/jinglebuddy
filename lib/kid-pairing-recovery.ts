@@ -9,6 +9,10 @@ export function canRetryKidPairingClaim(action: KidPairingAction, expired: boole
   return action !== "claim" || !expired;
 }
 
+export function shouldPresentDisconnectedDevice(disconnected: boolean, hasActivePairing: boolean): boolean {
+  return disconnected && !hasActivePairing;
+}
+
 const PENDING_PAIRING_KEY = "jb_kid_pairing_pending";
 
 /** Drop any previously persisted pairing secret. Tokens stay in memory only. */

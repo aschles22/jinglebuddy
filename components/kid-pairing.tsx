@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PairingQr } from "@/components/pairing-qr";
 import { getInstallationId } from "@/lib/client/installation-id";
 import {
   canRetryKidPairingClaim,
   clearPendingKidPairing,
   retryKidPairingAction,
+  shouldPresentDisconnectedDevice,
   type KidPairingAction,
 } from "@/lib/kid-pairing-recovery";
 import { buildPairingApprovalUrl, pairingConfirmationCode } from "@/lib/pairing-link";
@@ -27,6 +28,7 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
   const [now, setNow] = useState(() => Date.now());
   const [copied, setCopied] = useState("");
   const [failedAction, setFailedAction] = useState<KidPairingAction | null>(null);
+  const activePairing = useRef(false);
 
   useEffect(() => {
     void fetch("/api/kid/device-context", { method: "POST", cache: "no-store" })
@@ -37,9 +39,8 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
           setPaired(true);
           return;
         }
-        if (data.disconnected === true) {
+        if (data.disconnected === true && !activePairing.current) {
           setDisconnected(true);
-          setPairing(null);
         }
       })
       .catch(() => undefined);
@@ -77,6 +78,7 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not create pairing request");
       const next = { requestId: data.requestId, token: data.token, expiresAt: data.expiresAt };
+      activePairing.current = true;
       setPairing(next);
       clearPendingKidPairing();
       setMessage("Ask a grown-up to scan this code with their trusted parent device camera, or copy the pairing link.");
@@ -117,7 +119,7 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
     }
   }
 
-  if (disconnected && !repairing) {
+  if (shouldPresentDisconnectedDevice(disconnected, Boolean(pairing)) && !repairing) {
     return (
       <section className="mx-auto max-w-md rounded-xl border border-landing-gold bg-white/90 p-5 text-left">
         <h2 className="text-xl font-semibold text-landing-pine">This device was disconnected</h2>
