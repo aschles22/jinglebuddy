@@ -222,10 +222,15 @@ export function PairingApproval() {
       {payload && gate === "ready" && (
         <section className={card + " space-y-4"}>
           <Heading>Check the code</Heading>
+          {error && (
+            <button type="button" className={quiet} disabled={busy} onClick={() => void review()}>
+              Try reviewing again
+            </button>
+          )}
           <div className="rounded-xl border-2 border-landing-gold bg-landing-cream/60 p-4 text-center">
             <p>
               <strong className={"block " + muted}>Confirmation code:</strong>{" "}
-              <span className="text-4xl font-semibold tracking-widest text-landing-pine">{confirmation}</span>
+              <span className="text-4xl font-semibold tracking-widest text-landing-pine" aria-live="polite">{confirmation}</span>
             </p>
           </div>
           <p className={muted}>Requested mode from the link: {payload.mode === "kid" ? "child device" : "parent device"}.</p>

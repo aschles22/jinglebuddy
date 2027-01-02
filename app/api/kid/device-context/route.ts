@@ -6,7 +6,7 @@ import {
   readDeviceCredentialFromCookies,
   validateReturningDeviceCredential,
 } from "@/lib/supabase/device-credentials";
-import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { getDevicesServiceClient } from "@/lib/server/devices";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     const raw = await readDeviceCredentialFromCookies();
     if (raw) {
       const hash = `\\x${createHash("sha256").update(raw, "utf8").digest("hex")}`;
-      const { data } = await createSupabaseServiceRoleClient().rpc(
+      const { data } = await getDevicesServiceClient().rpc(
         "inspect_kid_device_credential_status",
         { p_credential_hash: hash },
       );

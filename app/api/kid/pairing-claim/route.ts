@@ -6,7 +6,7 @@ import {
   revokeDeviceAfterFailedClaim,
 } from "@/lib/supabase/device-pairing-registry";
 import { writeDeviceCredentialCookie } from "@/lib/supabase/device-credentials";
-import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { getDevicesServiceClient } from "@/lib/server/devices";
 import { recordHouseholdSecurityEvent } from "@/lib/supabase/household-notifications";
 
 export const dynamic = "force-dynamic";
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const service = createSupabaseServiceRoleClient();
+    const service = getDevicesServiceClient();
     const claimed = await claimDevicePairingRequest(service, body.token);
     if (!claimed) {
       return privateAuthResponse(

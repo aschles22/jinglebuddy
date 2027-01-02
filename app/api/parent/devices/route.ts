@@ -4,7 +4,7 @@ import { checkReadOrigin } from "@/lib/supabase/request-origin";
 import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
 import { listHouseholdDevices, listHouseholdPairingRequests } from "@/lib/supabase/device-pairing-registry";
 import { readAdultSessionKeyFromCookies } from "@/lib/supabase/session-lifecycle";
-import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { getDevicesServiceClient } from "@/lib/server/devices";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +43,7 @@ export async function GET(request: Request) {
       );
     }
 
-    const service = createSupabaseServiceRoleClient();
+    const service = getDevicesServiceClient();
     const devices = await listHouseholdDevices(
       service,
       context.userId,

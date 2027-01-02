@@ -6,7 +6,7 @@ import { enforceParentStepUpIfRequired, parentStepUpRequiredResponse } from "@/l
 import { recordHouseholdSecurityEvent } from "@/lib/supabase/household-notifications";
 import { checkMutationOrigin } from "@/lib/supabase/request-origin";
 import { readAdultSessionKeyFromCookies } from "@/lib/supabase/session-lifecycle";
-import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { getDevicesServiceClient } from "@/lib/server/devices";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     if (!(await enforceParentStepUpIfRequired("approveKidDevice", context.householdId, context))) {
       return parentStepUpRequiredResponse();
     }
-    const service = createSupabaseServiceRoleClient();
+    const service = getDevicesServiceClient();
     const ok = await approveKidDevicePairingRequest(
       service,
       context.userId,

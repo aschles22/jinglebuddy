@@ -3,7 +3,7 @@ import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { checkMutationOrigin } from "@/lib/supabase/request-origin";
 import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
 import { readAdultSessionKeyFromCookies } from "@/lib/supabase/session-lifecycle";
-import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { getDevicesServiceClient } from "@/lib/server/devices";
 import { renameHouseholdDevice } from "@/lib/supabase/device-pairing-registry";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     // Requires this browser to be a trusted parent device, not only signed in.
     const context = await resolveParentPinContext(body.householdId);
     if (!context) return privateAuthResponse(NextResponse.json({ error: "Parent authorization context could not be verified." }, { status: 403 }));
-    const service = createSupabaseServiceRoleClient();
+    const service = getDevicesServiceClient();
     const ok = await renameHouseholdDevice(service, context.userId, sessionKey, context.householdId, body.deviceId, body.displayName);
     if (!ok) return privateAuthResponse(NextResponse.json({ error: "Device management operation was not accepted." }, { status: 409 }));
     return privateAuthResponse(NextResponse.json({ renamed: true }));

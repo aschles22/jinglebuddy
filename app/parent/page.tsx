@@ -9,10 +9,8 @@ import {
 import {
   validateParentDeviceCredentialViaServiceStrict,
 } from "@/lib/supabase/device-credential-registry";
-import {
-  createSupabaseServerClient,
-  createSupabaseServiceRoleClient,
-} from "@/lib/supabase/server";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getDevicesServiceClient } from "@/lib/server/devices";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +50,7 @@ export default async function ParentPage() {
   const rawDeviceCredential = await readDeviceCredentialFromCookies();
   if (rawDeviceCredential) {
     try {
-      const service = createSupabaseServiceRoleClient();
+      const service = getDevicesServiceClient();
       const device = await validateParentDeviceCredentialViaServiceStrict(service, rawDeviceCredential);
       if (device && householdIds.includes(device.householdId)) {
         pairedHouseholdId = device.householdId;

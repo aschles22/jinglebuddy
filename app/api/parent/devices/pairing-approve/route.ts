@@ -6,7 +6,7 @@ import { approveDevicePairingRequest, previewDevicePairingRequest } from "@/lib/
 import { recordHouseholdSecurityEvent } from "@/lib/supabase/household-notifications";
 import { enforceParentStepUpIfRequired, parentStepUpRequiredResponse } from "@/lib/supabase/parent-step-up-policy";
 import { readAdultSessionKeyFromCookies } from "@/lib/supabase/session-lifecycle";
-import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { getDevicesServiceClient } from "@/lib/server/devices";
 
 export const dynamic = "force-dynamic";
 
@@ -88,7 +88,7 @@ export async function POST(request: Request) {
       return parentStepUpRequiredResponse();
     }
 
-    const service = createSupabaseServiceRoleClient();
+    const service = getDevicesServiceClient();
     const preview = await previewDevicePairingRequest(
       service,
       context.userId,
