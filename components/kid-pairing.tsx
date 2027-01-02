@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { PairingQr } from "@/components/pairing-qr";
 import { getInstallationId } from "@/lib/client/installation-id";
 import {
+  canRetryKidPairingClaim,
   clearPendingKidPairing,
   readPendingKidPairing,
   rememberPendingKidPairing,
@@ -38,7 +39,12 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
           clearPendingKidPairing();
           return;
         }
-        if (data.disconnected === true) setDisconnected(true);
+        if (data.disconnected === true) {
+          setDisconnected(true);
+          clearPendingKidPairing();
+          setPairing(null);
+          return;
+        }
         const saved = readPendingKidPairing();
         if (saved) setPairing(saved);
       })
@@ -90,6 +96,11 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
 
   async function claim() {
     if (!pairing) return;
+    if (Date.parse(pairing.expiresAt) <= Date.now()) {
+      setFailedAction("claim");
+      setError("This request has expired. Create a new pairing request.");
+      return;
+    }
     setBusy(true);
     setError("");
     setFailedAction(null);
@@ -176,7 +187,7 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
       {error && (
         <div className="mt-3">
           <p role="alert" className="text-sm text-landing-cranberry">{error}</p>
-          <button type="button" className={quiet + " mt-2"} disabled={busy} onClick={() => retryKidPairingAction(failedAction, Boolean(pairing)) === "claim" ? void claim() : void requestPairing()}>
+          <button type="button" className={quiet + " mt-2"} disabled={busy || !canRetryKidPairingClaim(retryKidPairingAction(failedAction, Boolean(pairing)), expired)} onClick={() => retryKidPairingAction(failedAction, Boolean(pairing)) === "claim" ? void claim() : void requestPairing()}>
             Try again
           </button>
         </div>

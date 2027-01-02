@@ -5,6 +5,10 @@ export function retryKidPairingAction(failedAction: KidPairingAction | null, has
   return hasPairing ? "claim" : "request";
 }
 
+export function canRetryKidPairingClaim(action: KidPairingAction, expired: boolean): boolean {
+  return action !== "claim" || !expired;
+}
+
 export function rememberPendingKidPairing(value: { requestId: string; token: string; expiresAt: string }) {
   try {
     window.sessionStorage.setItem("jb_kid_pairing_pending", JSON.stringify(value));
