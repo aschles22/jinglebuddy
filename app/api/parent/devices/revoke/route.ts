@@ -4,7 +4,7 @@ import { checkMutationOrigin } from "@/lib/supabase/request-origin";
 import { resolveParentPinContext } from "@/lib/supabase/parent-pin-context";
 import { revokeHouseholdDevice } from "@/lib/supabase/device-credentials";
 import { readAdultSessionKeyFromCookies } from "@/lib/supabase/session-lifecycle";
-import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { getDevicesServiceClient } from "@/lib/server/devices";
 import { enforceParentStepUpIfRequired, parentStepUpRequiredResponse } from "@/lib/supabase/parent-step-up-policy";
 import { recordHouseholdSecurityEvent } from "@/lib/supabase/household-notifications";
 
@@ -79,7 +79,7 @@ export async function POST(request: Request) {
       return parentStepUpRequiredResponse();
     }
 
-    const service = createSupabaseServiceRoleClient();
+    const service = getDevicesServiceClient();
     const ok = await revokeHouseholdDevice(
       service,
       context.userId,

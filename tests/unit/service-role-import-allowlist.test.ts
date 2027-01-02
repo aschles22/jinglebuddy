@@ -10,7 +10,7 @@ const root = path.resolve(__dirname, "../..");
 
 describe("service-role import allowlist", () => {
   it("does not grow beyond the documented temporary count", () => {
-    expect(SERVICE_ROLE_IMPORT_ALLOWLIST_COUNT).toBe(29);
+    expect(SERVICE_ROLE_IMPORT_ALLOWLIST_COUNT).toBe(16);
     expect(SERVICE_ROLE_IMPORT_ALLOWLIST.length).toBeLessThanOrEqual(SERVICE_ROLE_IMPORT_ALLOWLIST_COUNT);
     expect(new Set(SERVICE_ROLE_IMPORT_ALLOWLIST).size).toBe(SERVICE_ROLE_IMPORT_ALLOWLIST.length);
   });

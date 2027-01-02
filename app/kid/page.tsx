@@ -7,7 +7,7 @@ import { loadKidHouseholdState } from "@/lib/kid-mode/household";
 import {
   readDeviceCredentialFromCookies,
 } from "@/lib/supabase/device-credentials";
-import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { getDevicesServiceClient } from "@/lib/server/devices";
 import { createHash } from "node:crypto";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ async function kidDeviceDisconnected(): Promise<boolean> {
   if (!raw) return false;
   try {
     const hash = `\\x${createHash("sha256").update(raw, "utf8").digest("hex")}`;
-    const { data } = await createSupabaseServiceRoleClient().rpc(
+    const { data } = await getDevicesServiceClient().rpc(
       "inspect_kid_device_credential_status",
       { p_credential_hash: hash },
     );

@@ -1,8 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PairingQr } from "@/components/pairing-qr";
 import { getInstallationId } from "@/lib/client/installation-id";
+import {
+  canRetryKidPairingClaim,
+  clearPendingKidPairing,
+  retryKidPairingAction,
+  shouldPresentDisconnectedDevice,
+  type KidPairingAction,
+} from "@/lib/kid-pairing-recovery";
 import { buildPairingApprovalUrl, pairingConfirmationCode } from "@/lib/pairing-link";
 
 const field = "w-full rounded-lg border border-stone-400 bg-white px-3 py-2";
@@ -20,13 +27,21 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
   const [message, setMessage] = useState("");
   const [now, setNow] = useState(() => Date.now());
   const [copied, setCopied] = useState("");
+  const [failedAction, setFailedAction] = useState<KidPairingAction | null>(null);
+  const activePairing = useRef(false);
 
   useEffect(() => {
     void fetch("/api/kid/device-context", { method: "POST", cache: "no-store" })
       .then(async (response) => {
         const data = await response.json().catch(() => ({}));
-        if (response.ok) setPaired(true);
-        else if (data.disconnected === true) setDisconnected(true);
+        clearPendingKidPairing();
+        if (response.ok) {
+          setPaired(true);
+          return;
+        }
+        if (data.disconnected === true && !activePairing.current) {
+          setDisconnected(true);
+        }
       })
       .catch(() => undefined);
   }, []);
@@ -49,6 +64,7 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
   async function requestPairing() {
     setBusy(true);
     setError("");
+    setFailedAction(null);
     setMessage("");
     try {
       const response = await fetch("/api/kid/pairing-request", {
@@ -61,9 +77,13 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not create pairing request");
-      setPairing({ requestId: data.requestId, token: data.token, expiresAt: data.expiresAt });
+      const next = { requestId: data.requestId, token: data.token, expiresAt: data.expiresAt };
+      activePairing.current = true;
+      setPairing(next);
+      clearPendingKidPairing();
       setMessage("Ask a grown-up to scan this code with their trusted parent device camera, or copy the pairing link.");
     } catch (cause) {
+      setFailedAction("request");
       setError(cause instanceof Error ? cause.message : "Pairing request failed");
     } finally {
       setBusy(false);
@@ -72,8 +92,14 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
 
   async function claim() {
     if (!pairing) return;
+    if (Date.parse(pairing.expiresAt) <= Date.now()) {
+      setFailedAction("claim");
+      setError("This request has expired. Create a new pairing request.");
+      return;
+    }
     setBusy(true);
     setError("");
+    setFailedAction(null);
     try {
       const response = await fetch("/api/kid/pairing-claim", {
         method: "POST",
@@ -82,16 +108,18 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Not approved yet");
+      clearPendingKidPairing();
       setMessage("Paired! Refreshing…");
       window.location.reload();
     } catch (cause) {
+      setFailedAction("claim");
       setError(cause instanceof Error ? cause.message : "Claim failed");
     } finally {
       setBusy(false);
     }
   }
 
-  if (disconnected && !repairing) {
+  if (shouldPresentDisconnectedDevice(disconnected, Boolean(pairing)) && !repairing) {
     return (
       <section className="mx-auto max-w-md rounded-xl border border-landing-gold bg-white/90 p-5 text-left">
         <h2 className="text-xl font-semibold text-landing-pine">This device was disconnected</h2>
@@ -127,7 +155,9 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
       <p className="mt-2 text-sm">Ask a grown-up to open the camera on a trusted parent device and scan this code. The request expires in 5 minutes. JingleBuddy does not use the camera on this screen.</p>
       <label className="mt-4 block font-semibold" htmlFor="kid-device-name">Device name</label>
       <input id="kid-device-name" className={field + " mt-1"} maxLength={80} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
-      <button type="button" className={button + " mt-4"} disabled={busy} onClick={requestPairing}>Create pairing request</button>
+      <button type="button" className={button + " mt-4"} disabled={busy} onClick={requestPairing}>
+        {pairing && expired ? "Create a new pairing request" : "Create pairing request"}
+      </button>
       {pairing && (
         <div className="mt-4 space-y-3 rounded-lg border border-stone-200 p-3">
           <PairingQr value={pairingUrl} />
@@ -141,8 +171,8 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
           <p className="font-semibold">One-time pairing token (fallback)</p>
           <input readOnly className={field} value={pairing.token} />
           <button type="button" className={quiet} onClick={() => void copy("Pairing token", pairing.token)}>Copy pairing token</button>
-          <p className="text-xs text-stone-500">
-            {expired ? "This request has expired. Create a new one." : `Expires ${new Date(pairing.expiresAt).toLocaleTimeString()}`}
+          <p className="text-xs text-stone-500" role="status">
+            {expired ? "This request has expired. Create a new pairing request." : `Expires ${new Date(pairing.expiresAt).toLocaleTimeString()}`}
           </p>
           <p className="break-all text-xs text-stone-600">Pairing link: {pairingUrl}</p>
           {copied && <p role="status" className="text-sm">{copied}</p>}
@@ -150,7 +180,14 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
         </div>
       )}
       {message && <p className="mt-3 text-sm text-landing-pine">{message}</p>}
-      {error && <p className="mt-3 text-sm text-landing-cranberry">{error}</p>}
+      {error && (
+        <div className="mt-3">
+          <p role="alert" className="text-sm text-landing-cranberry">{error}</p>
+          <button type="button" className={quiet + " mt-2"} disabled={busy || !canRetryKidPairingClaim(retryKidPairingAction(failedAction, Boolean(pairing)), expired)} onClick={() => retryKidPairingAction(failedAction, Boolean(pairing)) === "claim" ? void claim() : void requestPairing()}>
+            Try again
+          </button>
+        </div>
+      )}
     </section>
   );
 }

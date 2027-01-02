@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
 
 vi.mock("@/lib/supabase/device-pairing-registry", () => ({
   createDevicePairingRequest: vi.fn(async () => ({

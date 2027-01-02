@@ -374,6 +374,7 @@ export function ParentApplication({
         deviceId: device.deviceId,
       });
       await refreshDevices();
+      await refreshNotifications().catch(() => undefined);
       setMessage("Device access revoked.");
     });
   }
@@ -453,6 +454,7 @@ export function ParentApplication({
       setKidRequestId("");
       setKidPairingToken("");
       await refreshDevices();
+      await refreshNotifications().catch(() => undefined);
       setMessage("Child device approved. The child device can now finish pairing.");
     });
   }

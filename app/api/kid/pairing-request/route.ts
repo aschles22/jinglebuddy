@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { checkMutationOrigin } from "@/lib/supabase/request-origin";
 import { createDevicePairingRequest } from "@/lib/supabase/device-pairing-registry";
-import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { getDevicesServiceClient } from "@/lib/server/devices";
 
 export const dynamic = "force-dynamic";
 
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
 
   try {
     const created = await createDevicePairingRequest(
-      createSupabaseServiceRoleClient(),
+      getDevicesServiceClient(),
       "kid",
       {
         displayName,

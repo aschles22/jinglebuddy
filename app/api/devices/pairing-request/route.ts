@@ -3,7 +3,8 @@ import { privateAuthResponse } from "@/lib/supabase/auth-response";
 import { checkMutationOrigin } from "@/lib/supabase/request-origin";
 import { bindPendingPairingRequestHousehold, createDevicePairingRequest } from "@/lib/supabase/device-pairing-registry";
 import { resolveAuthenticatedAdultWithSession } from "@/lib/supabase/session-lifecycle";
-import { createSupabaseServerClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getDevicesServiceClient } from "@/lib/server/devices";
 
 export const dynamic = "force-dynamic";
 
@@ -71,7 +72,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const service = createSupabaseServiceRoleClient();
+    const service = getDevicesServiceClient();
     const created = await createDevicePairingRequest(service, intendedMode, {
       displayName,
       installationId: body.installationId,
