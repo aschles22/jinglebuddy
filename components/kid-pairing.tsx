@@ -3,6 +3,13 @@
 import { useEffect, useState } from "react";
 import { PairingQr } from "@/components/pairing-qr";
 import { getInstallationId } from "@/lib/client/installation-id";
+import {
+  clearPendingKidPairing,
+  readPendingKidPairing,
+  rememberPendingKidPairing,
+  retryKidPairingAction,
+  type KidPairingAction,
+} from "@/lib/kid-pairing-recovery";
 import { buildPairingApprovalUrl, pairingConfirmationCode } from "@/lib/pairing-link";
 
 const field = "w-full rounded-lg border border-stone-400 bg-white px-3 py-2";
@@ -20,6 +27,7 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
   const [message, setMessage] = useState("");
   const [now, setNow] = useState(() => Date.now());
   const [copied, setCopied] = useState("");
+  const [failedAction, setFailedAction] = useState<KidPairingAction | null>(null);
 
   useEffect(() => {
     void fetch("/api/kid/device-context", { method: "POST", cache: "no-store" })
@@ -27,22 +35,12 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
         const data = await response.json().catch(() => ({}));
         if (response.ok) {
           setPaired(true);
-          window.sessionStorage.removeItem("jb_kid_pairing_pending");
+          clearPendingKidPairing();
           return;
         }
         if (data.disconnected === true) setDisconnected(true);
-        try {
-          const saved = window.sessionStorage.getItem("jb_kid_pairing_pending");
-          if (!saved) return;
-          const parsed = JSON.parse(saved) as { requestId?: string; token?: string; expiresAt?: string };
-          if (parsed.requestId && parsed.token && parsed.expiresAt && Date.parse(parsed.expiresAt) > Date.now()) {
-            setPairing({ requestId: parsed.requestId, token: parsed.token, expiresAt: parsed.expiresAt });
-          } else {
-            window.sessionStorage.removeItem("jb_kid_pairing_pending");
-          }
-        } catch {
-          window.sessionStorage.removeItem("jb_kid_pairing_pending");
-        }
+        const saved = readPendingKidPairing();
+        if (saved) setPairing(saved);
       })
       .catch(() => undefined);
   }, []);
@@ -65,6 +63,7 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
   async function requestPairing() {
     setBusy(true);
     setError("");
+    setFailedAction(null);
     setMessage("");
     try {
       const response = await fetch("/api/kid/pairing-request", {
@@ -79,9 +78,10 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
       if (!response.ok) throw new Error(data.error || "Could not create pairing request");
       const next = { requestId: data.requestId, token: data.token, expiresAt: data.expiresAt };
       setPairing(next);
-      window.sessionStorage.setItem("jb_kid_pairing_pending", JSON.stringify(next));
+      rememberPendingKidPairing(next);
       setMessage("Ask a grown-up to scan this code with their trusted parent device camera, or copy the pairing link.");
     } catch (cause) {
+      setFailedAction("request");
       setError(cause instanceof Error ? cause.message : "Pairing request failed");
     } finally {
       setBusy(false);
@@ -92,6 +92,7 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
     if (!pairing) return;
     setBusy(true);
     setError("");
+    setFailedAction(null);
     try {
       const response = await fetch("/api/kid/pairing-claim", {
         method: "POST",
@@ -100,10 +101,11 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Not approved yet");
-      window.sessionStorage.removeItem("jb_kid_pairing_pending");
+      clearPendingKidPairing();
       setMessage("Paired! Refreshing…");
       window.location.reload();
     } catch (cause) {
+      setFailedAction("claim");
       setError(cause instanceof Error ? cause.message : "Claim failed");
     } finally {
       setBusy(false);
@@ -174,7 +176,7 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
       {error && (
         <div className="mt-3">
           <p role="alert" className="text-sm text-landing-cranberry">{error}</p>
-          <button type="button" className={quiet + " mt-2"} disabled={busy} onClick={() => pairing ? void claim() : void requestPairing()}>
+          <button type="button" className={quiet + " mt-2"} disabled={busy} onClick={() => retryKidPairingAction(failedAction, Boolean(pairing)) === "claim" ? void claim() : void requestPairing()}>
             Try again
           </button>
         </div>

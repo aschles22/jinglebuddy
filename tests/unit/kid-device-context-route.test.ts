@@ -58,6 +58,17 @@ describe("kid device context", () => {
     expect(body.householdId).toBeUndefined();
   });
 
+  it("fails closed when the revoked-status lookup returns an error", async () => {
+    mocks.validateReturningDeviceCredential.mockResolvedValue(null);
+    mocks.readDeviceCredentialFromCookies.mockResolvedValue("revoked-kid-credential-value");
+    mocks.createSupabaseServiceRoleClient.mockReturnValue({
+      rpc: vi.fn().mockResolvedValue({ data: null, error: { message: "lookup failed" } }),
+    });
+    const response = await POST(post());
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "Device context is temporarily unavailable." });
+  });
+
   it("rejects a missing Origin before inspecting a revoked credential", async () => {
     const response = await POST(new Request("https://jinglebuddy.test/api/kid/device-context", {
       method: "POST",

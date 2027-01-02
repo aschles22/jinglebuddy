@@ -38,10 +38,11 @@ export async function POST(request: Request) {
     const raw = await readDeviceCredentialFromCookies();
     if (raw) {
       const hash = `\\x${createHash("sha256").update(raw, "utf8").digest("hex")}`;
-      const { data } = await getDevicesServiceClient().rpc(
+      const { data, error } = await getDevicesServiceClient().rpc(
         "inspect_kid_device_credential_status",
         { p_credential_hash: hash },
       );
+      if (error) throw error;
       if (data === "revoked") {
         return privateAuthResponse(
           NextResponse.json(

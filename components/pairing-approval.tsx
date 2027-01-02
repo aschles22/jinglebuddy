@@ -222,7 +222,7 @@ export function PairingApproval() {
       {payload && gate === "ready" && (
         <section className={card + " space-y-4"}>
           <Heading>Check the code</Heading>
-          {error && (
+          {error && preview && (
             <button type="button" className={quiet} disabled={busy} onClick={() => void review()}>
               Try reviewing again
             </button>
