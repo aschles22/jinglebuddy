@@ -9,34 +9,13 @@ export function canRetryKidPairingClaim(action: KidPairingAction, expired: boole
   return action !== "claim" || !expired;
 }
 
-export function rememberPendingKidPairing(value: { requestId: string; token: string; expiresAt: string }) {
-  try {
-    window.sessionStorage.setItem("jb_kid_pairing_pending", JSON.stringify(value));
-  } catch {
-    // Pairing still works if the browser blocks session storage.
-  }
-}
+const PENDING_PAIRING_KEY = "jb_kid_pairing_pending";
 
+/** Drop any previously persisted pairing secret. Tokens stay in memory only. */
 export function clearPendingKidPairing() {
   try {
-    window.sessionStorage.removeItem("jb_kid_pairing_pending");
+    window.sessionStorage.removeItem(PENDING_PAIRING_KEY);
   } catch {
     // Ignore blocked storage; the in-memory pairing state is authoritative.
-  }
-}
-
-export function readPendingKidPairing(): { requestId: string; token: string; expiresAt: string } | null {
-  try {
-    const saved = window.sessionStorage.getItem("jb_kid_pairing_pending");
-    if (!saved) return null;
-    const parsed = JSON.parse(saved) as { requestId?: string; token?: string; expiresAt?: string };
-    if (parsed.requestId && parsed.token && parsed.expiresAt && Date.parse(parsed.expiresAt) > Date.now()) {
-      return { requestId: parsed.requestId, token: parsed.token, expiresAt: parsed.expiresAt };
-    }
-    clearPendingKidPairing();
-    return null;
-  } catch {
-    clearPendingKidPairing();
-    return null;
   }
 }

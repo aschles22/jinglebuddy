@@ -6,8 +6,6 @@ import { getInstallationId } from "@/lib/client/installation-id";
 import {
   canRetryKidPairingClaim,
   clearPendingKidPairing,
-  readPendingKidPairing,
-  rememberPendingKidPairing,
   retryKidPairingAction,
   type KidPairingAction,
 } from "@/lib/kid-pairing-recovery";
@@ -34,19 +32,15 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
     void fetch("/api/kid/device-context", { method: "POST", cache: "no-store" })
       .then(async (response) => {
         const data = await response.json().catch(() => ({}));
+        clearPendingKidPairing();
         if (response.ok) {
           setPaired(true);
-          clearPendingKidPairing();
           return;
         }
         if (data.disconnected === true) {
           setDisconnected(true);
-          clearPendingKidPairing();
           setPairing(null);
-          return;
         }
-        const saved = readPendingKidPairing();
-        if (saved) setPairing(saved);
       })
       .catch(() => undefined);
   }, []);
@@ -84,7 +78,7 @@ export function KidPairing({ initialDisconnected = false }: { initialDisconnecte
       if (!response.ok) throw new Error(data.error || "Could not create pairing request");
       const next = { requestId: data.requestId, token: data.token, expiresAt: data.expiresAt };
       setPairing(next);
-      rememberPendingKidPairing(next);
+      clearPendingKidPairing();
       setMessage("Ask a grown-up to scan this code with their trusted parent device camera, or copy the pairing link.");
     } catch (cause) {
       setFailedAction("request");

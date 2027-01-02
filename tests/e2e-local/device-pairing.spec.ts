@@ -76,8 +76,6 @@ async function confirmPinIfAsked(page: Page) {
 
 async function createKidRequest(kid: Page, name: string) {
   await kid.goto("/kid");
-  await kid.evaluate(() => window.sessionStorage.removeItem("jb_kid_pairing_pending"));
-  await kid.reload();
   await kid.getByLabel("Device name").fill(name);
   await kid.getByRole("button", { name: "Create pairing request" }).click();
   await expect(kid.getByRole("img", { name: "Device pairing QR code" })).toBeVisible();
